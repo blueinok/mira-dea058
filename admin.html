@@ -103,7 +103,7 @@ dialog::backdrop{background:#000a}
 </section>
 
 <section class="box">
-<h2>장르 테마</h2>
+<h2>화면 테마</h2>
 <div class="gal" id="gal"></div>
 <p class="note" id="presetNote"></p>
 </section>
@@ -144,7 +144,7 @@ dialog::backdrop{background:#000a}
 <section class="box">
 <div class="acts">
 <button class="b pri" id="save">저장하고 게임에 적용</button>
-<button class="b" id="reset">장르 기본값으로</button>
+<button class="b" id="reset">기본값으로</button>
 <button class="b" id="copy">JSON 복사</button>
 <button class="b" id="paste">JSON 붙여넣기</button>
 </div>
@@ -202,13 +202,17 @@ dialog::backdrop{background:#000a}
 const T=window.SsangTheme;const $=id=>document.getElementById(id);
 const FILES=['sf-guardians','arcana-academy','locked-manor','night-shift','dead-zone','crimson-pact','ashen-crown','sunny-days'];
 const SAMPLE={
- 'zombie-survival':['폐쇄된 마트 · 해 질 무렵','셔터 틈으로 붉은 노을이 새어 든다. 통조림 진열대는 반쯤 쓰러져 있고, 계산대 너머에서 무언가 유리를 긁는 소리가 일정하게 이어진다.','“물린 사람 없지? 손목부터 보여 줘.”'],
- 'gothic-vampire':['자정 · 진홍 저택 회랑','촛대 불이 한꺼번에 기운다. 초상화 속 귀부인의 눈이 당신 쪽으로 천천히 따라오는 것 같다. 카펫 위에 아직 마르지 않은 붉은 얼룩.','“계약서에 서명하시겠어요? 피 한 방울이면 충분합니다.”'],
- 'hospital-horror':['새벽 3시 · 신월병원 4층','형광등이 두 번 깜빡이고 꺼진다. 복도 끝 병실 문이 저절로 반쯤 열려 있다. 수칙 3번: 4층에서는 이름을 부르지 말 것.','“…거기 누구 있어요? 간호사 선생님?”'],
- 'noir-mystery':['자정 직전 · 이월장 2층 복도','비명은 한 번뿐이었다. 손전등 불빛이 서재 문에 닿는다. 문틈 아래 찬 공기, 바닥에 번진 촛농.','“서재 열쇠는… 회장님만 갖고 계십니다.”'],
- 'arcane-academy':['밤 · 금지 서고','책장이 숨을 쉬듯 부풀었다 가라앉는다. 민트빛 문양이 바닥을 따라 번지고, 잠긴 책 한 권이 당신 이름을 속삭인다.','“규칙 위반이에요, 신입생. 하지만 궁금하긴 하네요.”'],
- 'sf-military':['04:12 · 전진기지 관제실','경보등이 회전하며 벽을 붉게 칠한다. 레이더에 미확인 신호 셋. 통신 채널에는 잡음 섞인 숨소리만 남았다.','“관제실, 응답하라. 여기는 2분대.”'],
- 'sunny-daily':['토요일 오후 · 한강 공원','바람이 돗자리 끝을 들썩인다. 편의점 봉지 안에서 녹아 가는 아이스크림 두 개. 누가 먼저 고를지 눈치 싸움이 시작됐다.','“민트초코 먹을 사람? 아무도 없으면 내가 먹는다.”']
+ 'desert-dust':['폐쇄된 마트 · 해 질 무렵','셔터 틈으로 붉은 노을이 새어 든다. 통조림 진열대는 반쯤 쓰러져 있고, 계산대 너머에서 무언가 유리를 긁는 소리가 일정하게 이어진다.','“물린 사람 없지? 손목부터 보여 줘.”'],
+ 'midnight':['자정 · 진홍 저택 회랑','촛대 불이 한꺼번에 기운다. 초상화 속 귀부인의 눈이 당신 쪽으로 천천히 따라오는 것 같다. 카펫 위에 아직 마르지 않은 붉은 얼룩.','“계약서에 서명하시겠어요? 피 한 방울이면 충분합니다.”'],
+ 'deep-forest':['새벽 3시 · 신월병원 4층','형광등이 두 번 깜빡이고 꺼진다. 복도 끝 병실 문이 저절로 반쯤 열려 있다. 수칙 3번: 4층에서는 이름을 부르지 말 것.','“…거기 누구 있어요? 간호사 선생님?”'],
+ 'winter-night':['자정 직전 · 이월장 2층 복도','비명은 한 번뿐이었다. 손전등 불빛이 서재 문에 닿는다. 문틈 아래 찬 공기, 바닥에 번진 촛농.','“서재 열쇠는… 회장님만 갖고 계십니다.”'],
+ 'moonlight':['밤 · 금지 서고','책장이 숨을 쉬듯 부풀었다 가라앉는다. 민트빛 문양이 바닥을 따라 번지고, 잠긴 책 한 권이 당신 이름을 속삭인다.','“규칙 위반이에요, 신입생. 하지만 궁금하긴 하네요.”'],
+ 'night-sea':['04:12 · 전진기지 관제실','경보등이 회전하며 벽을 붉게 칠한다. 레이더에 미확인 신호 셋. 통신 채널에는 잡음 섞인 숨소리만 남았다.','“관제실, 응답하라. 여기는 2분대.”'],
+ 'clear-sky':['토요일 오후 · 한강 공원','바람이 돗자리 끝을 들썩인다. 편의점 봉지 안에서 녹아 가는 아이스크림 두 개. 누가 먼저 고를지 눈치 싸움이 시작됐다.','“민트초코 먹을 사람? 아무도 없으면 내가 먹는다.”'],
+ 'summer-green':['한낮 · 개울가 캠핑장','매미 소리가 한꺼번에 높아진다. 나뭇잎 그늘이 텐트 위에서 흔들리고, 개울물에 담가 둔 수박이 반쯤 떠올랐다.','“수박 건지는 사람이 먼저 먹는 거다.”'],
+ 'sunset':['해 질 녘 · 바닷가 방파제','하늘이 주황에서 보라로 천천히 물든다. 마지막 버스가 떠나기까지 이십 분. 둘 중 누구도 먼저 일어나지 않는다.','“조금만 더 보고 가자.”'],
+ 'cherry-blossom':['봄날 아침 · 학교 뒷길','꽃잎이 바람을 따라 한꺼번에 쏟아진다. 교복 어깨 위에 앉은 꽃잎 하나를 떼어 줄지 망설이는 사이, 종이 울린다.','“너 머리에 꽃잎 붙었어.”'],
+ 'autumn-leaves':['늦가을 · 산골 여관','마당의 은행잎이 발목까지 쌓였다. 여관 주인이 내민 숙박부에는 삼십 년 전 날짜의 이름 하나가 지워지지 않은 채 남아 있다.','“그 방은 비워 두는 방이라오.”'],
 };
 let db=null,scs=[],cur=null,state=null;
 
@@ -238,7 +242,7 @@ function render(full){
  $('presetNote').textContent=p?p.note:'';
  $('gal').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===state.preset)));
  T.apply(state,$('stage'));
- const s=SAMPLE[state.preset]||SAMPLE['noir-mystery'];
+ const s=SAMPLE[state.preset]||SAMPLE['winter-night'];
  $('pvSet').textContent=s[0];$('pvStory').textContent=s[1];$('pvNpc').textContent=s[2];
  contrastLine();
 }
@@ -263,7 +267,7 @@ async function pickScenario(id){
  $('pvTitle').textContent=cur.title;$('pvGenre').textContent=cur.genre||'';
  const saved=await T.store.get(db,cur.id);
  state=T.resolve(cur,saved||null);
- $('where').textContent=saved?'저장된 테마를 불러왔습니다.':'아직 저장한 테마가 없어 장르 기본값을 보여 줍니다.';
+ $('where').textContent=saved?'저장된 테마를 불러왔습니다.':'아직 저장한 테마가 없어 기본값을 보여 줍니다.';
  gallery();render(true);say('');
 }
 $('scSel').onchange=e=>pickScenario(e.target.value);
@@ -275,15 +279,15 @@ $('save').onclick=async()=>{
 };
 $('reset').onclick=async()=>{
  if(!cur)return;
- if(!confirm(`${cur.title}의 테마를 장르 기본값으로 되돌릴까요? 저장해 둔 값은 지워집니다.`))return;
+ if(!confirm(`${cur.title}의 테마를 기본값으로 되돌릴까요? 저장해 둔 값은 지워집니다.`))return;
  try{await T.store.remove(db,cur.id)}catch(e){}
- state=T.resolve(Object.assign({},cur,{themePreset:undefined}),null);render(true);say('장르 기본값으로 되돌렸습니다.');$('where').textContent='아직 저장한 테마가 없어 장르 기본값을 보여 줍니다.';
+ state=T.resolve(Object.assign({},cur,{themePreset:undefined}),null);render(true);say('기본값으로 되돌렸습니다.');$('where').textContent='아직 저장한 테마가 없어 기본값을 보여 줍니다.';
 };
 $('copy').onclick=async()=>{read();const j=JSON.stringify(state,null,1);try{await navigator.clipboard.writeText(j);say('테마 JSON을 복사했습니다. 시나리오 JSON의 "theme" 자리에 넣을 수도 있습니다.')}catch(e){$('pasteBox').value=j;$('dlg').showModal();say('복사가 막혀 있어 아래 칸에 띄웠습니다. 직접 복사해 주세요.')}};
 $('paste').onclick=()=>{$('pasteBox').value='';$('dlg').showModal()};
 $('dlg').addEventListener('close',()=>{
  if($('dlg').returnValue!=='ok')return;
- try{const v=JSON.parse($('pasteBox').value);const pid=T.PRESETS[v.preset]?v.preset:state.preset;state=Object.assign(T.clean(v,T.PRESETS[pid]),{preset:pid});render(true);say('붙여넣은 테마를 미리보기에 적용했습니다. 저장해야 게임에 반영됩니다.')}
+ try{const v=JSON.parse($('pasteBox').value);const pid=T.pid(v.preset)||state.preset;state=Object.assign(T.clean(v,T.PRESETS[pid]),{preset:pid});render(true);say('붙여넣은 테마를 미리보기에 적용했습니다. 저장해야 게임에 반영됩니다.')}
  catch(e){say('JSON 형식이 아닙니다. 복사한 내용을 그대로 붙여 넣어 주세요.')}
 });
 

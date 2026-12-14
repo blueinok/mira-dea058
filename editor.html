@@ -102,6 +102,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const clone=o=>JSON.parse(JSON.stringify(o));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const FILES=['sf-guardians','arcana-academy','locked-manor','night-shift','dead-zone','crimson-pact','ashen-crown','sunny-days'];
+const WXS=[['','없음']].concat(((window.SsangWeather&&SsangWeather.list)||[]).filter(x=>x.id!=='none').map(x=>[x.id,x.name]));
 const ARTS=[['default','기본'],['sf','SF'],['magic','마법'],['mystery','추리'],['horror','괴담'],['vampire','뱀파이어'],['zombie','좀비'],['daily','일상']];
 const SK=['body','agi','mind','heart'];
 const SKT=[['attack','공격'],['heal','회복'],['guard','방어'],['buff','강화']];
@@ -236,7 +237,7 @@ function renderEd(keep){const ed=$('#ed'),y=window.scrollY,fa=document.activeEle
 function pathOf(n){const all=$$('#ed input,#ed textarea,#ed select,#ed button');return all.indexOf(n)}
 function restore(i){return $$('#ed input,#ed textarea,#ed select,#ed button')[i]}
 function edInfo(){const s=E.sc;return`<h2 id="edT">${esc(s.title||'제목 없음')}</h2><p class="mut small">로비의 시나리오 카드와 세션 첫 화면에 쓰입니다.</p>
- <div class="card">${F(s,'title','제목',{max:40,live:'title'})}<div class="f2">${F(s,'genre','장르',{max:20})}${F(s,'art','분위기 그림',{sel:ARTS})}</div>${F(s,'tagline','한 줄 소개',{max:80})}${F(s,'intro','도입 글 (세션을 시작할 때 처음 나오는 글)',{area:1,rows:5})}</div>
+ <div class="card">${F(s,'title','제목',{max:40,live:'title'})}<div class="f2">${F(s,'genre','장르',{max:20})}${F(s,'art','분위기 그림',{sel:ARTS})}</div>${F(s,'weather','기본 날씨 (장면에 날씨가 없을 때)',{sel:WXS,opt:1})}${F(s,'tagline','한 줄 소개',{max:80})}${F(s,'intro','도입 글 (세션을 시작할 때 처음 나오는 글)',{area:1,rows:5})}</div>
  <h3>게임 용어</h3><div class="card"><div class="f2">${F(s,'resource','체력을 부르는 이름',{max:12,ph:'체력'})}${F(s,'bond','두 사람의 관계 수치 이름',{max:12,ph:'유대'})}</div>
  <label>추가 수치 (예: 보급, 공로)</label><div id="ctrs">${Object.entries(s.counters||{}).map(([k,v])=>`<div class="row" style="margin:4px 0"><input value="${esc(v)}" data-ctr="${esc(k)}" aria-label="수치 이름" style="flex:1"><button class="btn sm dan" data-ctrdel="${esc(k)}">빼기</button></div>`).join('')}</div><button class="btn sm" id="ctrAdd">+ 수치 추가</button></div>
  <h3>캐릭터 프로필 칸</h3><div class="card"><p class="small mut" style="margin:0 0 6px">이름, 외모, 성격 외에 이 시나리오에서만 묻는 칸입니다.</p>${(s.profileFields=s.profileFields||[]).map((p,i)=>`<div class="f3">${F(p,'label','칸 이름',{max:20})}${F(p,'hint','예시',{max:40})}<div><label>&nbsp;</label><button class="btn sm dan" data-pfdel="${i}">빼기</button></div></div>`).join('')}<button class="btn sm" id="pfAdd">+ 칸 추가</button></div>`}
@@ -267,7 +268,7 @@ function actHTML(a,kind,i,sc){const isL=kind==='look';const r=root(a);let area='
  ${st?`<div class="res"><b>실패하면</b>${blocksHTML(fail,l=>{a.fail=a.fail||{text:'',effects:{}};a.fail.text=joinSegs(l)})}${fxHTML(a.fail=a.fail||{text:'',effects:{}})}</div>`:''}</div>`}
 function edScene(){const{ci,si}=E.sel,c=E.sc.chapters[ci],sc=c.scenes[si];['body','look','choices'].forEach(k=>ensureArr(sc,k));const raids=Object.entries(E.sc.raids||{});
  return`<p class="mut small" style="margin:0">${ci+1}장 · ${esc(c.title||'')}</p><h2 id="edT">${esc(sc.title||'제목 없음')}</h2>
- <div class="card"><div class="f2">${F(sc,'title','장면 제목',{max:40,live:'title'})}${F(sc,'id','장면 코드',{max:30})}</div>${F(sc,'setting','시간과 장소 (바뀔 때만 적습니다)',{max:80,ph:'예: 그날 밤 11시 · 비 내리는 역 앞'})}
+ <div class="card"><div class="f2">${F(sc,'title','장면 제목',{max:40,live:'title'})}${F(sc,'id','장면 코드',{max:30})}</div>${F(sc,'setting','시간과 장소 (바뀔 때만 적습니다)',{max:80,ph:'예: 그날 밤 11시 · 비 내리는 역 앞'})}${F(sc,'weather','날씨 (바꾸면 다음 장면에도 이어집니다)',{sel:[['','앞 장면 날씨 그대로'],['none','없음']].concat(WXS.slice(1)),opt:1})}
  <details class="sub"${(sc.requires||[]).length||(sc.unless||[]).length||sc.need||sc.raid?' open':''}><summary>장면 조건과 전투</summary>${chipsHTML(ensureArr(sc,'requires'),'이것이 모두 있어야 이 장면이 나옴 (없으면 건너뜀)','requires')}${chipsHTML(ensureArr(sc,'unless'),'이것 중 하나라도 있으면 건너뜀','unless')}
  <div class="f2">${F(sc,'need','결정 전에 해야 할 조사 수',{num:1,opt:1,ph:'비우면 바로 결정 가능'})}${F(sc,'raid','이 장면의 전투',{sel:[['','없음'],...raids.map(([k,r])=>[k,r.name||k])],opt:1})}</div></details></div>
  <h3>장면 글</h3><p class="mut small" style="margin:0">위에서부터 차례로 로그에 올라갑니다.</p>${blocksHTML(sc.body,null)}
