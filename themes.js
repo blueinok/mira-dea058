@@ -1,4 +1,4 @@
-/* 쌍성 세션 · 화면 테마 (themes.js)
+/* 간편 세션 토스터 · 화면 테마 (themes.js)
    - PRESETS: 화면 테마 묶음(색, 글꼴, 질감, 테두리, 그림자, 모서리)
    - SCENARIO_PRESET: 기본 시나리오 → 테마
    - resolve(sc, override): 시나리오에 쓸 최종 테마
@@ -193,7 +193,7 @@ function resolve(sc,override){
  const id=(override&&pid(override.preset))||presetFor(sc);
  const base=PRESETS[id];
  let t=clean(base,base);
- if(sc&&sc.theme&&!SCENARIO_PRESET[sc.id])t=clean(Object.assign({},t,sc.theme),t);
+ if(sc&&sc.theme&&(!SCENARIO_PRESET[sc.id]||sc.themePreset))t=clean(Object.assign({},t,sc.theme),t);
  if(override)t=clean(Object.assign({},t,override),t);
  t.preset=id;
  return t;

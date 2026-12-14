@@ -1,4 +1,4 @@
-/* 쌍성 세션 화면 효과: 게임(index.html)과 편집기(editor.html)가 함께 쓴다. */
+/* 간편 세션 토스터 화면 효과: 게임(index.html)과 편집기(editor.html)가 함께 쓴다. */
 (function(){
 var LIST=[
  ['shake','흔들림',520],
@@ -47,7 +47,7 @@ window.SsangFx={list:LIST.map(function(x){return{id:x[0],name:x[1],ms:x[2]}}),pl
  setOff:function(v){try{localStorage.setItem('ssang:fxOff',JSON.stringify(!!v))}catch(e){}}};
 })();
 
-/* 쌍성 세션 날씨: 화면 전체에 겹쳐 계속 이어지는 비·눈·안개 등과 그 소리. window.SsangWeather */
+/* 간편 세션 토스터 날씨: 화면 전체에 겹쳐 계속 이어지는 비·눈·안개 등과 그 소리. window.SsangWeather */
 (function(){
 var KINDS=[
  ['none','없음'],['clear','맑음'],['cloudy','흐림'],['rain','비'],['storm','폭우'],

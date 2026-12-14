@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>쌍성 세션 · 시나리오 편집기</title>
-<meta name="claude:search" content="두 사람용 스토리 롤플레잉 게임의 시나리오 편집기. 장과 장면을 왼쪽 목록에서 고르고, 진행 글, NPC 대사, 화면 효과, 조사 포인트, 선택지, 엔딩을 카드로 추가하고 고치고 지운다. 오른쪽에서 게임처럼 미리 보고 흔들림이나 지직거림 같은 효과를 재생해 볼 수 있다. 비주얼 노벨이나 TRPG 시나리오 툴과 비슷하다.">
+<title>간편 세션 토스터 · 시나리오 편집기</title>
+<meta name="claude:search" content="1~4인 스토리 롤플레잉 게임의 시나리오 편집기. 장과 장면을 왼쪽 목록에서 고르고, 진행 글, NPC 대사, 화면 효과, 조사 포인트, 선택지, 엔딩을 카드로 추가하고 고치고 지운다. 오른쪽에서 게임처럼 미리 보고 흔들림이나 지직거림 같은 효과를 재생해 볼 수 있다. 비주얼 노벨이나 TRPG 시나리오 툴과 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Gowun+Batang:wght@400;700&display=swap">
 <script src="fx.js"></script>
+<script src="themes.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#14161a;--pan:#1c1f24;--pan2:#23272d;--ink:#ecebe6;--mut:#a3a29d;--line:#353a42;--acc:#8fb4ff;--warn:#f0b35a;--bad:#ff7b72;--ok:#7bd88f;--story:'Gowun Batang',serif}
 :root[data-theme=light]{color-scheme:light;--bg:#f3f2ee;--pan:#fff;--pan2:#f7f6f2;--ink:#1d1d1b;--mut:#5f5e5a;--line:#d8d6cf;--acc:#2e5bd8;--warn:#9a5b00;--bad:#c0322b;--ok:#1d7a36}
@@ -88,10 +89,20 @@ details.sub{margin:8px 0}details.sub>summary{cursor:pointer;font-size:13px;color
 @media (max-width:1180px){.lay{grid-template-columns:230px minmax(0,1fr)}aside.pv{display:none}body.pvon aside.pv{display:block;position:fixed;inset:58px 0 0 auto;width:min(420px,100%);z-index:15;box-shadow:-8px 0 30px rgba(0,0,0,.35)}}
 @media (max-width:760px){.lay{grid-template-columns:minmax(0,1fr)}nav.tree{display:none;position:fixed;inset:58px 0 0 0;max-height:none;z-index:16}body.navon nav.tree{display:block}main.ed{padding:14px 14px 80px}.f2,.f3{grid-template-columns:minmax(0,1fr)}.mtabs{display:inline-flex}}
 @media (prefers-reduced-motion:reduce){.tw::after{content:''}}
+.thg{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:8px 0}
+.thp{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:64px;padding:10px 12px;border:2px solid transparent;border-radius:12px;font:600 14px inherit;cursor:pointer;text-align:left;box-shadow:0 0 0 1px var(--line)}
+.thp span{display:flex;gap:4px}.thp i{display:block;width:16px;height:16px;border-radius:50%}
+.thp[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
+.thc{display:flex;flex-wrap:wrap;gap:12px}.thcol{display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:14px}.thcol input{width:44px;height:36px;padding:2px;border-radius:8px}
+.thpv{position:relative;padding:18px;border-radius:12px;background:var(--bg);color:var(--ink);font-family:var(--ui),system-ui,sans-serif;overflow:hidden}
+.thpv .panel{position:relative;background:var(--card);border:1px solid var(--line);padding:16px}
+.thpv .story{font-family:var(--story),serif;line-height:1.7}
+.thpv .btn{background:var(--card2);color:var(--ink);border:1px solid var(--line)}.thpv .btn.pri{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.thpv .chip{display:inline-block;padding:4px 10px;background:var(--sup);color:var(--ink);font-size:13px}
 </style>
 </head>
 <body>
-<header class="top"><span class="brand">쌍성 세션 <span>시나리오 편집기</span></span><button class="btn sm mtabs" id="bNav" aria-pressed="false">목록</button>
+<header class="top"><span class="brand"><a href="index.html" style="color:inherit;text-decoration:none">간편 세션 토스터</a> <span>시나리오 편집기</span></span><button class="btn sm mtabs" id="bNav" aria-pressed="false">목록</button>
 <span id="stat">불러오는 중</span>
 <button class="btn sm" id="bOpen">불러오기</button><button class="btn sm ghost" id="bUndo" title="되돌리기 (Ctrl+Z)">되돌리기</button><button class="btn sm ghost" id="bRedo" title="다시 하기 (Ctrl+Shift+Z)">다시 하기</button><button class="btn sm ghost" id="bPv" aria-pressed="false">미리보기</button><button class="btn sm pri" id="bSave">파일로 저장</button><a class="btn sm ghost" href="index.html">게임으로</a></header>
 <div class="lay"><nav class="tree" id="tree" aria-label="시나리오 구조"></nav><main class="ed" id="ed"><p class="mut">시나리오를 불러오는 중입니다.</p></main><aside class="pv" id="pv" aria-label="미리보기"></aside></div>
@@ -160,13 +171,13 @@ function slug(t){const h=[...String(t)+Date.now()].reduce((a,c)=>(a*31+c.charCod
 function blank(){return{format:'ssangseong/2',title:'새 시나리오',genre:'자유',tagline:'',art:'default',intro:'{p1}와 {p2}가 처음 만나는 곳.',stats:{body:'몸',agi:'날렵함',mind:'머리',heart:'마음'},statDesc:{body:'힘, 버티기',agi:'몸놀림, 숨기',mind:'관찰, 추리',heart:'설득, 공감'},resource:'체력',bond:'유대',counters:{},profileFields:[],
  skills:clone(DEFSK),positions:null,
  npcs:[{id:'npc1',name:'첫 번째 NPC',role:'',desc:'',look:'',color:'#8fb4ff'}],
- chapters:[{title:'1장',goal:'이번 장에서 두 사람이 이룰 것',scenes:[{id:'s1',title:'첫 장면',setting:'',body:[{text:'장면 묘사를 적습니다.'}],look:[],choices:[{text:'다음으로',success:{text:'',effects:{}}}]}]}],raids:{},endings:[{title:'끝',text:'두 사람의 이야기는 여기서 한 막을 내린다.'}]}}
+ chapters:[{title:'1장',goal:'이번 장에서 이룰 것',scenes:[{id:'s1',title:'첫 장면',setting:'',body:[{text:'장면 묘사를 적습니다.'}],look:[],choices:[{text:'다음으로',success:{text:'',effects:{}}}]}]}],raids:{},endings:[{title:'끝',text:'두 사람의 이야기는 여기서 한 막을 내린다.'}]}}
 
 /* ---------- tree ---------- */
 function fixSel(){const s=E.sel,C=E.sc.chapters||[];if(s.t==='scene'&&!C[s.ci]?.scenes?.[s.si])E.sel=C[s.ci]?{t:'chap',ci:s.ci}:{t:'info'};if(s.t==='chap'&&!C[s.ci])E.sel={t:'info'}}
 function go(sel){E.sel=sel;document.body.classList.remove('navon');$('#bNav').setAttribute('aria-pressed','false');renderAll();$('#ed').scrollIntoView?.({block:'start'});window.scrollTo(0,0)}
 function rTree(){const t=$('#tree'),s=E.sel,C=E.sc.chapters||[];const cur=(x)=>JSON.stringify(x)===JSON.stringify(s)?' aria-current="true"':'';const n=check().filter(p=>p.k==='e').length;
- t.innerHTML=`<button class="it" data-go='{"t":"info"}'${cur({t:'info'})}>기본 정보</button><button class="it" data-go='{"t":"roles"}'${cur({t:'roles'})}>능력치와 포지션</button><button class="it" data-go='{"t":"npcs"}'${cur({t:'npcs'})}>NPC <small>${(E.sc.npcs||[]).length}</small></button>
+ t.innerHTML=`<button class="it" data-go='{"t":"info"}'${cur({t:'info'})}>기본 정보</button><button class="it" data-go='{"t":"roles"}'${cur({t:'roles'})}>능력치와 포지션</button><button class="it" data-go='{"t":"npcs"}'${cur({t:'npcs'})}>NPC <small>${(E.sc.npcs||[]).length}</small></button><button class="it" data-go='{"t":"theme"}'${cur({t:'theme'})}>화면 테마</button>
  <div class="grp">장과 장면</div>${C.map((c,ci)=>`<button class="it" data-go='{"t":"chap","ci":${ci}}'${cur({t:'chap',ci})}><b>${ci+1}장</b> ${esc(c.title||'')}</button>${(c.scenes||[]).map((x,si)=>`<button class="it sc" data-go='{"t":"scene","ci":${ci},"si":${si}}'${cur({t:'scene',ci,si})}>${esc(x.title||'제목 없음')}${x.raid?' <small>전투</small>':''}</button>`).join('')}<button class="it sc add" data-adds="${ci}">+ 장면 추가</button>`).join('')}<button class="it add" id="tAddC">+ 장 추가</button>
  <div class="grp">마무리</div><button class="it" data-go='{"t":"raids"}'${cur({t:'raids'})}>전투 <small>${Object.keys(E.sc.raids||{}).length}</small></button><button class="it" data-go='{"t":"endings"}'${cur({t:'endings'})}>엔딩 <small>${(E.sc.endings||[]).length}</small></button><button class="it" data-go='{"t":"check"}'${cur({t:'check'})}>검사${n?`<span class="cnt">${n}</span>`:' <small>문제 없음</small>'}</button>
  <div class="grp">화면 효과</div><div class="row" style="padding:0 6px">${FX.map(f=>`<button class="btn sm ghost" data-tfx="${f.id}">${esc(f.name)}</button>`).join('')}</div>`;
@@ -231,14 +242,35 @@ function bindFx(el){$$('[data-fx]',el).forEach(i=>{const fx=ROOTS[+i.dataset.fx]
  $$('[data-noclue]',el).forEach(b=>b.onclick=()=>{delete ROOTS[+b.dataset.noclue].clue;changed();renderEd(true)})}
 
 /* ---------- editors ---------- */
+/* 화면 테마: 시나리오 파일의 theme = {preset, 바꾼 값들}. 게임은 이 값을 세션 화면에 쓴다. */
+const TH_COL=[['bg','바탕'],['ink','글자'],['acc','강조'],['sup','보조']];
+function thNow(){const T=window.SsangTheme;return T?T.resolve(E.sc,null):null}
+function edTheme(){const T=window.SsangTheme;if(!T)return`<h2>화면 테마</h2><p class="mut">themes.js를 불러오지 못했습니다. 같은 폴더에 있는지 확인해 주세요.</p>`;
+ const t=thNow(),own=!!E.sc.theme;const o=(k,map,v)=>`<select data-thk="${k}">${Object.entries(map).map(([a,b])=>`<option value="${esc(a)}"${a===v?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+ const fonts=(k,v,list,none)=>`<select data-thk="${k}">${none?`<option value=""${!v?' selected':''}>없음</option>`:''}${list.map(f=>`<option${f===v?' selected':''}>${esc(f)}</option>`).join('')}</select>`;
+ return`<h2>화면 테마</h2><p class="mut small">이 시나리오로 연 세션의 색과 글꼴입니다. 시나리오 파일에 함께 저장됩니다.${own?'':' 지금은 시나리오에 맞춰 자동으로 고른 테마입니다.'}</p>
+ <h3>기본 테마</h3><div class="thg">${Object.entries(T.PRESETS).map(([id,p])=>`<button class="thp" data-thp="${esc(id)}" aria-pressed="${t.preset===id}" style="background:${p.bg};color:${p.ink};border-color:${t.preset===id?p.acc:'transparent'}"><span><i style="background:${p.acc}"></i><i style="background:${p.sup}"></i></span>${esc(p.name)}</button>`).join('')}</div>
+ <h3>세부 조정</h3><div class="card"><div class="thc">${TH_COL.map(([k,l])=>`<label class="thcol"><input type="color" data-thk="${k}" value="${t[k]}"><span>${l}</span></label>`).join('')}</div><p class="small" id="thCon"></p>
+ <div class="f2"><div><label>제목 글꼴</label>${fonts('display',t.display,T.KO_FONTS)}</div><div><label>본문 글꼴</label>${fonts('story',t.story,T.KO_FONTS)}</div></div>
+ <div class="f2"><div><label>질감</label>${o('texture',T.OPTIONS.texture,t.texture)}</div><div><label>테두리</label>${o('edge',T.OPTIONS.edge,t.edge)}</div></div>
+ <div class="f2"><div><label>그림자</label>${o('shadow',T.OPTIONS.shadow,t.shadow)}</div><div><label>모서리 둥글기 <span id="thRv">${t.radius}</span>px</label><input type="range" min="0" max="28" data-thk="radius" value="${t.radius}"></div></div></div>
+ <h3>미리보기</h3><div class="thpv" id="thPv"><div class="panel"><h3 style="margin:0 0 6px">${esc(E.sc.title||'시나리오')}</h3><p class="story">비가 그친 골목에 가로등 하나가 깜빡인다. 누군가 이쪽을 보고 있다.</p><div class="row"><button class="btn pri" type="button">다가간다</button><button class="btn" type="button">지켜본다</button><span class="chip">단서</span></div></div></div>
+ ${own?`<p><button class="btn sm" id="thReset">자동 테마로 되돌리기</button></p>`:''}`}
+function thPaint(el){const T=window.SsangTheme,pv=$('#thPv',el);if(!T||!pv)return;const t=T.apply(thNow(),pv);const c=T.contrast(t.bg,t.ink),n=$('#thCon',el);if(n){n.textContent=`글자 대비 ${c.toFixed(1)} : 1 ${c>=4.5?'· 읽기 좋음':'· 글자가 잘 안 보일 수 있습니다'}`;n.style.color=c>=4.5?'var(--ok)':'var(--warn)'}}
+function bindTheme(el){const s=E.sc,T=window.SsangTheme;if(!T)return;thPaint(el);
+ const own=()=>{if(!s.theme)s.theme={preset:thNow().preset};return s.theme};
+ $$('[data-thp]',el).forEach(b=>b.onclick=()=>{s.theme={preset:b.dataset.thp};changed();renderEd(true)});
+ $$('[data-thk]',el).forEach(x=>{const k=x.dataset.thk;const set=()=>{own()[k]=k==='radius'?+x.value:x.value;if(k==='radius'){const r=$('#thRv',el);r&&(r.textContent=x.value)}thPaint(el)};
+  x.addEventListener('input',set);x.addEventListener('change',()=>{set();changed();renderEd(true)})});
+ const r=$('#thReset',el);r&&(r.onclick=()=>{delete s.theme;changed();renderEd(true)})}
 function renderEd(keep){const ed=$('#ed'),y=window.scrollY,fa=document.activeElement;const fsel=fa&&fa.closest&&fa.closest('#ed')?pathOf(fa):null;ROOTS=[];const s=E.sel;let h='';
- if(s.t==='info')h=edInfo();else if(s.t==='roles')h=edRoles();else if(s.t==='npcs')h=edNpcs();else if(s.t==='chap')h=edChap();else if(s.t==='scene')h=edScene();else if(s.t==='raids')h=edRaids();else if(s.t==='endings')h=edEndings();else h=edCheck();
+ if(s.t==='info')h=edInfo();else if(s.t==='roles')h=edRoles();else if(s.t==='npcs')h=edNpcs();else if(s.t==='theme')h=edTheme();else if(s.t==='chap')h=edChap();else if(s.t==='scene')h=edScene();else if(s.t==='raids')h=edRaids();else if(s.t==='endings')h=edEndings();else h=edCheck();
  ed.innerHTML=h+flagDatalist();bindFields(ed);bindChips(ed);bindBlocks(ed);bindFx(ed);bindExtra(ed);if(keep){window.scrollTo(0,y);if(fsel){const n=restore(fsel);n&&n.focus()}}}
 function pathOf(n){const all=$$('#ed input,#ed textarea,#ed select,#ed button');return all.indexOf(n)}
 function restore(i){return $$('#ed input,#ed textarea,#ed select,#ed button')[i]}
 function edInfo(){const s=E.sc;return`<h2 id="edT">${esc(s.title||'제목 없음')}</h2><p class="mut small">로비의 시나리오 카드와 세션 첫 화면에 쓰입니다.</p>
  <div class="card">${F(s,'title','제목',{max:40,live:'title'})}<div class="f2">${F(s,'genre','장르',{max:20})}${F(s,'art','분위기 그림',{sel:ARTS})}</div>${F(s,'weather','기본 날씨 (장면에 날씨가 없을 때)',{sel:WXS,opt:1})}${F(s,'tagline','한 줄 소개',{max:80})}${F(s,'intro','도입 글 (세션을 시작할 때 처음 나오는 글)',{area:1,rows:5})}</div>
- <h3>게임 용어</h3><div class="card"><div class="f2">${F(s,'resource','체력을 부르는 이름',{max:12,ph:'체력'})}${F(s,'bond','두 사람의 관계 수치 이름',{max:12,ph:'유대'})}</div>
+ <h3>게임 용어</h3><div class="card"><div class="f2">${F(s,'resource','체력을 부르는 이름',{max:12,ph:'체력'})}${F(s,'bond','캐릭터 사이 관계 수치 이름',{max:12,ph:'유대'})}</div>
  <label>추가 수치 (예: 보급, 공로)</label><div id="ctrs">${Object.entries(s.counters||{}).map(([k,v])=>`<div class="row" style="margin:4px 0"><input value="${esc(v)}" data-ctr="${esc(k)}" aria-label="수치 이름" style="flex:1"><button class="btn sm dan" data-ctrdel="${esc(k)}">빼기</button></div>`).join('')}</div><button class="btn sm" id="ctrAdd">+ 수치 추가</button></div>
  <h3>캐릭터 프로필 칸</h3><div class="card"><p class="small mut" style="margin:0 0 6px">이름, 외모, 성격 외에 이 시나리오에서만 묻는 칸입니다.</p>${(s.profileFields=s.profileFields||[]).map((p,i)=>`<div class="f3">${F(p,'label','칸 이름',{max:20})}${F(p,'hint','예시',{max:40})}<div><label>&nbsp;</label><button class="btn sm dan" data-pfdel="${i}">빼기</button></div></div>`).join('')}<button class="btn sm" id="pfAdd">+ 칸 추가</button></div>`}
 function edRoles(){const s=E.sc;s.stats=s.stats||{};s.statDesc=s.statDesc||{};migrate(s);const P=s.positions;
@@ -247,7 +279,7 @@ function edRoles(){const s=E.sc;s.stats=s.stats||{};s.statDesc=s.statDesc||{};mi
  <h3>전투 기술</h3><p class="mut small" style="margin:0">능력치마다 기술이 하나씩 있고, 캐릭터는 가장 높은 능력치 두 개의 기술을 씁니다. 전투가 없는 시나리오면 그냥 두세요.</p>
  ${SK.map(k=>{const t=s.skills[k];return`<div class="card"><div class="bh"><span class="pill">${esc(s.stats[k]||k)}</span><b>${esc(t.name)}</b></div><div class="f2">${F(t,'name','기술 이름',{max:20})}${F(t,'type','종류',{sel:SKT})}</div>${F(t,'desc','설명',{max:60})}<div class="f2">${F(t,'power','위력',{num:1})}${F(t,'cost','기력 소모 (0~4)',{num:1})}</div></div>`}).join('')}
  <h3>포지션 (선택)</h3><div class="card"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-size:15px"><input type="checkbox" id="posOn" style="width:auto"${P?' checked':''}> 이 시나리오에 포지션을 둡니다</label><p class="small mut" style="margin:6px 0 0">센티넬과 가이드처럼 짝을 이루는 설정이 있을 때 씁니다. 캐릭터를 만들 때 하나를 고르고, 조사나 선택지를 특정 포지션만 하게 할 수 있습니다.</p>
- ${P?`<div class="f2">${F(P,'label','포지션을 부르는 이름',{max:12,ph:'예: 각성 유형'})}<div><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-size:14px"><input type="checkbox" data-r="${root(P)}" data-k="distinct" style="width:auto"${P.distinct?' checked':''}> 두 사람이 서로 다른 것을 골라야 함</label></div></div>`:''}</div>
+ ${P?`<div class="f2">${F(P,'label','포지션을 부르는 이름',{max:12,ph:'예: 각성 유형'})}<div><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-size:14px"><input type="checkbox" data-r="${root(P)}" data-k="distinct" style="width:auto"${P.distinct?' checked':''}> 서로 다른 것을 골라야 함 (인원이 많으면 겹칠 수 있음)</label></div></div>`:''}</div>
  ${P?P.list.map((r,ri)=>{r.bonus=r.bonus||{};const bk=Object.keys(r.bonus)[0]||'';return`<div class="card"><div class="bh"><b>${esc(r.name||'포지션')}</b><span class="pill">${esc(r.id)}</span><span class="sp"></span><button class="ib" data-pdel="${ri}" style="color:var(--bad)">삭제</button></div>
  <div class="f2">${F(r,'name','이름',{max:20})}<div><label>보너스 +1 능력치</label><select data-pbonus="${ri}"><option value="">없음</option>${statSel().map(([a,b])=>`<option value="${a}"${a===bk?' selected':''}>${esc(b)}</option>`).join('')}</select></div></div>${F(r,'desc','설명 (캐릭터를 만들 때 보임)',{area:1,rows:2})}
  ${r.skill?`<div class="res"><b>이 포지션만 쓰는 전투 기술</b><div class="f2">${F(r.skill,'name','기술 이름',{max:20})}${F(r.skill,'type','종류',{sel:SKT})}</div>${F(r.skill,'desc','설명',{max:60})}<div class="f3">${F(r.skill,'stat','능력치',{sel:statSel()})}${F(r.skill,'power','위력',{num:1})}${F(r.skill,'cost','기력 소모',{num:1})}</div><button class="btn sm dan" data-pskdel="${ri}">기술 빼기</button></div>`:`<button class="btn sm" data-pskadd="${ri}">+ 이 포지션만 쓰는 기술</button>`}</div>`}).join('')+`<button class="btn" id="pAdd">+ 포지션 추가</button>`:''}`}
@@ -272,7 +304,7 @@ function edScene(){const{ci,si}=E.sel,c=E.sc.chapters[ci],sc=c.scenes[si];['body
  <details class="sub"${(sc.requires||[]).length||(sc.unless||[]).length||sc.need||sc.raid?' open':''}><summary>장면 조건과 전투</summary>${chipsHTML(ensureArr(sc,'requires'),'이것이 모두 있어야 이 장면이 나옴 (없으면 건너뜀)','requires')}${chipsHTML(ensureArr(sc,'unless'),'이것 중 하나라도 있으면 건너뜀','unless')}
  <div class="f2">${F(sc,'need','결정 전에 해야 할 조사 수',{num:1,opt:1,ph:'비우면 바로 결정 가능'})}${F(sc,'lookMax','조사 횟수 (다시 보기 포함)',{num:1,opt:1,ph:'비우면 볼 곳의 60% 정도'})}${F(sc,'raid','이 장면의 전투',{sel:[['','없음'],...raids.map(([k,r])=>[k,r.name||k])],opt:1})}</div></details></div>
  <h3>장면 글</h3><p class="mut small" style="margin:0">위에서부터 차례로 로그에 올라갑니다.</p>${blocksHTML(sc.body,null)}
- <h3>조사 포인트 ${sc.look.length}개</h3><p class="mut small" style="margin:0">보고 듣고 묻고 분석하는 것만 넣으세요. 결과는 단서나 정보이고, 장면의 흐름은 바꾸지 않습니다. 두 사람이 하나씩 해 볼 수 있고, 실패하면 상대가 한 번 다시 할 수 있습니다.</p>${sc.look.map((a,i)=>actHTML(a,'look',i,sc)).join('')}<button class="btn" data-aadd="look">+ 조사 포인트</button>
+ <h3>조사 포인트 ${sc.look.length}개</h3><p class="mut small" style="margin:0">보고 듣고 묻고 분석하는 것만 넣으세요. 결과는 단서나 정보이고, 장면의 흐름은 바꾸지 않습니다. 각자 하나씩 해 볼 수 있고, 실패하면 다른 사람이 한 번 다시 할 수 있습니다.</p>${sc.look.map((a,i)=>actHTML(a,'look',i,sc)).join('')}<button class="btn" data-aadd="look">+ 조사 포인트</button>
  <h3>결정 ${sc.choices.length}개</h3><p class="mut small" style="margin:0">장면을 어떻게 끝낼지 고르는 갈림길입니다. 서로 다른 결과(이후 열리는 길, 전우애, 체력 등)가 있는 2~3개를 넣으세요. 갈림길이 없는 장면은 비워 두면 됩니다. 하나를 고르면 장면이 정해집니다.</p>${sc.choices.map((a,i)=>actHTML(a,'choices',i,sc)).join('')}<button class="btn" data-aadd="choices">+ 결정</button>
  <div class="row" style="margin-top:22px;border-top:1px solid var(--line);padding-top:14px"><button class="btn" id="sAfter">+ 이 뒤에 장면 추가</button><button class="btn" id="sDup">장면 복제</button><button class="ib" id="sUp">장면 위로</button><button class="ib" id="sDn">장면 아래로</button><span class="sp"></span><button class="btn dan" id="sDel">장면 삭제</button></div>`}
 function edRaids(){const R=E.sc.raids=E.sc.raids||{};return`<h2>전투</h2><p class="mut small">장면 조건에서 고른 장면에서 열립니다. 이기면 '이기면' 효과, 지면 '지면' 효과가 붙고 이야기는 이어집니다.</p>
@@ -302,7 +334,7 @@ function check(){const s=E.sc,P=[],C=s.chapters||[];if(!s)return P;const{set,use
  return P}
 function covers(a,b){const S=x=>new Set(x||[]);const fa=S(a.flags),fb=S(b.flags);for(const f of fa)if(!fb.has(f))return false;for(const f of S(a.notFlags))if(!S(b.notFlags).has(f))return false;if((a.minBond??-99)>(b.minBond??-99))return false;if((a.maxBond??99)<(b.maxBond??99))return false;return true}
 
-function bindExtra(el){const s=E.sc,sel=E.sel;const on=(q,f)=>{const n=$(q,el);n&&(n.onclick=f)};const each=(q,f)=>$$(q,el).forEach(b=>b.onclick=()=>f(b));
+function bindExtra(el){const s=E.sc,sel=E.sel;if(sel.t==='theme')bindTheme(el);const on=(q,f)=>{const n=$(q,el);n&&(n.onclick=f)};const each=(q,f)=>$$(q,el).forEach(b=>b.onclick=()=>f(b));
  const mv=(arr,i,d)=>{const j=i+d;if(j<0||j>=arr.length)return false;[arr[i],arr[j]]=[arr[j],arr[i]];return true};const re=()=>{changed();renderEd(true)};
  // info
  on('#ctrAdd',()=>{s.counters=s.counters||{};const k=uid('c',new Set(Object.keys(s.counters)));s.counters[k]='새 수치';re()});
