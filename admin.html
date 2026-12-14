@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쌍성 세션 · 테마 관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<script src="themes.js"></script>
+<style>
+:root{color-scheme:dark;--a-bg:#16181c;--a-ink:#eceae5;--a-mut:#a9a8a3;--a-card:#1f2227;--a-line:#363a41;--a-acc:#8fb4ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--a-bg);color:var(--a-ink);font:15px/1.55 'IBM Plex Sans KR',system-ui,sans-serif}
+a{color:var(--a-acc)}
+:focus-visible{outline:3px solid var(--a-acc);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px 24px;border-bottom:1px solid var(--a-line)}
+.top h1{margin:0;font-size:20px}
+.top .sp{flex:1}
+.wrap{display:flex;flex-wrap:wrap;gap:24px;padding:20px 24px;max-width:1500px;margin:0 auto;align-items:flex-start}
+.ctl{flex:1 1 340px;max-width:420px;display:flex;flex-direction:column;gap:16px}
+.pv{flex:999 1 560px}
+.box{background:var(--a-card);border:1px solid var(--a-line);border-radius:14px;padding:16px}
+.box h2{margin:0 0 10px;font-size:15px}
+label{display:block;font-size:13px;font-weight:600;color:var(--a-mut);margin:10px 0 4px}
+select,input[type=text],textarea{width:100%;font:inherit;font-size:15px;color:var(--a-ink);background:var(--a-bg);border:1px solid var(--a-line);border-radius:10px;padding:9px 10px}
+textarea{min-height:140px;font-family:ui-monospace,monospace;font-size:13px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.col{display:flex;gap:8px;align-items:center}
+.col input[type=color]{width:44px;height:40px;padding:0;border:1px solid var(--a-line);border-radius:10px;background:none;flex:none}
+.rng{display:flex;gap:10px;align-items:center}.rng input{flex:1}.rng output{width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;color:var(--a-ink);margin-top:12px}
+.chk input{width:20px;height:20px}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--a-line);background:#2a2e35;color:var(--a-ink);font:inherit;font-weight:600;cursor:pointer}
+.b:hover{border-color:var(--a-acc)}
+.b.pri{background:var(--a-acc);border-color:var(--a-acc);color:#0e1424}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.msg{font-size:13px;color:var(--a-mut);min-height:20px;margin:8px 0 0}
+.cr{font-size:12.5px;color:var(--a-mut);margin-top:6px}
+.cr b.bad{color:#ffb59e}.cr b.ok{color:#9fe0b0}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.gal button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:10px;border-radius:12px;border:2px solid var(--a-line);cursor:pointer;font:inherit;min-height:84px}
+.gal button[aria-pressed=true]{border-color:var(--a-acc)}
+.gal .sw{display:flex;gap:3px}.gal .sw i{width:16px;height:16px;border-radius:4px;display:block;border:1px solid #0003}
+.gal b{font-size:13px;line-height:1.3}
+.note{font-size:13px;color:var(--a-mut);margin:6px 0 0}
+dialog{background:var(--a-card);color:var(--a-ink);border:1px solid var(--a-line);border-radius:14px;max-width:560px;width:calc(100% - 32px)}
+dialog::backdrop{background:#000a}
+
+/* ---- 미리보기: 게임과 같은 클래스 이름과 기본 모양 ---- */
+#stage{position:relative;isolation:isolate;overflow:hidden;border-radius:16px;border:1px solid var(--a-line);background:var(--bg);color:var(--ink);font-family:var(--ui),system-ui,sans-serif;font-size:15px;line-height:1.6;padding:18px}
+#stage .ptop{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+#stage .ptop h3{margin:0;font-size:26px;line-height:1.1;font-weight:400}
+#stage .ptop .sp{flex:1}
+#stage .mut{color:var(--mut)}#stage .small{font-size:13px}
+#stage .grid{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+#stage .side{flex:1 1 200px;max-width:240px;display:flex;flex-direction:column;gap:12px}
+#stage .main{flex:999 1 380px;display:flex;flex-direction:column;gap:14px}
+#stage .panel{background:var(--card);border:1px solid var(--line);padding:14px}
+#stage .stage{background:var(--card);border:1px solid var(--line);overflow:hidden}
+#stage .banner{position:relative;height:120px;background:var(--sup);display:flex;align-items:flex-end;padding:12px;overflow:hidden}
+#stage .banner .lbl{display:flex;flex-direction:column;align-items:flex-start;gap:6px;position:relative}
+#stage .banner .lbl b{font-family:var(--disp),sans-serif;font-size:24px;font-weight:400;color:var(--ink);text-shadow:0 1px 8px color-mix(in srgb,var(--bg) 70%,transparent)}
+#stage .banner .lbl span{font-size:12px;font-weight:700;background:var(--bg);padding:3px 10px}
+#stage .sbody{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+#stage .story{font-size:16.5px;line-height:1.85;margin:0}
+#stage .pc{display:flex;gap:10px;align-items:center;padding:10px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c)}
+#stage .avi{width:42px;height:42px;border-radius:50%;background:var(--line);flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut)}
+#stage .bar{height:7px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:4px}
+#stage .bar i{display:block;height:100%;background:var(--c,var(--acc))}
+#stage .ncard{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;background:var(--card2);border:1px solid var(--line);border-left:3px solid var(--c)}
+#stage .chip{font-size:12.5px;padding:3px 10px;background:var(--card2);border:1px solid var(--line)}
+#stage .btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+#stage .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+#stage .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#stage .choice{text-align:left;padding:10px 12px;min-height:auto;flex-direction:column;align-items:flex-start}
+#stage .choice.on{border-color:var(--acc);border-width:2px}
+#stage .roll{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg);border:1px dashed var(--line);border-radius:var(--radc)}
+#stage .ok{margin-left:auto;font-size:12px;font-weight:700;padding:2px 10px;border-radius:var(--radp);background:var(--acc);color:var(--onacc)}
+#stage .divi{display:flex;align-items:center;gap:10px;color:var(--acc);font-size:13px;font-weight:700}
+#stage .divi i{flex:1;height:1px;background:color-mix(in srgb,var(--acc) 45%,var(--bg))}
+#stage textarea,#stage input{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);padding:9px 10px;min-height:auto}
+#stage .oocf{display:flex;gap:8px;align-items:center;background:var(--card);border:1px dashed var(--line);padding:6px 8px}
+#stage .ttl{font-family:var(--disp),sans-serif;font-size:19px;color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="top">
+<h1>테마 관리</h1>
+<span class="mut" style="color:var(--a-mut);font-size:13px">시나리오마다 색, 글꼴, 질감을 고르면 게임 화면에 바로 적용됩니다</span>
+<span class="sp"></span>
+<a class="b" href="index.html">게임으로 돌아가기</a>
+</div>
+
+<div class="wrap">
+<div class="ctl">
+<section class="box">
+<h2>어느 시나리오를 고칠까요?</h2>
+<label for="scSel">시나리오</label>
+<select id="scSel"></select>
+<p class="note" id="scInfo"></p>
+<p class="msg" id="where"></p>
+</section>
+
+<section class="box">
+<h2>장르 테마</h2>
+<div class="gal" id="gal"></div>
+<p class="note" id="presetNote"></p>
+</section>
+
+<section class="box">
+<h2>색</h2>
+<div class="two">
+<div><label for="c_bg">바탕</label><div class="col"><input type="color" id="c_bg" aria-label="바탕 색 고르기"><input type="text" id="t_bg" aria-label="바탕 색 코드"></div></div>
+<div><label for="c_ink">글자</label><div class="col"><input type="color" id="c_ink" aria-label="글자 색 고르기"><input type="text" id="t_ink" aria-label="글자 색 코드"></div></div>
+<div><label for="c_acc">강조</label><div class="col"><input type="color" id="c_acc" aria-label="강조 색 고르기"><input type="text" id="t_acc" aria-label="강조 색 코드"></div></div>
+<div><label for="c_sup">보조 (배너, 패널)</label><div class="col"><input type="color" id="c_sup" aria-label="보조 색 고르기"><input type="text" id="t_sup" aria-label="보조 색 코드"></div></div>
+</div>
+<p class="cr" id="cr"></p>
+</section>
+
+<section class="box">
+<h2>글꼴</h2>
+<label for="f_display">제목 (한글)</label><select id="f_display"></select>
+<label for="f_deco">제목 속 영문·숫자 장식</label><select id="f_deco"></select>
+<label for="f_story">지문과 대사</label><select id="f_story"></select>
+<label for="f_ui">버튼과 메뉴</label><select id="f_ui"></select>
+</section>
+
+<section class="box">
+<h2>질감과 모양</h2>
+<div class="two">
+<div><label for="o_texture">화면 질감</label><select id="o_texture"></select></div>
+<div><label for="o_edge">테두리</label><select id="o_edge"></select></div>
+<div><label for="o_shadow">그림자</label><select id="o_shadow"></select></div>
+<div><label for="o_headCase">영문 제목</label><select id="o_headCase"></select></div>
+</div>
+<label for="o_radius">모서리 둥글기</label>
+<div class="rng"><input type="range" id="o_radius" min="0" max="28" step="1"><output id="v_radius"></output></div>
+<label for="o_track">제목 글자 간격</label>
+<div class="rng"><input type="range" id="o_track" min="0" max="0.2" step="0.01"><output id="v_track"></output></div>
+</section>
+
+<section class="box">
+<div class="acts">
+<button class="b pri" id="save">저장하고 게임에 적용</button>
+<button class="b" id="reset">장르 기본값으로</button>
+<button class="b" id="copy">JSON 복사</button>
+<button class="b" id="paste">JSON 붙여넣기</button>
+</div>
+<p class="msg" id="msg" role="status"></p>
+</section>
+</div>
+
+<div class="pv">
+<div id="stage">
+<div class="ptop">
+<div><h3 id="pvTitle">시나리오</h3><span class="small mut" id="pvGenre"></span></div>
+<span class="sp"></span>
+<span class="chip">단서 3</span><span class="chip">신뢰 4 / 10</span>
+<button class="btn">세션 메뉴</button>
+</div>
+<div class="grid">
+<div class="side">
+<div class="pc" style="--c:var(--acc)"><span class="avi">PC1</span><div style="flex:1"><b>서우</b> <span class="small mut">내 캐릭터</span><div class="bar"><i style="width:80%"></i></div></div></div>
+<div class="pc" style="--c:color-mix(in srgb,var(--ink) 55%,var(--sup))"><span class="avi">PC2</span><div style="flex:1"><b>하람</b> <span class="small mut">상대</span><div class="bar" style="--c:color-mix(in srgb,var(--ink) 55%,var(--sup))"><i style="width:60%"></i></div></div></div>
+<div class="panel"><b class="small">오너 대화</b><p class="small" style="margin:6px 0 10px">이 장면 너무 무서운데요</p><div class="oocf"><input aria-label="오너 대화 미리보기 입력" placeholder="캐릭터 밖에서 하는 말"></div></div>
+</div>
+<div class="main">
+<div class="stage">
+<div class="banner"><div class="lbl"><b id="pvScene">첫 장면</b><span>1장</span></div></div>
+<div class="sbody">
+<div class="divi"><i></i><span id="pvSet">자정 직전 · 장소</span><i></i></div>
+<p class="story" id="pvStory"></p>
+<div class="ncard" style="--c:var(--acc)"><span class="avi" style="width:34px;height:34px">NPC</span><div><b class="small">NPC</b><p class="story" style="font-size:15px" id="pvNpc"></p></div></div>
+<div class="roll"><b class="small">하람 · 판정</b><span class="small mut">2d6 + 2 = 9</span><span class="ok">성공</span></div>
+<div class="ttl">지금 무엇을 할까요?</div>
+<div class="choices">
+<button class="btn choice on">문을 부수고 들어간다<span class="small mut">체력 판정</span></button>
+<button class="btn choice">다른 길을 찾는다<span class="small mut">손재주 판정</span></button>
+</div>
+<div style="display:flex;gap:8px;align-items:flex-end"><textarea rows="2" aria-label="롤플레잉 미리보기 입력" placeholder="서우로 말하거나 행동하기"></textarea><button class="btn pri">보내기</button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<dialog id="dlg">
+<form method="dialog">
+<h2 style="margin:0 0 8px;font-size:17px">테마 JSON 붙여넣기</h2>
+<label for="pasteBox">다른 시나리오에서 복사한 JSON</label>
+<textarea id="pasteBox"></textarea>
+<div class="acts" style="margin-top:12px"><button class="b pri" value="ok">적용</button><button class="b" value="cancel">취소</button></div>
+</form>
+</dialog>
+
+<script>
+(function(){
+const T=window.SsangTheme;const $=id=>document.getElementById(id);
+const FILES=['sf-guardians','arcana-academy','locked-manor','night-shift','dead-zone','crimson-pact','ashen-crown','sunny-days'];
+const SAMPLE={
+ 'zombie-survival':['폐쇄된 마트 · 해 질 무렵','셔터 틈으로 붉은 노을이 새어 든다. 통조림 진열대는 반쯤 쓰러져 있고, 계산대 너머에서 무언가 유리를 긁는 소리가 일정하게 이어진다.','“물린 사람 없지? 손목부터 보여 줘.”'],
+ 'gothic-vampire':['자정 · 진홍 저택 회랑','촛대 불이 한꺼번에 기운다. 초상화 속 귀부인의 눈이 당신 쪽으로 천천히 따라오는 것 같다. 카펫 위에 아직 마르지 않은 붉은 얼룩.','“계약서에 서명하시겠어요? 피 한 방울이면 충분합니다.”'],
+ 'hospital-horror':['새벽 3시 · 신월병원 4층','형광등이 두 번 깜빡이고 꺼진다. 복도 끝 병실 문이 저절로 반쯤 열려 있다. 수칙 3번: 4층에서는 이름을 부르지 말 것.','“…거기 누구 있어요? 간호사 선생님?”'],
+ 'noir-mystery':['자정 직전 · 이월장 2층 복도','비명은 한 번뿐이었다. 손전등 불빛이 서재 문에 닿는다. 문틈 아래 찬 공기, 바닥에 번진 촛농.','“서재 열쇠는… 회장님만 갖고 계십니다.”'],
+ 'arcane-academy':['밤 · 금지 서고','책장이 숨을 쉬듯 부풀었다 가라앉는다. 민트빛 문양이 바닥을 따라 번지고, 잠긴 책 한 권이 당신 이름을 속삭인다.','“규칙 위반이에요, 신입생. 하지만 궁금하긴 하네요.”'],
+ 'sf-military':['04:12 · 전진기지 관제실','경보등이 회전하며 벽을 붉게 칠한다. 레이더에 미확인 신호 셋. 통신 채널에는 잡음 섞인 숨소리만 남았다.','“관제실, 응답하라. 여기는 2분대.”'],
+ 'sunny-daily':['토요일 오후 · 한강 공원','바람이 돗자리 끝을 들썩인다. 편의점 봉지 안에서 녹아 가는 아이스크림 두 개. 누가 먼저 고를지 눈치 싸움이 시작됐다.','“민트초코 먹을 사람? 아무도 없으면 내가 먹는다.”']
+};
+let db=null,scs=[],cur=null,state=null;
+
+function opts(sel,list,labels){sel.innerHTML=list.map(v=>`<option value="${v}">${labels?labels[v]:(v||'쓰지 않음')}</option>`).join('')}
+opts($('f_display'),T.KO_FONTS);opts($('f_story'),T.KO_FONTS);opts($('f_ui'),T.KO_FONTS);opts($('f_deco'),[''].concat(T.DECO_FONTS));
+for(const k of ['texture','edge','shadow','headCase'])opts($('o_'+k),Object.keys(T.OPTIONS[k]),T.OPTIONS[k]);
+
+function gallery(){
+ $('gal').innerHTML=Object.entries(T.PRESETS).map(([id,p])=>`<button type="button" data-p="${id}" aria-pressed="${state&&state.preset===id}" style="background:${p.bg};color:${p.ink}"><span class="sw"><i style="background:${p.acc}"></i><i style="background:${p.sup}"></i><i style="background:${p.ink}"></i></span><b>${p.name}</b></button>`).join('');
+ $('gal').querySelectorAll('button').forEach(b=>b.onclick=()=>{const p=T.PRESETS[b.dataset.p];state=Object.assign(T.clean(p,p),{preset:b.dataset.p});render(true)});
+}
+function fill(){
+ for(const k of ['bg','ink','acc','sup']){$('c_'+k).value=state[k];$('t_'+k).value=state[k]}
+ for(const k of ['display','deco','story','ui'])$('f_'+k).value=state[k]||'';
+ for(const k of ['texture','edge','shadow','headCase'])$('o_'+k).value=state[k];
+ $('o_radius').value=state.radius;$('v_radius').textContent=state.radius+'px';
+ $('o_track').value=state.track;$('v_track').textContent=Number(state.track).toFixed(2)+'em';
+}
+function contrastLine(){
+ const a=T.contrast(state.ink,state.bg),b=T.contrast(state.acc,state.bg);
+ const f=(v,min)=>`<b class="${v>=min?'ok':'bad'}">${v.toFixed(1)} : 1</b>`;
+ $('cr').innerHTML=`글자와 바탕 대비 ${f(a,4.5)} (4.5 이상 권장) · 강조색과 바탕 대비 ${f(b,3)} (3 이상 권장)`;
+}
+function render(full){
+ if(full)fill();
+ const p=T.PRESETS[state.preset];
+ $('presetNote').textContent=p?p.note:'';
+ $('gal').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===state.preset)));
+ T.apply(state,$('stage'));
+ const s=SAMPLE[state.preset]||SAMPLE['noir-mystery'];
+ $('pvSet').textContent=s[0];$('pvStory').textContent=s[1];$('pvNpc').textContent=s[2];
+ contrastLine();
+}
+function read(){
+ const t=Object.assign({},state);
+ for(const k of ['bg','ink','acc','sup']){const v=$('t_'+k).value.trim();if(/^#[0-9a-f]{6}$/i.test(v))t[k]=v.toLowerCase()}
+ for(const k of ['display','deco','story','ui'])t[k]=$('f_'+k).value;
+ for(const k of ['texture','edge','shadow','headCase'])t[k]=$('o_'+k).value;
+ t.radius=+$('o_radius').value;t.track=+$('o_track').value;
+ state=Object.assign(T.clean(t,T.PRESETS[state.preset]),{preset:state.preset});
+}
+for(const k of ['bg','ink','acc','sup']){
+ $('c_'+k).addEventListener('input',e=>{$('t_'+k).value=e.target.value;read();render()});
+ $('t_'+k).addEventListener('change',()=>{read();render(true)});
+}
+document.querySelectorAll('.ctl select:not(#scSel),.ctl input[type=range]').forEach(el=>el.addEventListener('input',()=>{read();render(true)}));
+
+function say(t){$('msg').textContent=t}
+async function pickScenario(id){
+ cur=scs.find(s=>s.id===id);if(!cur)return;
+ $('scInfo').textContent=`${cur.genre||''} · ${cur.tagline||''}`;
+ $('pvTitle').textContent=cur.title;$('pvGenre').textContent=cur.genre||'';
+ const saved=await T.store.get(db,cur.id);
+ state=T.resolve(cur,saved||null);
+ $('where').textContent=saved?'저장된 테마를 불러왔습니다.':'아직 저장한 테마가 없어 장르 기본값을 보여 줍니다.';
+ gallery();render(true);say('');
+}
+$('scSel').onchange=e=>pickScenario(e.target.value);
+
+$('save').onclick=async()=>{
+ if(!cur)return;read();
+ try{const w=await T.store.set(db,cur.id,state);say(w==='db'?`저장했습니다. ${cur.title} 방에 들어오는 두 사람 모두에게 적용됩니다.`:`이 기기에 저장했습니다. 온라인 저장소에 연결되지 않아 다른 기기에는 적용되지 않습니다.`);$('where').textContent='저장된 테마를 쓰는 중입니다.'}
+ catch(e){console.warn(e);say('저장하지 못했습니다. 이 페이지에 편집 권한이 있는지 확인해 주세요.')}
+};
+$('reset').onclick=async()=>{
+ if(!cur)return;
+ if(!confirm(`${cur.title}의 테마를 장르 기본값으로 되돌릴까요? 저장해 둔 값은 지워집니다.`))return;
+ try{await T.store.remove(db,cur.id)}catch(e){}
+ state=T.resolve(Object.assign({},cur,{themePreset:undefined}),null);render(true);say('장르 기본값으로 되돌렸습니다.');$('where').textContent='아직 저장한 테마가 없어 장르 기본값을 보여 줍니다.';
+};
+$('copy').onclick=async()=>{read();const j=JSON.stringify(state,null,1);try{await navigator.clipboard.writeText(j);say('테마 JSON을 복사했습니다. 시나리오 JSON의 "theme" 자리에 넣을 수도 있습니다.')}catch(e){$('pasteBox').value=j;$('dlg').showModal();say('복사가 막혀 있어 아래 칸에 띄웠습니다. 직접 복사해 주세요.')}};
+$('paste').onclick=()=>{$('pasteBox').value='';$('dlg').showModal()};
+$('dlg').addEventListener('close',()=>{
+ if($('dlg').returnValue!=='ok')return;
+ try{const v=JSON.parse($('pasteBox').value);const pid=T.PRESETS[v.preset]?v.preset:state.preset;state=Object.assign(T.clean(v,T.PRESETS[pid]),{preset:pid});render(true);say('붙여넣은 테마를 미리보기에 적용했습니다. 저장해야 게임에 반영됩니다.')}
+ catch(e){say('JSON 형식이 아닙니다. 복사한 내용을 그대로 붙여 넣어 주세요.')}
+});
+
+async function init(){
+ if(typeof window.claude?.use==='function'){try{db=await window.claude.use('db')}catch(e){db=null}}
+ await Promise.all(FILES.map(async f=>{try{const r=await fetch('scenarios/'+f+'.json');if(r.ok){const j=await r.json();j._file=f;scs.push(j)}}catch(e){}}));
+ scs.sort((a,b)=>FILES.indexOf(a._file)-FILES.indexOf(b._file));
+ try{const c=JSON.parse(localStorage.getItem('ssang:custom')||'[]');if(Array.isArray(c))c.forEach(x=>{if(x&&x.id&&!scs.some(s=>s.id===x.id))scs.push(Object.assign({},x,{_custom:1}))})}catch(e){}
+ if(!scs.length){scs.push({id:'preview',title:'미리보기',genre:'시나리오를 불러오지 못했습니다',tagline:'게임과 같은 페이지에서 열어 주세요'})}
+ $('scSel').innerHTML=scs.map(s=>`<option value="${s.id}">${String(s.title).replace(/</g,'&lt;')}${s._custom?' (직접 만든 것)':''}</option>`).join('');
+ if(!db)$('where').textContent='온라인 저장소에 연결되지 않았습니다. 저장하면 이 기기에만 적용됩니다.';
+ await pickScenario(scs[0].id);
+}
+init();
+})();
+</script>
+</body>
+</html>

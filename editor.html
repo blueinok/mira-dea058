@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쌍성 세션 · 시나리오 편집기</title>
+<meta name="claude:search" content="두 사람용 스토리 롤플레잉 게임의 시나리오 편집기. 장과 장면을 왼쪽 목록에서 고르고, 진행 글, NPC 대사, 화면 효과, 조사 포인트, 선택지, 엔딩을 카드로 추가하고 고치고 지운다. 오른쪽에서 게임처럼 미리 보고 흔들림이나 지직거림 같은 효과를 재생해 볼 수 있다. 비주얼 노벨이나 TRPG 시나리오 툴과 비슷하다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Gowun+Batang:wght@400;700&display=swap">
+<script src="fx.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#14161a;--pan:#1c1f24;--pan2:#23272d;--ink:#ecebe6;--mut:#a3a29d;--line:#353a42;--acc:#8fb4ff;--warn:#f0b35a;--bad:#ff7b72;--ok:#7bd88f;--story:'Gowun Batang',serif}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f2ee;--pan:#fff;--pan2:#f7f6f2;--ink:#1d1d1b;--mut:#5f5e5a;--line:#d8d6cf;--acc:#2e5bd8;--warn:#9a5b00;--bad:#c0322b;--ok:#1d7a36}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f3f2ee;--pan:#fff;--pan2:#f7f6f2;--ink:#1d1d1b;--mut:#5f5e5a;--line:#d8d6cf;--acc:#2e5bd8;--warn:#9a5b00;--bad:#c0322b;--ok:#1d7a36}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:16px;width:100%}
+textarea{resize:vertical;min-height:64px;font-family:var(--story);line-height:1.7}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label{font-size:13px;color:var(--mut);display:block;margin:10px 0 4px}
+h2{font-size:22px;margin:0 0 4px;line-height:1.2}h3{font-size:16px;margin:18px 0 6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:6px 13px;border-radius:9px;border:1px solid var(--line);background:var(--pan2);cursor:pointer;text-decoration:none;white-space:nowrap;font-size:14px}
+.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#0b1020;font-weight:600}
+:root[data-theme=light] .btn.pri{color:#fff}
+.btn.sm{min-height:32px;padding:3px 9px;font-size:13px}.btn.ghost{background:transparent}.btn.dan{color:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mut{color:var(--mut)}.small{font-size:13px}
+header.top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--pan);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:16px;margin-right:6px}.brand span{color:var(--mut);font-weight:400}
+#stat{font-size:13px;color:var(--mut);margin-right:auto}
+#stat.dirty{color:var(--warn)}
+.lay{display:grid;grid-template-columns:250px minmax(0,1fr) 380px;min-height:calc(100vh - 58px)}
+nav.tree{border-right:1px solid var(--line);padding:12px 10px;overflow:auto;max-height:calc(100vh - 58px);position:sticky;top:58px;background:var(--pan)}
+.tree .grp{font-size:12px;color:var(--mut);margin:14px 6px 4px}
+.tree button.it{display:flex;width:100%;text-align:left;gap:6px;align-items:baseline;border:0;background:transparent;border-radius:7px;padding:6px 8px;cursor:pointer;font-size:14px;min-height:34px}
+.tree button.it:hover{background:var(--pan2)}.tree button.it[aria-current=true]{background:color-mix(in srgb,var(--acc) 22%,transparent);font-weight:600}
+.tree .sc{padding-left:22px;font-size:13.5px}.tree .it small{color:var(--mut);font-weight:400}
+.tree .add{font-size:13px;color:var(--acc)}
+.tree .cnt{margin-left:auto;font-size:12px;border-radius:99px;padding:0 7px;background:var(--bad);color:#fff}
+main.ed{padding:18px 22px 80px;max-width:900px;width:100%}
+aside.pv{border-left:1px solid var(--line);background:var(--pan);position:sticky;top:58px;max-height:calc(100vh - 58px);overflow:auto;padding:14px 16px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.card.blk{padding:10px 12px;border-left:4px solid var(--line)}
+.blk.n{border-left-color:var(--mut)}.blk.d{border-left-color:var(--acc)}.blk.f{border-left-color:var(--warn)}
+.bh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.pill{font-size:12px;border-radius:99px;padding:1px 9px;border:1px solid var(--line);color:var(--mut)}
+.bh .sp{flex:1}
+.ib{border:1px solid transparent;background:transparent;border-radius:7px;min-width:32px;min-height:32px;cursor:pointer;color:var(--mut);font-size:13px}
+.ib:hover{border-color:var(--line);color:var(--ink)}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+.addbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--line);background:var(--pan2);border-radius:8px;padding:5px}
+.chips input{border:0;background:transparent;padding:4px;flex:1 1 120px;width:auto;min-width:100px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;background:color-mix(in srgb,var(--acc) 18%,transparent);border-radius:99px;padding:2px 4px 2px 10px}
+.chip button{border:0;background:transparent;cursor:pointer;color:var(--mut);min-width:24px;min-height:24px;border-radius:99px}
+details.sub{margin:8px 0}details.sub>summary{cursor:pointer;font-size:13px;color:var(--mut);padding:4px 0}
+.act{border-left:4px solid var(--ok)}.act.ch{border-left-color:var(--acc)}
+.res{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-top:8px}
+.res>b{font-size:13px}
+.empty{color:var(--mut);font-size:14px;padding:10px 0}
+.prob{display:flex;gap:8px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.prob .k{font-size:12px;border-radius:6px;padding:0 6px}.prob .k.e{background:var(--bad);color:#fff}.prob .k.w{background:var(--warn);color:#111}
+/* preview */
+.pvh{display:flex;gap:6px;align-items:center;margin-bottom:8px}.pvh b{margin-right:auto}
+.stage{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;font-family:var(--story);min-height:200px}
+.stage .set{font-family:'IBM Plex Sans KR';font-size:12px;color:var(--mut);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:10px}
+.stage .stt{font-size:18px;font-weight:700;margin:0 0 6px}
+.stage p{margin:0 0 10px;line-height:1.8}
+.dlg{display:grid;grid-template-columns:4px minmax(0,1fr);gap:10px;margin:0 0 10px}
+.dlg i{border-radius:4px}.dlg b{display:block;font-family:'IBM Plex Sans KR';font-size:13px}.dlg span{line-height:1.75}
+.fxm{font-family:'IBM Plex Sans KR';font-size:12px;color:var(--warn);margin:0 0 10px;display:flex;gap:6px;align-items:center}
+.pva{font-family:'IBM Plex Sans KR';margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.pva .cap{font-size:12px;color:var(--mut);margin:6px 0 4px}
+.pva button{display:block;width:100%;text-align:left;margin:4px 0;border:1px solid var(--line);border-radius:9px;background:var(--pan2);padding:8px 10px;cursor:pointer;font-size:14px}
+.pva button small{color:var(--mut)}
+.pvr{margin-top:10px;border:1px dashed var(--line);border-radius:10px;padding:10px;font-family:var(--story)}
+.tw::after{content:'▍';opacity:.6}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:grid;place-items:center;padding:16px}
+.sheet{background:var(--pan);border:1px solid var(--line);border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;position:relative}
+.sheet .x{position:absolute;right:12px;top:12px}
+.li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;z-index:60;font-size:14px}
+.mtabs{display:none}
+@media (max-width:1180px){.lay{grid-template-columns:230px minmax(0,1fr)}aside.pv{display:none}body.pvon aside.pv{display:block;position:fixed;inset:58px 0 0 auto;width:min(420px,100%);z-index:15;box-shadow:-8px 0 30px rgba(0,0,0,.35)}}
+@media (max-width:760px){.lay{grid-template-columns:minmax(0,1fr)}nav.tree{display:none;position:fixed;inset:58px 0 0 0;max-height:none;z-index:16}body.navon nav.tree{display:block}main.ed{padding:14px 14px 80px}.f2,.f3{grid-template-columns:minmax(0,1fr)}.mtabs{display:inline-flex}}
+@media (prefers-reduced-motion:reduce){.tw::after{content:''}}
+</style>
+</head>
+<body>
+<header class="top"><span class="brand">쌍성 세션 <span>시나리오 편집기</span></span><button class="btn sm mtabs" id="bNav" aria-pressed="false">목록</button>
+<span id="stat">불러오는 중</span>
+<button class="btn sm" id="bOpen">불러오기</button><button class="btn sm ghost" id="bUndo" title="되돌리기 (Ctrl+Z)">되돌리기</button><button class="btn sm ghost" id="bRedo" title="다시 하기 (Ctrl+Shift+Z)">다시 하기</button><button class="btn sm ghost" id="bPv" aria-pressed="false">미리보기</button><button class="btn sm pri" id="bSave">파일로 저장</button><a class="btn sm ghost" href="index.html">게임으로</a></header>
+<div class="lay"><nav class="tree" id="tree" aria-label="시나리오 구조"></nav><main class="ed" id="ed"><p class="mut">시나리오를 불러오는 중입니다.</p></main><aside class="pv" id="pv" aria-label="미리보기"></aside></div>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const FILES=['sf-guardians','arcana-academy','locked-manor','night-shift','dead-zone','crimson-pact','ashen-crown','sunny-days'];
+const ARTS=[['default','기본'],['sf','SF'],['magic','마법'],['mystery','추리'],['horror','괴담'],['vampire','뱀파이어'],['zombie','좀비'],['daily','일상']];
+const SK=['body','agi','mind','heart'];
+const SKT=[['attack','공격'],['heal','회복'],['guard','방어'],['buff','강화']];
+const MVT=[['single','한 명 공격'],['all','둘 다 공격'],['drain','흡수'],['sap','기력 깎기']];
+const FX=(window.SsangFx&&SsangFx.list)||[];
+const fxName=k=>window.SsangFx?SsangFx.name(k):k;
+const E={sc:null,sel:{t:'info'},hist:[],fut:[],dirty:false,base:{}};
+const DEFSK={body:{name:'강타',desc:'힘을 실어 정면으로 친다.',type:'attack',power:6,cost:2},agi:{name:'빈틈 찌르기',desc:'빠르게 파고들어 약한 곳을 노린다.',type:'attack',power:5,cost:1},mind:{name:'약점 간파',desc:'상대의 다음 수를 읽어 이번 라운드 공격을 강화한다.',type:'buff',power:3,cost:2},heart:{name:'북돋기',desc:'동료를 일으켜 세운다.',type:'heal',power:6,cost:2}};
+function migrate(sc){sc.skills=sc.skills&&typeof sc.skills==='object'?sc.skills:{};if(Array.isArray(sc.roles)){for(const r of sc.roles)for(const k of r.skills||[]){const st=SK.includes(k.stat)?k.stat:r.main;if(SK.includes(st)&&!sc.skills[st]&&k.type!=='guard')sc.skills[st]={name:k.name,desc:k.desc,type:k.type,power:k.power,cost:k.cost}}delete sc.roles}
+ for(const k of SK)if(!sc.skills[k])sc.skills[k]=clone(DEFSK[k]);if(Array.isArray(sc.positions))sc.positions={label:'포지션',distinct:false,list:sc.positions};if(sc.positions&&!(sc.positions.list||[]).length)sc.positions=null;return sc}
+function toast(t){const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2600)}
+function modal(html,mount){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><button class="btn ghost sm x" data-close>닫기</button>${html}</div>`;document.body.append(o);const cl=()=>{o.remove();document.removeEventListener('keydown',k)};const k=e=>{if(e.key==='Escape')cl()};document.addEventListener('keydown',k);o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))cl()});mount&&mount(o,cl);setTimeout(()=>($('input,textarea,select,button:not([data-close])',o)||$('[data-close]',o)).focus(),0);return cl}
+function ask(text,yes,cb){modal(`<h3>${esc(text)}</h3><div class="row" style="margin-top:14px"><button class="btn pri dan" id="aY">${esc(yes)}</button><button class="btn" data-close>그만두기</button></div>`,(m,cl)=>{$('#aY',m).onclick=()=>{cl();cb()}})}
+async function copy(t,what){try{await navigator.clipboard.writeText(t);toast(what+' 복사했습니다.')}catch(e){modal(`<h3>직접 복사해 주세요</h3><textarea rows="12" readonly>${esc(t)}</textarea>`,m=>{$('textarea',m).select()})}}
+
+/* ---------- model helpers ---------- */
+const uid=(p,used)=>{let i=1;while(used.has(p+i))i++;return p+i};
+function allSceneIds(){const s=new Set();(E.sc.chapters||[]).forEach(c=>(c.scenes||[]).forEach(x=>s.add(x.id)));return s}
+function forActs(f){(E.sc.chapters||[]).forEach((c,ci)=>(c.scenes||[]).forEach((s,si)=>{(s.look||[]).forEach((a,ai)=>f(a,'look',ci,si,ai,s));(s.choices||[]).forEach((a,ai)=>f(a,'choices',ci,si,ai,s))}))}
+function flagSets(){const set=new Map(),use=new Map();const S=(k,w)=>{if(!set.has(k))set.set(k,w)},U=(k,w)=>{if(!use.has(k))use.set(k,w)};
+ forActs((a,kind,ci,si,ai,s)=>{const w={ci,si};[a.success,a.fail].forEach(o=>{const fx=o?.effects||{};(fx.set||[]).forEach(k=>S(k,w));if(fx.clue?.id)S(fx.clue.id,w)});(a.requires||[]).forEach(k=>k[0]!=='#'&&U(k,w));(a.unless||[]).forEach(k=>k[0]!=='#'&&U(k,w))});
+ (E.sc.chapters||[]).forEach((c,ci)=>(c.scenes||[]).forEach((s,si)=>{(s.requires||[]).forEach(k=>k[0]!=='#'&&U(k,{ci,si}));(s.unless||[]).forEach(k=>k[0]!=='#'&&U(k,{ci,si}))}));
+ Object.values(E.sc.raids||{}).forEach(r=>{[r.win,r.lose].forEach(o=>(o?.effects?.set||[]).forEach(k=>S(k,{raid:1})))});
+ (E.sc.endings||[]).forEach((e,i)=>{(e.when?.flags||[]).forEach(k=>U(k,{end:i}));(e.when?.notFlags||[]).forEach(k=>U(k,{end:i}))});
+ return{set,use}}
+function clueNames(){const m=new Map();forActs(a=>[a.success,a.fail].forEach(o=>{const c=o?.effects?.clue;if(c?.id)m.set(c.id,c.name||c.id)}));return m}
+function npcIds(){return new Set((E.sc.npcs||[]).map(n=>n.id))}
+/* segments: "text // npc: line // @fx:shake" <-> blocks */
+function parseSegs(t){const ids=npcIds();return String(t||'').split(/\s+\/\/\s+/).map(p=>p.trim()).filter(Boolean).map(p=>{const f=/^@fx:([a-z]+)$/.exec(p);if(f)return{fx:f[1]};const m=/^([a-z][a-z0-9_]*):\s([\s\S]*)$/.exec(p);if(m&&ids.has(m[1]))return{npc:m[1],text:m[2]};return{text:p}})}
+function joinSegs(bl){return bl.map(b=>b.fx?'@fx:'+b.fx:b.npc?`${b.npc}: ${b.text||''}`:(b.text||'')).filter(x=>x.trim()).join(' // ')}
+function fill(t){return String(t||'').replace(/\{p1\}/g,'첫째').replace(/\{p2\}/g,'둘째')}
+
+/* ---------- history & save ---------- */
+function snap(){return JSON.stringify(E.sc)}
+let lastSnap='',hT=0;
+function changed(){E.dirty=true;const s=snap();if(s!==lastSnap){E.hist.push(lastSnap);if(E.hist.length>80)E.hist.shift();E.fut=[];lastSnap=s}
+ LS.set('ssang:edDraft',{t:Date.now(),libId:E.libId||null,sc:E.sc});statUI();clearTimeout(hT);hT=setTimeout(()=>{rTree();rPv()},120)}
+function undo(){if(!E.hist.length)return;E.fut.push(lastSnap);lastSnap=E.hist.pop();E.sc=JSON.parse(lastSnap);E.dirty=true;LS.set('ssang:edDraft',{t:Date.now(),libId:E.libId||null,sc:E.sc});fixSel();renderAll()}
+function redo(){if(!E.fut.length)return;E.hist.push(lastSnap);lastSnap=E.fut.pop();E.sc=JSON.parse(lastSnap);E.dirty=true;fixSel();renderAll()}
+function statUI(){const s=$('#stat');s.textContent=(E.sc?.title||'제목 없음')+(E.dirty?' · 파일로 저장 안 됨 (이 기기에 임시 보관 중)':' · 파일로 저장함');s.className=E.dirty?'dirty':'';$('#bUndo').disabled=!E.hist.length;$('#bRedo').disabled=!E.fut.length}
+function load(sc,libId){E.sc=migrate(sc);E.libId=libId||null;E.hist=[];E.fut=[];lastSnap=snap();E.dirty=false;E.sel={t:'info'};renderAll()}
+function fileName(){return(E.sc.title||'scenario').replace(/[\\/:*?"<>|]+/g,'').trim().slice(0,60)||'scenario'}
+function download(){const blob=new Blob([JSON.stringify(E.sc,null,1)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fileName()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
+function save(){const sc=E.sc;if(!sc.title?.trim()){toast('제목을 먼저 적어 주세요.');E.sel={t:'info'};renderAll();return}
+ if(!sc.id||E.base[sc.id])sc.id=slug(sc.title);
+ const probs=check().filter(p=>p.k==='e');
+ const sheet=()=>modal(`<h3>시나리오 파일로 저장</h3><p class="small mut">파일 이름: ${esc(fileName())}.json</p><p>게임 첫 화면의 ‘시나리오 파일 올리기’에서 이 파일을 올리면 방이 만들어집니다. 파일은 다시 편집기에서 열어 고칠 수 있습니다.</p><div class="row" style="margin-top:12px"><button class="btn pri" id="dl">파일 내려받기</button><button class="btn" id="hand">게임으로 보내기</button><button class="btn" id="cp">JSON 복사</button></div><p class="small mut" style="margin-top:10px">내려받기가 되지 않는 곳(Claude 페이지 등)에서는 ‘게임으로 보내기’를 누르세요. 같은 브라우저에서 게임 첫 화면을 열면 ‘편집기에서 보낸 시나리오 쓰기’로 바로 올릴 수 있습니다. 파일로 남기려면 JSON을 복사해 메모장에 붙여 넣고 .json 이름으로 저장하세요.</p>`,(m,cl)=>{
+  $('#dl',m).onclick=()=>{download();E.dirty=false;statUI();toast('파일을 내려받았습니다.')};
+  $('#cp',m).onclick=()=>{copy(JSON.stringify(E.sc,null,1),'시나리오 JSON을');E.dirty=false;statUI()};
+  $('#hand',m).onclick=()=>{try{localStorage.setItem('ssang:handoff',JSON.stringify({t:Date.now(),title:E.sc.title,json:JSON.stringify(E.sc)}))}catch(e){return toast('이 브라우저에 저장하지 못했습니다. JSON 복사를 써 주세요.')}E.dirty=false;statUI();cl();toast('게임으로 보냈습니다. 게임 첫 화면의 새 세션 만들기에서 쓸 수 있습니다.')}});
+ if(probs.length)ask(`고칠 곳이 ${probs.length}개 있습니다. 이대로 저장하면 게임에서 열리지 않을 수 있습니다. 그래도 저장할까요?`,'그래도 저장',sheet);else sheet()}
+function slug(t){const h=[...String(t)+Date.now()].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7).toString(36);const base='my-'+h;return base.replace(/[^A-Za-z0-9_-]/g,'').slice(0,60)}
+
+/* ---------- starter ---------- */
+function blank(){return{format:'ssangseong/2',title:'새 시나리오',genre:'자유',tagline:'',art:'default',intro:'{p1}와 {p2}가 처음 만나는 곳.',stats:{body:'몸',agi:'날렵함',mind:'머리',heart:'마음'},statDesc:{body:'힘, 버티기',agi:'몸놀림, 숨기',mind:'관찰, 추리',heart:'설득, 공감'},resource:'체력',bond:'유대',counters:{},profileFields:[],
+ skills:clone(DEFSK),positions:null,
+ npcs:[{id:'npc1',name:'첫 번째 NPC',role:'',desc:'',look:'',color:'#8fb4ff'}],
+ chapters:[{title:'1장',goal:'이번 장에서 두 사람이 이룰 것',scenes:[{id:'s1',title:'첫 장면',setting:'',body:[{text:'장면 묘사를 적습니다.'}],look:[],choices:[{text:'다음으로',success:{text:'',effects:{}}}]}]}],raids:{},endings:[{title:'끝',text:'두 사람의 이야기는 여기서 한 막을 내린다.'}]}}
+
+/* ---------- tree ---------- */
+function fixSel(){const s=E.sel,C=E.sc.chapters||[];if(s.t==='scene'&&!C[s.ci]?.scenes?.[s.si])E.sel=C[s.ci]?{t:'chap',ci:s.ci}:{t:'info'};if(s.t==='chap'&&!C[s.ci])E.sel={t:'info'}}
+function go(sel){E.sel=sel;document.body.classList.remove('navon');$('#bNav').setAttribute('aria-pressed','false');renderAll();$('#ed').scrollIntoView?.({block:'start'});window.scrollTo(0,0)}
+function rTree(){const t=$('#tree'),s=E.sel,C=E.sc.chapters||[];const cur=(x)=>JSON.stringify(x)===JSON.stringify(s)?' aria-current="true"':'';const n=check().filter(p=>p.k==='e').length;
+ t.innerHTML=`<button class="it" data-go='{"t":"info"}'${cur({t:'info'})}>기본 정보</button><button class="it" data-go='{"t":"roles"}'${cur({t:'roles'})}>능력치와 포지션</button><button class="it" data-go='{"t":"npcs"}'${cur({t:'npcs'})}>NPC <small>${(E.sc.npcs||[]).length}</small></button>
+ <div class="grp">장과 장면</div>${C.map((c,ci)=>`<button class="it" data-go='{"t":"chap","ci":${ci}}'${cur({t:'chap',ci})}><b>${ci+1}장</b> ${esc(c.title||'')}</button>${(c.scenes||[]).map((x,si)=>`<button class="it sc" data-go='{"t":"scene","ci":${ci},"si":${si}}'${cur({t:'scene',ci,si})}>${esc(x.title||'제목 없음')}${x.raid?' <small>전투</small>':''}</button>`).join('')}<button class="it sc add" data-adds="${ci}">+ 장면 추가</button>`).join('')}<button class="it add" id="tAddC">+ 장 추가</button>
+ <div class="grp">마무리</div><button class="it" data-go='{"t":"raids"}'${cur({t:'raids'})}>전투 <small>${Object.keys(E.sc.raids||{}).length}</small></button><button class="it" data-go='{"t":"endings"}'${cur({t:'endings'})}>엔딩 <small>${(E.sc.endings||[]).length}</small></button><button class="it" data-go='{"t":"check"}'${cur({t:'check'})}>검사${n?`<span class="cnt">${n}</span>`:' <small>문제 없음</small>'}</button>
+ <div class="grp">화면 효과</div><div class="row" style="padding:0 6px">${FX.map(f=>`<button class="btn sm ghost" data-tfx="${f.id}">${esc(f.name)}</button>`).join('')}</div>`;
+ $$('[data-go]',t).forEach(b=>b.onclick=()=>go(JSON.parse(b.dataset.go)));
+ $$('[data-adds]',t).forEach(b=>b.onclick=()=>addScene(+b.dataset.adds));
+ $('#tAddC',t).onclick=()=>{E.sc.chapters=C;C.push({title:'새 장',goal:'',scenes:[]});changed();addScene(C.length-1)};
+ $$('[data-tfx]',t).forEach(b=>b.onclick=()=>SsangFx.play(b.dataset.tfx,true))}
+function addScene(ci,after){const c=E.sc.chapters[ci];c.scenes=c.scenes||[];const id=uid('s',allSceneIds());const sn={id,title:'새 장면',setting:'',body:[{text:''}],look:[],choices:[{text:'다음으로',success:{text:'',effects:{}}}]};const at=after==null?c.scenes.length:after+1;c.scenes.splice(at,0,sn);changed();go({t:'scene',ci,si:at})}
+
+/* ---------- generic field binding ---------- */
+// data-p="path.to.field" relative to a root object found by data-root id in E.roots
+let ROOTS=[];
+function root(o){ROOTS.push(o);return ROOTS.length-1}
+function bindFields(el){$$('[data-r][data-k]',el).forEach(i=>{const ev=i.tagName==='SELECT'||i.type==='checkbox'||i.type==='color'?'change':'input';i.addEventListener(ev,()=>{const o=ROOTS[+i.dataset.r];let v=i.type==='checkbox'?i.checked:i.value;if(i.dataset.num!=null){v=i.value===''?null:Number(i.value)}
+  if(v===null||v===''&&i.dataset.opt!=null)delete o[i.dataset.k];else o[i.dataset.k]=v;if(i.dataset.live)rLive(i);changed()})})}
+function rLive(i){if(i.dataset.live==='title')$('#edT')&&($('#edT').textContent=i.value||'제목 없음')}
+const F=(o,k,lab,opt={})=>{const r=root(o),v=o[k]??'';const at=`data-r="${r}" data-k="${esc(k)}"${opt.num?' data-num':''}${opt.opt?' data-opt':''}${opt.live?` data-live="${opt.live}"`:''}`;const id='f'+r+'_'+k;
+ if(opt.area)return`<label for="${id}">${lab}</label><textarea id="${id}" ${at} rows="${opt.rows||3}" placeholder="${esc(opt.ph||'')}">${esc(v)}</textarea>`;
+ if(opt.sel)return`<label for="${id}">${lab}</label><select id="${id}" ${at}>${opt.sel.map(([a,b])=>`<option value="${esc(a)}"${String(v)===String(a)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+ if(opt.color)return`<label for="${id}">${lab}</label><input id="${id}" type="color" ${at} value="${esc(v||'#8fb4ff')}" style="height:38px;padding:3px">`;
+ return`<label for="${id}">${lab}</label><input id="${id}" ${opt.num?'type="number" inputmode="numeric"':''} ${at} value="${esc(v)}" placeholder="${esc(opt.ph||'')}"${opt.max?` maxlength="${opt.max}"`:''}>`};
+const statSel=(none)=>[...(none?[['','판정 없음']]:[]),...SK.map(k=>[k,E.sc.stats?.[k]||k])];
+
+/* chips (flag lists) */
+function chipsHTML(arr,lab,key){const r=root({arr,key});return`<label>${lab}</label><div class="chips" data-chips="${r}">${arr.map((k,i)=>`<span class="chip">${esc(chipName(k))}<button type="button" data-ci="${i}" aria-label="${esc(k)} 빼기">×</button></span>`).join('')}<input list="flagList" placeholder="단서나 플래그 이름 입력 후 Enter" aria-label="${lab} 추가"></div>`}
+function chipName(k){const c=/^#([a-z][a-z0-9_]*)(>=|<)(-?\d+)$/.exec(k);if(c)return`${E.sc.counters?.[c[1]]||c[1]} ${c[3]}${c[2]==='>='?' 이상':' 미만'}`;const m=clueNames();return m.has(k)?`${m.get(k)} (${k})`:k}
+function bindChips(el){$$('[data-chips]',el).forEach(c=>{const R=ROOTS[+c.dataset.chips],inp=$('input',c);
+ const add=()=>{const v=inp.value.trim().replace(/\s+/g,'_').replace(/[^A-Za-z0-9_가-힣-]/g,'');if(!v)return;if(!R.arr.includes(v))R.arr.push(v);inp.value='';changed();renderEd(true)};
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});inp.addEventListener('change',()=>{if(inp.value&&[...$('#flagList').options].some(o=>o.value===inp.value))add()});
+ $$('[data-ci]',c).forEach(b=>b.onclick=()=>{R.arr.splice(+b.dataset.ci,1);changed();renderEd(true)})})}
+function flagDatalist(){const{set}=flagSets(),cn=clueNames();return`<datalist id="flagList">${[...set.keys()].map(k=>`<option value="${esc(k)}">${esc(cn.get(k)||'')}</option>`).join('')}</datalist>`}
+function ensureArr(o,k){if(!Array.isArray(o[k]))o[k]=[];return o[k]}
+
+/* ---------- block editor (scene body, results, endings) ---------- */
+// list: array of {text}|{npc,text}|{fx}; onDone persists
+function blocksHTML(list,ctx){const r=root({list,ctx});const npcs=E.sc.npcs||[];
+ return`<div class="blocks" data-bl="${r}">${list.length?'':'<p class="empty">아직 내용이 없습니다. 아래 버튼으로 진행 글, 대사, 화면 효과를 넣으세요.</p>'}${list.map((b,i)=>{const t=b.fx?'f':b.npc?'d':'n';const rr=root(b);
+  return`<div class="card blk ${t}"><div class="bh"><span class="pill">${t==='f'?'화면 효과':t==='d'?'대사':'진행'}</span>${t==='d'?`<select data-r="${rr}" data-k="npc" aria-label="말하는 NPC" style="width:auto;padding:3px 8px">${npcs.map(n=>`<option value="${esc(n.id)}"${n.id===b.npc?' selected':''}>${esc(n.name)}</option>`).join('')}</select>`:''}${t==='f'?`<select data-r="${rr}" data-k="fx" aria-label="효과 종류" style="width:auto;padding:3px 8px">${FX.map(f=>`<option value="${f.id}"${f.id===b.fx?' selected':''}>${esc(f.name)}</option>`).join('')}</select><button class="btn sm" data-play="${esc(b.fx)}">재생</button>`:''}<span class="sp"></span>
+  <button class="ib" data-mv="${i}:-1" aria-label="위로" title="위로">위</button><button class="ib" data-mv="${i}:1" aria-label="아래로" title="아래로">아래</button><button class="ib" data-dup="${i}" title="복제">복제</button><button class="ib" data-del="${i}" title="삭제" style="color:var(--bad)">삭제</button></div>
+  ${t==='f'?'<p class="small mut" style="margin:0">이 자리에 오면 화면 전체에 효과가 나옵니다. 각자 세션 메뉴에서 끌 수 있습니다.</p>':`<textarea data-r="${rr}" data-k="text" rows="${t==='d'?2:3}" aria-label="${t==='d'?'대사':'진행 글'}" placeholder="${t==='d'?'따옴표 없이 대사만 적습니다. 괄호 속은 행동 묘사로 보입니다.':'소설처럼 장면을 적습니다. {p1}, {p2}는 캐릭터 이름으로 바뀝니다.'}">${esc(b.text||'')}</textarea>`}</div>`}).join('')}
+ <div class="addbar"><button class="btn sm" data-add="n">+ 진행 글</button><button class="btn sm" data-add="d"${npcs.length?'':' disabled title="NPC를 먼저 만드세요"'}>+ 대사</button><button class="btn sm" data-add="f">+ 화면 효과</button></div></div>`}
+function bindBlocks(el){$$('[data-bl]',el).forEach(w=>{const{list,ctx}=ROOTS[+w.dataset.bl];const sync=()=>{ctx&&ctx(list);changed();renderEd(true)};
+ $$(':scope > .addbar [data-add]',w).forEach(b=>b.onclick=()=>{const t=b.dataset.add;list.push(t==='f'?{fx:'shake'}:t==='d'?{npc:(E.sc.npcs||[])[0]?.id,text:''}:{text:''});sync();setTimeout(()=>{const ta=$$('[data-bl="'+w.dataset.bl+'"] textarea');ta.at(-1)?.focus()},30)});
+ $$(':scope > .card [data-mv]',w).forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.mv.split(':').map(Number);const j=i+d;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];sync()});
+ $$(':scope > .card [data-dup]',w).forEach(b=>b.onclick=()=>{const i=+b.dataset.dup;list.splice(i+1,0,clone(list[i]));sync()});
+ $$(':scope > .card [data-del]',w).forEach(b=>b.onclick=()=>{list.splice(+b.dataset.del,1);sync()});
+ $$(':scope > .card [data-play]',w).forEach(b=>b.onclick=()=>SsangFx.play(b.closest('.card').querySelector('select[data-k=fx]').value,true));
+ $$(':scope > .card [data-r]',w).forEach(i=>{const ev=i.tagName==='SELECT'?'change':'input';i.addEventListener(ev,()=>{ROOTS[+i.dataset.r][i.dataset.k]=i.value;ctx&&ctx(list);changed();if(i.tagName==='SELECT')renderEd(true)})})})}
+
+/* effects editor */
+function fxHTML(o){o.effects=o.effects||{};const fx=o.effects,r=root(fx);const ctr=Object.entries(E.sc.counters||{});const hpT=fx.hpAll!=null?'all':fx.hp!=null?(fx.self?'self':'self'):'';const hpV=fx.hpAll??fx.hp??'';
+ const cl=fx.clue;return`<div class="f3"><div><label>${esc(E.sc.bond||'유대')} 변화</label><input type="number" inputmode="numeric" data-fx="${r}" data-fk="bond" value="${fx.bond??''}" placeholder="예: 1"></div><div><label>${esc(E.sc.resource||'체력')} 변화</label><input type="number" inputmode="numeric" data-fx="${r}" data-fk="hpv" value="${hpV}" placeholder="예: -1"></div><div><label>누구에게</label><select data-fx="${r}" data-fk="hpt"><option value="self"${hpT!=='all'?' selected':''}>행동한 사람</option><option value="all"${hpT==='all'?' selected':''}>둘 다</option></select></div></div>
+ ${ctr.length?`<div class="f3">${ctr.map(([k,n])=>`<div><label>${esc(n)} 더하기</label><input type="number" inputmode="numeric" data-fx="${r}" data-fk="add:${esc(k)}" value="${fx.add?.[k]??''}"></div>`).join('')}</div>`:''}
+ ${chipsHTML(ensureArr(fx,'set'),'켜는 플래그 (뒤에서 조건으로 씁니다)','set')}${fx.unset?.length?chipsHTML(fx.unset,'끄는 플래그','unset'):''}
+ <details class="sub"${cl?' open':''}><summary>${cl?'단서 주기: '+esc(cl.name||cl.id):'+ 단서 주기 (단서 수첩에 남습니다)'}</summary>${cl?`<div class="f2">${F(cl,'name','단서 이름',{max:40})}${F(cl,'id','단서 코드 (조건에 쓰는 이름)',{max:40})}</div>${F(cl,'text','단서 내용',{area:1,rows:2})}<button class="btn sm dan" data-noclue="${r}">단서 빼기</button>`:`<button class="btn sm" data-mkclue="${r}">단서 만들기</button>`}</details>`}
+function bindFx(el){$$('[data-fx]',el).forEach(i=>{const fx=ROOTS[+i.dataset.fx],k=i.dataset.fk;const ev=i.tagName==='SELECT'?'change':'input';i.addEventListener(ev,()=>{
+  if(k==='bond'){i.value===''?delete fx.bond:fx.bond=+i.value}
+  else if(k==='hpv'||k==='hpt'){const w=i.closest('.f3');const v=$('[data-fk=hpv]',w).value,t=$('[data-fk=hpt]',w).value;delete fx.hp;delete fx.hpAll;delete fx.self;if(v!==''){if(t==='all')fx.hpAll=+v;else{fx.hp=+v;fx.self=true}}}
+  else if(k.startsWith('add:')){const c=k.slice(4);fx.add=fx.add||{};if(i.value==='')delete fx.add[c];else fx.add[c]=+i.value;if(!Object.keys(fx.add).length)delete fx.add}
+  changed()})});
+ $$('[data-mkclue]',el).forEach(b=>b.onclick=()=>{const fx=ROOTS[+b.dataset.mkclue];const used=new Set(clueNames().keys());fx.clue={id:uid('clue',used),name:'새 단서',text:''};changed();renderEd(true)});
+ $$('[data-noclue]',el).forEach(b=>b.onclick=()=>{delete ROOTS[+b.dataset.noclue].clue;changed();renderEd(true)})}
+
+/* ---------- editors ---------- */
+function renderEd(keep){const ed=$('#ed'),y=window.scrollY,fa=document.activeElement;const fsel=fa&&fa.closest&&fa.closest('#ed')?pathOf(fa):null;ROOTS=[];const s=E.sel;let h='';
+ if(s.t==='info')h=edInfo();else if(s.t==='roles')h=edRoles();else if(s.t==='npcs')h=edNpcs();else if(s.t==='chap')h=edChap();else if(s.t==='scene')h=edScene();else if(s.t==='raids')h=edRaids();else if(s.t==='endings')h=edEndings();else h=edCheck();
+ ed.innerHTML=h+flagDatalist();bindFields(ed);bindChips(ed);bindBlocks(ed);bindFx(ed);bindExtra(ed);if(keep){window.scrollTo(0,y);if(fsel){const n=restore(fsel);n&&n.focus()}}}
+function pathOf(n){const all=$$('#ed input,#ed textarea,#ed select,#ed button');return all.indexOf(n)}
+function restore(i){return $$('#ed input,#ed textarea,#ed select,#ed button')[i]}
+function edInfo(){const s=E.sc;return`<h2 id="edT">${esc(s.title||'제목 없음')}</h2><p class="mut small">로비의 시나리오 카드와 세션 첫 화면에 쓰입니다.</p>
+ <div class="card">${F(s,'title','제목',{max:40,live:'title'})}<div class="f2">${F(s,'genre','장르',{max:20})}${F(s,'art','분위기 그림',{sel:ARTS})}</div>${F(s,'tagline','한 줄 소개',{max:80})}${F(s,'intro','도입 글 (세션을 시작할 때 처음 나오는 글)',{area:1,rows:5})}</div>
+ <h3>게임 용어</h3><div class="card"><div class="f2">${F(s,'resource','체력을 부르는 이름',{max:12,ph:'체력'})}${F(s,'bond','두 사람의 관계 수치 이름',{max:12,ph:'유대'})}</div>
+ <label>추가 수치 (예: 보급, 공로)</label><div id="ctrs">${Object.entries(s.counters||{}).map(([k,v])=>`<div class="row" style="margin:4px 0"><input value="${esc(v)}" data-ctr="${esc(k)}" aria-label="수치 이름" style="flex:1"><button class="btn sm dan" data-ctrdel="${esc(k)}">빼기</button></div>`).join('')}</div><button class="btn sm" id="ctrAdd">+ 수치 추가</button></div>
+ <h3>캐릭터 프로필 칸</h3><div class="card"><p class="small mut" style="margin:0 0 6px">이름, 외모, 성격 외에 이 시나리오에서만 묻는 칸입니다.</p>${(s.profileFields=s.profileFields||[]).map((p,i)=>`<div class="f3">${F(p,'label','칸 이름',{max:20})}${F(p,'hint','예시',{max:40})}<div><label>&nbsp;</label><button class="btn sm dan" data-pfdel="${i}">빼기</button></div></div>`).join('')}<button class="btn sm" id="pfAdd">+ 칸 추가</button></div>`}
+function edRoles(){const s=E.sc;s.stats=s.stats||{};s.statDesc=s.statDesc||{};migrate(s);const P=s.positions;
+ return`<h2>능력치와 포지션</h2><p class="mut small">캐릭터는 직업 없이 능력치 4개에 점수를 나눠 만듭니다. 판정은 d20 + 능력치×2입니다.</p>
+ <div class="card">${SK.map(k=>`<div class="f2">${F(s.stats,k,'능력치 이름',{max:10})}${F(s.statDesc,k,'쓰이는 곳',{max:40})}</div>`).join('')}</div>
+ <h3>전투 기술</h3><p class="mut small" style="margin:0">능력치마다 기술이 하나씩 있고, 캐릭터는 가장 높은 능력치 두 개의 기술을 씁니다. 전투가 없는 시나리오면 그냥 두세요.</p>
+ ${SK.map(k=>{const t=s.skills[k];return`<div class="card"><div class="bh"><span class="pill">${esc(s.stats[k]||k)}</span><b>${esc(t.name)}</b></div><div class="f2">${F(t,'name','기술 이름',{max:20})}${F(t,'type','종류',{sel:SKT})}</div>${F(t,'desc','설명',{max:60})}<div class="f2">${F(t,'power','위력',{num:1})}${F(t,'cost','기력 소모 (0~4)',{num:1})}</div></div>`}).join('')}
+ <h3>포지션 (선택)</h3><div class="card"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-size:15px"><input type="checkbox" id="posOn" style="width:auto"${P?' checked':''}> 이 시나리오에 포지션을 둡니다</label><p class="small mut" style="margin:6px 0 0">센티넬과 가이드처럼 짝을 이루는 설정이 있을 때 씁니다. 캐릭터를 만들 때 하나를 고르고, 조사나 선택지를 특정 포지션만 하게 할 수 있습니다.</p>
+ ${P?`<div class="f2">${F(P,'label','포지션을 부르는 이름',{max:12,ph:'예: 각성 유형'})}<div><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-size:14px"><input type="checkbox" data-r="${root(P)}" data-k="distinct" style="width:auto"${P.distinct?' checked':''}> 두 사람이 서로 다른 것을 골라야 함</label></div></div>`:''}</div>
+ ${P?P.list.map((r,ri)=>{r.bonus=r.bonus||{};const bk=Object.keys(r.bonus)[0]||'';return`<div class="card"><div class="bh"><b>${esc(r.name||'포지션')}</b><span class="pill">${esc(r.id)}</span><span class="sp"></span><button class="ib" data-pdel="${ri}" style="color:var(--bad)">삭제</button></div>
+ <div class="f2">${F(r,'name','이름',{max:20})}<div><label>보너스 +1 능력치</label><select data-pbonus="${ri}"><option value="">없음</option>${statSel().map(([a,b])=>`<option value="${a}"${a===bk?' selected':''}>${esc(b)}</option>`).join('')}</select></div></div>${F(r,'desc','설명 (캐릭터를 만들 때 보임)',{area:1,rows:2})}
+ ${r.skill?`<div class="res"><b>이 포지션만 쓰는 전투 기술</b><div class="f2">${F(r.skill,'name','기술 이름',{max:20})}${F(r.skill,'type','종류',{sel:SKT})}</div>${F(r.skill,'desc','설명',{max:60})}<div class="f3">${F(r.skill,'stat','능력치',{sel:statSel()})}${F(r.skill,'power','위력',{num:1})}${F(r.skill,'cost','기력 소모',{num:1})}</div><button class="btn sm dan" data-pskdel="${ri}">기술 빼기</button></div>`:`<button class="btn sm" data-pskadd="${ri}">+ 이 포지션만 쓰는 기술</button>`}</div>`}).join('')+`<button class="btn" id="pAdd">+ 포지션 추가</button>`:''}`}
+function edNpcs(){const s=E.sc;s.npcs=s.npcs||[];return`<h2>NPC</h2><p class="mut small">대사 카드에서 고를 수 있는 인물입니다. 색은 대사창 옆 줄 색입니다. 그림은 게임 안에서 넣습니다.</p>
+ ${s.npcs.map((n,i)=>`<div class="card" style="border-left:4px solid ${esc(/^#[0-9a-f]{6}$/i.test(n.color||'')?n.color:'#888888')}"><div class="bh"><b>${esc(n.name||'이름 없음')}</b><span class="pill">${esc(n.id)}</span><span class="sp"></span><button class="ib" data-mvn="${i}:-1">위</button><button class="ib" data-mvn="${i}:1">아래</button><button class="ib" data-ndel="${i}" style="color:var(--bad)">삭제</button></div>
+ <div class="f3">${F(n,'name','이름',{max:30})}${F(n,'role','역할',{max:30})}${F(n,'color','색',{color:1})}</div>${F(n,'desc','설명 (플레이어에게 보임)',{area:1,rows:2})}${F(n,'look','겉모습',{max:80})}</div>`).join('')}<button class="btn" id="nAdd">+ NPC 추가</button>`}
+function edChap(){const ci=E.sel.ci,c=E.sc.chapters[ci];return`<h2>${ci+1}장 · ${esc(c.title||'')}</h2><div class="card">${F(c,'title','장 제목',{max:30})}${F(c,'goal','이번 장의 목표 (진행 패널 위에 보임)',{max:80})}</div>
+ <h3>장면 ${c.scenes.length}개</h3>${c.scenes.map((x,si)=>`<div class="li"><span><b>${esc(x.title||'제목 없음')}</b> <span class="mut small">${(x.body||[]).length}문단 · 조사 ${(x.look||[]).length} · 선택 ${(x.choices||[]).length}</span></span><span class="row"><button class="btn sm" data-gos="${si}">열기</button><button class="ib" data-mvs="${si}:-1">위</button><button class="ib" data-mvs="${si}:1">아래</button></span></div>`).join('')}
+ <div class="row" style="margin-top:12px"><button class="btn" id="cAddS">+ 장면 추가</button><button class="ib" id="cUp">장 위로</button><button class="ib" id="cDn">장 아래로</button><span class="sp"></span><button class="btn dan" id="cDel">이 장 삭제</button></div>`}
+function actHTML(a,kind,i,sc){const isL=kind==='look';const r=root(a);let area='',spot=isL?a.label||'':a.text||'';if(isL){const m=/^(.*?)\s*>\s*(.*)$/.exec(a.label||'');if(m){area=m[1];spot=m[2]}}
+ a.success=a.success||{text:'',effects:{}};const st=a.stat||'';
+ const succ=parseSegs(a.success.text),fail=a.fail?parseSegs(a.fail.text):[];
+ return`<div class="card act ${isL?'':'ch'}" data-act="${kind}:${i}"><div class="bh"><span class="pill">${isL?'조사':'선택지'} ${i+1}</span>${a.pos?`<span class="pill">${esc(E.sc.positions?.list.find(p=>p.id===a.pos)?.name||a.pos)}만</span>`:''}<b>${esc(fill(isL?spot:a.text)||'(문구 없음)')}</b><span class="sp"></span><button class="ib" data-amv="${kind}:${i}:-1">위</button><button class="ib" data-amv="${kind}:${i}:1">아래</button><button class="ib" data-adup="${kind}:${i}">복제</button><button class="ib" data-adel="${kind}:${i}" style="color:var(--bad)">삭제</button></div>
+ ${isL?`<div class="f2"><div><label>구역 (같은 구역끼리 묶여 보임)</label><input data-lbl="${r}" data-part="area" value="${esc(area)}" placeholder="예: 서재"></div><div><label>살펴볼 것</label><input data-lbl="${r}" data-part="spot" value="${esc(spot)}" placeholder="예: 책상 서랍을 연다"></div></div>`:F(a,'text','선택지 문구',{max:80})}
+ <div class="f3">${F(a,'stat','판정',{sel:statSel(true),opt:1})}${st?F(a,'dc','목표 숫자',{num:1}):'<div></div>'}${E.sc.positions?F(a,'pos','할 수 있는 사람',{sel:[['','누구나'],...E.sc.positions.list.map(p=>[p.id,p.name+'만'])],opt:1}):'<div></div>'}</div>
+ <details class="sub"${(a.requires||[]).length||(a.unless||[]).length?' open':''}><summary>나타나는 조건 ${(a.requires||[]).length?'· '+a.requires.length+'개 필요':''}</summary>${chipsHTML(ensureArr(a,'requires'),'이 단서나 플래그가 모두 있어야 보임','requires')}${chipsHTML(ensureArr(a,'unless'),'이것 중 하나라도 있으면 숨김','unless')}</details>
+ <div class="res"><b>${st?'성공하면':'고르면'}</b>${blocksHTML(succ,l=>{a.success.text=joinSegs(l)})}${fxHTML(a.success)}</div>
+ ${st?`<div class="res"><b>실패하면</b>${blocksHTML(fail,l=>{a.fail=a.fail||{text:'',effects:{}};a.fail.text=joinSegs(l)})}${fxHTML(a.fail=a.fail||{text:'',effects:{}})}</div>`:''}</div>`}
+function edScene(){const{ci,si}=E.sel,c=E.sc.chapters[ci],sc=c.scenes[si];['body','look','choices'].forEach(k=>ensureArr(sc,k));const raids=Object.entries(E.sc.raids||{});
+ return`<p class="mut small" style="margin:0">${ci+1}장 · ${esc(c.title||'')}</p><h2 id="edT">${esc(sc.title||'제목 없음')}</h2>
+ <div class="card"><div class="f2">${F(sc,'title','장면 제목',{max:40,live:'title'})}${F(sc,'id','장면 코드',{max:30})}</div>${F(sc,'setting','시간과 장소 (바뀔 때만 적습니다)',{max:80,ph:'예: 그날 밤 11시 · 비 내리는 역 앞'})}
+ <details class="sub"${(sc.requires||[]).length||(sc.unless||[]).length||sc.need||sc.raid?' open':''}><summary>장면 조건과 전투</summary>${chipsHTML(ensureArr(sc,'requires'),'이것이 모두 있어야 이 장면이 나옴 (없으면 건너뜀)','requires')}${chipsHTML(ensureArr(sc,'unless'),'이것 중 하나라도 있으면 건너뜀','unless')}
+ <div class="f2">${F(sc,'need','결정 전에 해야 할 조사 수',{num:1,opt:1,ph:'비우면 바로 결정 가능'})}${F(sc,'raid','이 장면의 전투',{sel:[['','없음'],...raids.map(([k,r])=>[k,r.name||k])],opt:1})}</div></details></div>
+ <h3>장면 글</h3><p class="mut small" style="margin:0">위에서부터 차례로 로그에 올라갑니다.</p>${blocksHTML(sc.body,null)}
+ <h3>조사 포인트 ${sc.look.length}개</h3><p class="mut small" style="margin:0">보고 듣고 묻고 분석하는 것만 넣으세요. 결과는 단서나 정보이고, 장면의 흐름은 바꾸지 않습니다. 두 사람이 하나씩 해 볼 수 있고, 실패하면 상대가 한 번 다시 할 수 있습니다.</p>${sc.look.map((a,i)=>actHTML(a,'look',i,sc)).join('')}<button class="btn" data-aadd="look">+ 조사 포인트</button>
+ <h3>결정 ${sc.choices.length}개</h3><p class="mut small" style="margin:0">장면을 어떻게 끝낼지 고르는 갈림길입니다. 서로 다른 결과(이후 열리는 길, 전우애, 체력 등)가 있는 2~3개를 넣으세요. 갈림길이 없는 장면은 비워 두면 됩니다. 하나를 고르면 장면이 정해집니다.</p>${sc.choices.map((a,i)=>actHTML(a,'choices',i,sc)).join('')}<button class="btn" data-aadd="choices">+ 결정</button>
+ <div class="row" style="margin-top:22px;border-top:1px solid var(--line);padding-top:14px"><button class="btn" id="sAfter">+ 이 뒤에 장면 추가</button><button class="btn" id="sDup">장면 복제</button><button class="ib" id="sUp">장면 위로</button><button class="ib" id="sDn">장면 아래로</button><span class="sp"></span><button class="btn dan" id="sDel">장면 삭제</button></div>`}
+function edRaids(){const R=E.sc.raids=E.sc.raids||{};return`<h2>전투</h2><p class="mut small">장면 조건에서 고른 장면에서 열립니다. 이기면 '이기면' 효과, 지면 '지면' 효과가 붙고 이야기는 이어집니다.</p>
+ ${Object.entries(R).map(([k,r])=>{r.win=r.win||{text:'',effects:{}};r.lose=r.lose||{text:'',effects:{}};r.phases=r.phases||[];return`<div class="card"><div class="bh"><b>${esc(r.name||k)}</b><span class="pill">${esc(k)}</span><span class="sp"></span><button class="ib" data-rddel="${esc(k)}" style="color:var(--bad)">삭제</button></div>
+ <div class="f3">${F(r,'name','이름',{max:30})}${F(r,'hp','체력',{num:1})}${F(r,'hpLabel','체력 이름',{max:12})}</div>${F(r,'desc','설명',{area:1,rows:2})}
+ <div class="res"><b>이기면</b>${F(r.win,'text','글',{area:1,rows:2})}${fxHTML(r.win)}</div><div class="res"><b>지면</b>${F(r.lose,'text','글',{area:1,rows:2})}${fxHTML(r.lose)}</div>
+ <details class="sub"><summary>단계와 공격 ${r.phases.length}개</summary>${r.phases.map((p,pi)=>{p.moves=p.moves||[];return`<div class="res"><div class="f2">${F(p,'at','체력이 몇 % 이하일 때',{num:1})}${F(p,'text','단계 시작 문구',{max:80})}</div>${p.moves.map((m,mi)=>`<div class="f3">${F(m,'name','공격 이름',{max:20})}${F(m,'type','종류',{sel:MVT})}${F(m,'power','위력',{num:1})}</div>${F(m,'text','예고 문구',{max:60})}<button class="btn sm dan" data-mvdel="${esc(k)}:${pi}:${mi}">공격 빼기</button>`).join('')}<div class="row"><button class="btn sm" data-mvadd="${esc(k)}:${pi}">+ 공격</button><button class="btn sm dan" data-phdel="${esc(k)}:${pi}">단계 빼기</button></div></div>`}).join('')}<button class="btn sm" data-phadd="${esc(k)}">+ 단계</button></details></div>`}).join('')}<button class="btn" id="rdAdd">+ 전투 추가</button>`}
+function edEndings(){const L=E.sc.endings=E.sc.endings||[];return`<h2>엔딩</h2><p class="mut small">위에서부터 조건을 보고 처음 맞는 엔딩 하나가 나옵니다. 조건이 까다로운 엔딩을 위에, 조건 없는 기본 엔딩을 맨 아래에 두세요.</p>
+ ${L.map((e,i)=>{e.when=e.when||{};const w=e.when;const segs=parseSegs(e.text);return`<div class="card"><div class="bh"><span class="pill">${i+1}</span><b>${esc(e.title||'')}</b><span class="sp"></span><button class="ib" data-emv="${i}:-1">위</button><button class="ib" data-emv="${i}:1">아래</button><button class="ib" data-edel="${i}" style="color:var(--bad)">삭제</button></div>
+ ${F(e,'title','엔딩 제목',{max:40})}${blocksHTML(segs,l=>{e.text=joinSegs(l)})}
+ <details class="sub"${Object.keys(w).length?' open':''}><summary>조건 ${Object.keys(w).length?'있음':'없음 (기본 엔딩)'}</summary><div class="f2">${F(w,'minBond',esc(E.sc.bond||'유대')+' 이상',{num:1,opt:1})}${F(w,'maxBond',esc(E.sc.bond||'유대')+' 이하',{num:1,opt:1})}</div>${chipsHTML(ensureArr(w,'flags'),'이것이 모두 있어야 함','flags')}${chipsHTML(ensureArr(w,'notFlags'),'이것 중 하나라도 있으면 안 됨','notFlags')}</details></div>`}).join('')}<button class="btn" id="eAdd">+ 엔딩 추가</button>`}
+function edCheck(){const P=check();return`<h2>검사</h2><p class="mut small">저장하기 전에 게임이 막히는 곳을 찾습니다. 줄을 누르면 그 자리로 갑니다.</p>${P.length?P.map((p,i)=>`<div class="prob"><span class="k ${p.k}">${p.k==='e'?'고칠 곳':'확인'}</span><span style="flex:1">${esc(p.t)}</span>${p.go?`<button class="btn sm" data-pgo='${esc(JSON.stringify(p.go))}'>가기</button>`:''}</div>`).join(''):'<p class="empty">문제가 없습니다.</p>'}`}
+function check(){const s=E.sc,P=[],C=s.chapters||[];if(!s)return P;const{set,use}=flagSets();const ids=npcIds();const seen=new Set();
+ if(!String(s.title||'').trim())P.push({k:'e',t:'시나리오 제목이 없습니다.',go:{t:'info'}});
+ if(!C.length)P.push({k:'e',t:'장이 하나도 없습니다.'});
+ const pids=new Set((s.positions?.list||[]).map(p=>p.id));forActs((a,k,ci,si)=>{if(a.pos&&!pids.has(a.pos))P.push({k:'e',t:`${ci+1}장 장면 ${si+1}: 없는 포지션(${a.pos})만 할 수 있는 행동이 있습니다.`,go:{t:'scene',ci,si}})});
+ C.forEach((c,ci)=>{if(!(c.scenes||[]).length)P.push({k:'e',t:`${ci+1}장에 장면이 없습니다.`,go:{t:'chap',ci}});(c.scenes||[]).forEach((x,si)=>{const go={t:'scene',ci,si},nm=`${ci+1}장 「${x.title||'제목 없음'}」`;
+  if(!x.id)P.push({k:'e',t:nm+': 장면 코드가 없습니다.',go});else if(seen.has(x.id))P.push({k:'e',t:`${nm}: 장면 코드 ${x.id}가 다른 장면과 겹칩니다.`,go});seen.add(x.id);
+  if(!(x.choices||[]).length&&!x.raid)P.push({k:'w',t:nm+': 선택지가 없어 다음 장면으로 넘어갈 수 없습니다.',go});
+  if(x.raid&&!(s.raids||{})[x.raid])P.push({k:'e',t:`${nm}: 전투 ${x.raid}가 없습니다.`,go});
+  (x.body||[]).forEach(b=>{if(b.npc&&!ids.has(b.npc))P.push({k:'e',t:`${nm}: 없는 NPC(${b.npc})의 대사가 있습니다.`,go})});
+  if(x.need&&x.need>(x.look||[]).length)P.push({k:'e',t:`${nm}: 해야 할 조사 수(${x.need})가 조사 포인트 수보다 많습니다.`,go});
+  [...(x.look||[]),...(x.choices||[])].forEach(a=>{if(a.stat&&!(a.dc>0))P.push({k:'e',t:`${nm}: 판정이 있는 행동에 목표 숫자가 없습니다.`,go});if(!(a.label||a.text||'').trim())P.push({k:'e',t:`${nm}: 문구가 빈 행동이 있습니다.`,go})})})});
+ for(const[k,w]of use)if(!set.has(k))P.push({k:'e',t:`'${k}'를 조건으로 쓰지만 켜 주는 곳이 없습니다.`,go:w.ci!=null?{t:'scene',ci:w.ci,si:w.si}:w.end!=null?{t:'endings'}:null});
+ const L=s.endings||[];if(!L.length)P.push({k:'e',t:'엔딩이 없습니다.',go:{t:'endings'}});else{const last=L.at(-1).when||{};if(Object.keys(last).some(k=>(Array.isArray(last[k])?last[k].length:last[k]!=null)))P.push({k:'w',t:'맨 아래 엔딩에 조건이 있습니다. 조건 없는 기본 엔딩을 맨 아래에 두면 안전합니다.',go:{t:'endings'}})}
+ L.forEach((b,j)=>{for(let i=0;i<j;i++)if(covers(L[i].when||{},b.when||{})){P.push({k:'w',t:`엔딩 「${b.title}」은 위의 「${L[i].title}」 조건에 먼저 걸려 나오지 않습니다.`,go:{t:'endings'}});break}});
+ return P}
+function covers(a,b){const S=x=>new Set(x||[]);const fa=S(a.flags),fb=S(b.flags);for(const f of fa)if(!fb.has(f))return false;for(const f of S(a.notFlags))if(!S(b.notFlags).has(f))return false;if((a.minBond??-99)>(b.minBond??-99))return false;if((a.maxBond??99)<(b.maxBond??99))return false;return true}
+
+function bindExtra(el){const s=E.sc,sel=E.sel;const on=(q,f)=>{const n=$(q,el);n&&(n.onclick=f)};const each=(q,f)=>$$(q,el).forEach(b=>b.onclick=()=>f(b));
+ const mv=(arr,i,d)=>{const j=i+d;if(j<0||j>=arr.length)return false;[arr[i],arr[j]]=[arr[j],arr[i]];return true};const re=()=>{changed();renderEd(true)};
+ // info
+ on('#ctrAdd',()=>{s.counters=s.counters||{};const k=uid('c',new Set(Object.keys(s.counters)));s.counters[k]='새 수치';re()});
+ $$('[data-ctr]',el).forEach(i=>i.oninput=()=>{s.counters[i.dataset.ctr]=i.value;changed()});
+ each('[data-ctrdel]',b=>{delete s.counters[b.dataset.ctrdel];re()});
+ on('#pfAdd',()=>{const k=uid('f',new Set(s.profileFields.map(p=>p.key)));s.profileFields.push({key:k,label:'새 칸',hint:''});re()});
+ each('[data-pfdel]',b=>{s.profileFields.splice(+b.dataset.pfdel,1);re()});
+ // positions
+ const po=$('#posOn',el);po&&(po.onchange=()=>{s.positions=po.checked?{label:'포지션',distinct:true,list:[{id:'pos1',name:'첫 번째 포지션',desc:'',bonus:{}},{id:'pos2',name:'두 번째 포지션',desc:'',bonus:{}}]}:null;if(!po.checked)forActs(a=>delete a.pos);re()});
+ on('#pAdd',()=>{s.positions.list.push({id:uid('pos',new Set(s.positions.list.map(p=>p.id))),name:'새 포지션',desc:'',bonus:{}});re()});
+ each('[data-pdel]',b=>ask('이 포지션을 삭제할까요? 이 포지션만 하던 행동은 누구나 할 수 있게 바뀝니다.','삭제',()=>{const id=s.positions.list[+b.dataset.pdel].id;s.positions.list.splice(+b.dataset.pdel,1);forActs(a=>{if(a.pos===id)delete a.pos});if(!s.positions.list.length)s.positions=null;re()}));
+ $$('[data-pbonus]',el).forEach(x=>x.onchange=()=>{s.positions.list[+x.dataset.pbonus].bonus=x.value?{[x.value]:1}:{};changed()});
+ each('[data-pskadd]',b=>{s.positions.list[+b.dataset.pskadd].skill={name:'새 기술',desc:'',type:'attack',stat:'heart',power:7,cost:2};re()});
+ each('[data-pskdel]',b=>{delete s.positions.list[+b.dataset.pskdel].skill;re()});
+ // roles (old)
+ on('#rAdd',()=>{s.roles=s.roles||[];s.roles.push({id:uid('role',new Set(s.roles.map(r=>r.id))),name:'새 역할',desc:'',bonus:{mind:1},main:'mind',skills:[{name:'기술',desc:'',type:'attack',stat:'mind',power:6,cost:2}]});re()});
+ each('[data-rdel]',b=>ask('이 역할을 삭제할까요?','삭제',()=>{s.roles.splice(+b.dataset.rdel,1);re()}));
+ $$('[data-rbonus]',el).forEach(x=>x.onchange=()=>{s.roles[+x.dataset.rbonus].bonus={[x.value]:1};changed()});
+ each('[data-kadd]',b=>{s.roles[+b.dataset.kadd].skills.push({name:'새 기술',desc:'',type:'attack',stat:s.roles[+b.dataset.kadd].main||'mind',power:5,cost:2});re()});
+ each('[data-kdel]',b=>{const[r,k]=b.dataset.kdel.split(':').map(Number);s.roles[r].skills.splice(k,1);re()});
+ // npcs
+ on('#nAdd',()=>{s.npcs.push({id:uid('npc',npcIds()),name:'새 인물',role:'',desc:'',look:'',color:'#'+(0x808080+Math.floor(Math.random()*0x7f7f7f)).toString(16).slice(0,6)});re()});
+ each('[data-ndel]',b=>{const n=s.npcs[+b.dataset.ndel];let used=0;(s.chapters||[]).forEach(c=>(c.scenes||[]).forEach(x=>(x.body||[]).forEach(q=>{if(q.npc===n.id)used++})));ask(used?`${n.name}의 대사 ${used}개가 진행 글로 바뀝니다. 삭제할까요?`:`${n.name}을(를) 삭제할까요?`,'삭제',()=>{(s.chapters||[]).forEach(c=>(c.scenes||[]).forEach(x=>(x.body||[]).forEach(q=>{if(q.npc===n.id){delete q.npc}})));s.npcs.splice(+b.dataset.ndel,1);re()})});
+ each('[data-mvn]',b=>{const[i,d]=b.dataset.mvn.split(':').map(Number);mv(s.npcs,i,d)&&re()});
+ // chapter
+ if(sel.t==='chap'){const C=s.chapters,ci=sel.ci;each('[data-gos]',b=>go({t:'scene',ci,si:+b.dataset.gos}));each('[data-mvs]',b=>{const[i,d]=b.dataset.mvs.split(':').map(Number);mv(C[ci].scenes,i,d)&&re()});
+  on('#cAddS',()=>addScene(ci));on('#cUp',()=>{if(mv(C,ci,-1)){E.sel={t:'chap',ci:ci-1};changed();renderAll()}});on('#cDn',()=>{if(mv(C,ci,1)){E.sel={t:'chap',ci:ci+1};changed();renderAll()}});
+  on('#cDel',()=>ask(`${ci+1}장과 그 안의 장면 ${C[ci].scenes.length}개를 삭제할까요? 되돌리기로 살릴 수 있습니다.`,'삭제',()=>{C.splice(ci,1);E.sel={t:'info'};changed();renderAll()}))}
+ // scene
+ if(sel.t==='scene'){const{ci,si}=sel,C=s.chapters,sc=C[ci].scenes[si];
+  $$('[data-lbl]',el).forEach(i=>i.oninput=()=>{const a=ROOTS[+i.dataset.lbl],w=i.closest('.f2');const ar=$('[data-part=area]',w).value.trim(),sp=$('[data-part=spot]',w).value.trim();a.label=ar?`${ar} > ${sp}`:sp;changed()});
+  each('[data-aadd]',b=>{const k=b.dataset.aadd;sc[k].push(k==='look'?{label:'새 조사 포인트',stat:'mind',dc:12,success:{text:'',effects:{}},fail:{text:'',effects:{}}}:{text:'새 선택지',success:{text:'',effects:{}}});re()});
+  each('[data-amv]',b=>{const[k,i,d]=b.dataset.amv.split(':');mv(sc[k],+i,+d)&&re()});
+  each('[data-adup]',b=>{const[k,i]=b.dataset.adup.split(':');sc[k].splice(+i+1,0,clone(sc[k][+i]));re()});
+  each('[data-adel]',b=>{const[k,i]=b.dataset.adel.split(':');ask('이 행동을 삭제할까요?','삭제',()=>{sc[k].splice(+i,1);re()})});
+  $$('[data-act] select[data-k=stat]',el).forEach(x=>x.addEventListener('change',()=>{const a=ROOTS[+x.dataset.r];if(a.stat){a.dc=a.dc||12;a.fail=a.fail||{text:'',effects:{}}}else{delete a.dc;delete a.fail}renderEd(true)}));
+  on('#sAfter',()=>addScene(ci,si));on('#sDup',()=>{const cp=clone(sc);cp.id=uid('s',allSceneIds());cp.title+=' (복제)';C[ci].scenes.splice(si+1,0,cp);changed();go({t:'scene',ci,si:si+1})});
+  on('#sUp',()=>{if(si>0){mv(C[ci].scenes,si,-1);E.sel={t:'scene',ci,si:si-1}}else if(ci>0){C[ci].scenes.splice(si,1);C[ci-1].scenes.push(sc);E.sel={t:'scene',ci:ci-1,si:C[ci-1].scenes.length-1}}else return;changed();renderAll()});
+  on('#sDn',()=>{if(si<C[ci].scenes.length-1){mv(C[ci].scenes,si,1);E.sel={t:'scene',ci,si:si+1}}else if(ci<C.length-1){C[ci].scenes.splice(si,1);C[ci+1].scenes.unshift(sc);E.sel={t:'scene',ci:ci+1,si:0}}else return;changed();renderAll()});
+  on('#sDel',()=>ask(`장면 「${sc.title}」을(를) 삭제할까요? 되돌리기로 살릴 수 있습니다.`,'삭제',()=>{C[ci].scenes.splice(si,1);E.sel={t:'chap',ci};changed();renderAll()}))}
+ // raids
+ on('#rdAdd',()=>{const R=s.raids=s.raids||{};const k=uid('boss',new Set(Object.keys(R)));R[k]={name:'새 상대',desc:'',hp:90,hpLabel:'체력',art:s.art||'default',win:{text:'이겼다.',effects:{set:[k+'_won']}},lose:{text:'졌다.',effects:{}},phases:[{at:100,text:'',moves:[{name:'공격',text:'',type:'single',power:6}]}]};re()});
+ each('[data-rddel]',b=>ask('이 전투를 삭제할까요? 이 전투를 쓰는 장면에서는 전투가 빠집니다.','삭제',()=>{const k=b.dataset.rddel;delete s.raids[k];(s.chapters||[]).forEach(c=>(c.scenes||[]).forEach(x=>{if(x.raid===k)delete x.raid}));re()}));
+ each('[data-phadd]',b=>{s.raids[b.dataset.phadd].phases.push({at:50,text:'',moves:[{name:'공격',text:'',type:'single',power:6}]});re()});
+ each('[data-phdel]',b=>{const[k,p]=b.dataset.phdel.split(':');s.raids[k].phases.splice(+p,1);re()});
+ each('[data-mvadd]',b=>{const[k,p]=b.dataset.mvadd.split(':');s.raids[k].phases[+p].moves.push({name:'공격',text:'',type:'all',power:4});re()});
+ each('[data-mvdel]',b=>{const[k,p,m]=b.dataset.mvdel.split(':');s.raids[k].phases[+p].moves.splice(+m,1);re()});
+ // endings
+ on('#eAdd',()=>{s.endings.splice(Math.max(0,s.endings.length-1),0,{title:'새 엔딩',text:'',when:{flags:[]}});re()});
+ each('[data-edel]',b=>ask('이 엔딩을 삭제할까요?','삭제',()=>{s.endings.splice(+b.dataset.edel,1);re()}));
+ each('[data-emv]',b=>{const[i,d]=b.dataset.emv.split(':').map(Number);mv(s.endings,i,d)&&re()});
+ each('[data-pgo]',b=>{try{go(JSON.parse(b.dataset.pgo))}catch(e){}})}
+
+/* ---------- preview ---------- */
+let pvT=0,pvRun=null;
+function npcOf(id){return(E.sc.npcs||[]).find(n=>n.id===id)}
+function pvBlock(b,partial){if(b.fx)return`<div class="fxm"><span>화면 효과 · ${esc(fxName(b.fx))}</span><button class="btn sm ghost" data-pfx="${esc(b.fx)}">재생</button></div>`;
+ const t=partial!=null?partial:fill(b.text);if(b.npc){const n=npcOf(b.npc);const c=/^#[0-9a-f]{6}$/i.test(n?.color||'')?n.color:'#888888';return`<div class="dlg"><i style="background:${c}"></i><div><b style="color:${c}">${esc(n?.name||b.npc)}</b><span${partial!=null?' class="tw"':''}>${esc(t)}</span></div></div>`}
+ return`<p${partial!=null?' class="tw"':''}>${esc(t)}</p>`}
+function flatBody(sc){const out=[];(sc.body||[]).forEach(b=>{if(b.fx){out.push({fx:b.fx});if(b.text)out.push(...parseSegs(b.text))}else if(b.npc)out.push(b);else out.push(...parseSegs(b.text))});return out}
+function rPv(){const pv=$('#pv');if(!pv||!E.sc)return;clearTimeout(pvT);pvRun=null;const s=E.sel;let h='';
+ if(s.t==='scene'){const sc=E.sc.chapters[s.ci].scenes[s.si];const L=flatBody(sc);const groups={};(sc.look||[]).forEach((a,i)=>{const m=/^(.*?)\s*>\s*(.*)$/.exec(a.label||'');const g=m?m[1]:'';(groups[g]=groups[g]||[]).push([i,m?m[2]:a.label])});
+  h=`<div class="pvh"><b>미리보기</b><button class="btn sm" id="pvPlay">장면 재생</button></div><div class="stage" id="stg">${sc.setting?`<div class="set">${esc(fill(sc.setting))}</div>`:''}<p class="stt">${esc(sc.title||'')}</p><div id="stgB">${L.map(b=>pvBlock(b)).join('')}</div>
+  <div class="pva">${Object.entries(groups).map(([g,arr])=>`<div class="cap">${esc(g||'조사')}</div>${arr.map(([i,t])=>{const a=sc.look[i];return`<button data-pa="look:${i}">${esc(fill(t))} ${a.pos?`<small>[${esc(E.sc.positions?.list.find(p=>p.id===a.pos)?.name||'')}]</small> `:''}${a.stat?`<small>${esc(E.sc.stats?.[a.stat]||a.stat)} ${a.dc||''}</small>`:''}${(a.requires||[]).length?' <small>조건 있음</small>':''}</button>`}).join('')}`).join('')}
+  ${(sc.choices||[]).length?`<div class="cap">무엇을 할까요?</div>${sc.choices.map((a,i)=>`<button data-pa="choices:${i}">${esc(fill(a.text))} ${a.stat?`<small>${esc(E.sc.stats?.[a.stat]||a.stat)} ${a.dc||''}</small>`:''}${(a.requires||[]).length?' <small>조건 있음</small>':''}</button>`).join('')}`:''}</div><div id="pvR"></div></div>`}
+ else if(s.t==='endings'){h=`<div class="pvh"><b>엔딩 미리보기</b></div>${(E.sc.endings||[]).map(e=>`<div class="stage" style="margin-bottom:10px"><p class="stt">${esc(e.title||'')}</p>${parseSegs(e.text).map(b=>pvBlock(b)).join('')}</div>`).join('')}`}
+ else if(s.t==='npcs'){h=`<div class="pvh"><b>대사창 미리보기</b></div><div class="stage">${(E.sc.npcs||[]).map(n=>pvBlock({npc:n.id,text:n.desc||'대사가 이렇게 보입니다.'})).join('')}</div>`}
+ else{h=`<div class="pvh"><b>미리보기</b></div><div class="stage"><p class="stt">${esc(E.sc.title||'')}</p><p class="small mut" style="font-family:'IBM Plex Sans KR'">${esc(E.sc.genre||'')} · ${esc(E.sc.tagline||'')}</p>${String(E.sc.intro||'').split('\n').filter(Boolean).map(t=>`<p>${esc(fill(t))}</p>`).join('')}</div><p class="small mut">장면을 고르면 그 장면이 게임처럼 보이고, 효과를 재생해 볼 수 있습니다.</p>`}
+ pv.innerHTML=h;$$('[data-pfx]',pv).forEach(b=>b.onclick=()=>SsangFx.play(b.dataset.pfx,true));
+ $$('[data-pa]',pv).forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.pa.split(':');const sc=E.sc.chapters[s.ci].scenes[s.si],a=sc[k][+i];const r=$('#pvR',pv);
+  const part=(o,lab)=>o?`<div class="pvr"><div class="small mut" style="font-family:'IBM Plex Sans KR'">${lab}</div>${parseSegs(o.text).map(x=>pvBlock(x)).join('')||'<p class="mut small">(글 없음)</p>'}${o.effects?.clue?`<p class="small" style="font-family:'IBM Plex Sans KR'">단서: <b>${esc(o.effects.clue.name)}</b> · ${esc(o.effects.clue.text)}</p>`:''}</div>`:'';
+  r.innerHTML=part(a.success,a.stat?'성공하면':'고르면')+(a.stat?part(a.fail,'실패하면'):'');$$('[data-pfx]',r).forEach(x=>x.onclick=()=>SsangFx.play(x.dataset.pfx,true))});
+ const pb=$('#pvPlay',pv);pb&&(pb.onclick=()=>playScene())}
+function playScene(){const s=E.sel;if(s.t!=='scene')return;const sc=E.sc.chapters[s.ci].scenes[s.si],L=flatBody(sc),box=$('#stgB');if(!box)return;clearTimeout(pvT);const run={};pvRun=run;let i=0,p=0;box.innerHTML='';const done=[];
+ const step=()=>{if(pvRun!==run)return;if(i>=L.length){box.innerHTML=done.join('');return}const b=L[i];
+  if(b.fx){done.push(pvBlock(b));box.innerHTML=done.join('');const d=SsangFx.play(b.fx,true);i++;pvT=setTimeout(step,Math.max(300,Math.min(1400,d)));return}
+  const t=[...fill(b.text)];p+=2;if(p>=t.length){done.push(pvBlock(b));box.innerHTML=done.join('');i++;p=0;pvT=setTimeout(step,260);return}
+  box.innerHTML=done.join('')+pvBlock(b,t.slice(0,p).join(''));pvT=setTimeout(step,28)};step()}
+
+function renderAll(){if(!E.sc)return;fixSel();rTree();renderEd();rPv();statUI()}
+
+/* ---------- open dialog ---------- */
+function openModal(){modal(`<h3>시나리오 불러오기</h3>
+ <div class="row"><button class="btn pri" id="oF">시나리오 파일 열기</button><span class="small mut">편집기에서 저장한 .json 파일</span></div>
+ <label>샘플을 복사해서 시작</label><div class="row">${FILES.map(f=>`<button class="btn sm" data-sp="${f}">${esc(E.base[f]?.title||f)}</button>`).join('')}</div>
+ <div class="row" style="margin-top:14px"><button class="btn" id="oNew">빈 시나리오로 시작</button><button class="btn ghost" id="oJ">JSON 붙여 넣기</button><button class="btn ghost" id="oX">지금 시나리오 JSON 복사</button></div>`,(m,cl)=>{
+ const guard=f=>()=>{if(E.dirty)ask('저장하지 않은 변경이 있습니다. 버리고 열까요?','버리고 열기',()=>{cl();f()});else{cl();f()}};
+ $('#oF',m).onclick=guard(()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.style.display='none';document.body.append(i);i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.chapters))throw 0;load(o,null);toast('‘'+(o.title||'시나리오')+'’을(를) 열었습니다.')}catch(e){toast('시나리오 파일을 읽지 못했습니다.')}};i.click()});
+ $$('[data-sp]',m).forEach(b=>b.onclick=guard(()=>{const sc=clone(E.base[b.dataset.sp]);if(!sc){toast('샘플을 불러오지 못했습니다.');return}sc.title=sc.title+' (내 버전)';sc.id='';load(sc,null);E.dirty=true;statUI()}));
+ $('#oNew',m).onclick=guard(()=>{load(blank(),null);E.dirty=true;statUI()});
+ $('#oX',m).onclick=()=>copy(JSON.stringify(E.sc,null,1),'시나리오 JSON을');
+ $('#oJ',m).onclick=()=>{cl();modal(`<h3>JSON 붙여 넣기</h3><textarea id="jt" rows="10" style="font-family:monospace;font-size:13px"></textarea><p class="small" id="je" style="color:var(--bad)"></p><button class="btn pri" id="jo">열기</button>`,(m2,c2)=>{$('#jo',m2).onclick=()=>{try{const o=JSON.parse($('#jt',m2).value);if(!o||!Array.isArray(o.chapters))throw new Error('chapters가 없습니다');c2();load(o,null);E.dirty=true;statUI()}catch(e){$('#je',m2).textContent='읽지 못했습니다: '+e.message}}})}})}
+
+/* ---------- boot ---------- */
+$('#bOpen').onclick=openModal;$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;$('#bSave').onclick=save;
+$('#bPv').onclick=()=>{const on=!document.body.classList.toggle('pvon')?false:true;$('#bPv').setAttribute('aria-pressed',String(on))};
+$('#bNav').onclick=()=>{const on=document.body.classList.toggle('navon');$('#bNav').setAttribute('aria-pressed',String(on))};
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!$('.ov')){e.preventDefault();e.shiftKey?redo():undo()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
+window.addEventListener('beforeunload',e=>{if(E.dirty){e.preventDefault();e.returnValue=''}});
+(async()=>{await Promise.all(FILES.map(async f=>{try{const r=await fetch('scenarios/'+f+'.json');E.base[f]=await r.json()}catch(e){}}));
+ const d=LS.get('ssang:edDraft',null);
+ if(d&&d.sc&&Array.isArray(d.sc.chapters)){load(d.sc,d.libId);E.dirty=true;statUI();toast('저장하지 않았던 작업을 이어서 엽니다.')}else{load(blank(),null);E.dirty=false;statUI();setTimeout(openModal,50)}
+})();
+}
+</script>
+</body>
+</html>
