@@ -99,6 +99,8 @@ details.sub{margin:8px 0}details.sub>summary{cursor:pointer;font-size:13px;color
 .thpv .story{font-family:var(--story),serif;line-height:1.7}
 .thpv .btn{background:var(--card2);color:var(--ink);border:1px solid var(--line)}.thpv .btn.pri{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
 .thpv .chip{display:inline-block;padding:4px 10px;background:var(--sup);color:var(--ink);font-size:13px}
+.imgrow{align-items:center;gap:10px}.nimg{width:48px;height:48px;border-radius:50%;background:var(--pan2) center/cover no-repeat;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:var(--mut);border:1px solid var(--line)}
+.cov{width:160px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--line)}.cov.none{display:inline-flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;background:var(--pan2)}
 </style>
 </head>
 <body>
@@ -263,12 +265,19 @@ function bindTheme(el){const s=E.sc,T=window.SsangTheme;if(!T)return;thPaint(el)
  $$('[data-thk]',el).forEach(x=>{const k=x.dataset.thk;const set=()=>{own()[k]=k==='radius'?+x.value:x.value;if(k==='radius'){const r=$('#thRv',el);r&&(r.textContent=x.value)}thPaint(el)};
   x.addEventListener('input',set);x.addEventListener('change',()=>{set();changed();renderEd(true)})});
  const r=$('#thReset',el);r&&(r.onclick=()=>{delete s.theme;changed();renderEd(true)})}
+/* 장면마다 조사·결정은 3개까지. 조건만 다른 같은 문구는 하나로 센다. */
+const cap3=(a,k)=>new Set((a||[]).map(x=>String(x&&x[k]||'').trim())).size;
+const full3=w=>`<p class="small mut" style="margin:6px 0">${w}은(는) 3개까지입니다. 더 보여 줄 것이 있으면 <button class="btn sm" data-split="1">이어지는 장면 만들기</button></p>`;
+function edPick(cb,wide){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),g=c.getContext('2d');if(wide){const w=Math.min(960,im.width),h=Math.round(im.height*w/im.width);c.width=w;c.height=h;g.drawImage(im,0,0,w,h);cb(c.toDataURL('image/jpeg',.72));return}
+  const z=240;c.width=c.height=z;const m=Math.min(im.width,im.height);g.fillStyle='#fff';g.fillRect(0,0,z,z);g.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);cb(c.toDataURL('image/jpeg',.85))};im.onerror=()=>toast('이미지를 읽지 못했습니다. JPG나 PNG 파일을 골라 주세요.');im.src=r.result};r.readAsDataURL(f)};i.click()}
 function renderEd(keep){const ed=$('#ed'),y=window.scrollY,fa=document.activeElement;const fsel=fa&&fa.closest&&fa.closest('#ed')?pathOf(fa):null;ROOTS=[];const s=E.sel;let h='';
  if(s.t==='info')h=edInfo();else if(s.t==='roles')h=edRoles();else if(s.t==='npcs')h=edNpcs();else if(s.t==='theme')h=edTheme();else if(s.t==='chap')h=edChap();else if(s.t==='scene')h=edScene();else if(s.t==='raids')h=edRaids();else if(s.t==='endings')h=edEndings();else h=edCheck();
  ed.innerHTML=h+flagDatalist();bindFields(ed);bindChips(ed);bindBlocks(ed);bindFx(ed);bindExtra(ed);if(keep){window.scrollTo(0,y);if(fsel){const n=restore(fsel);n&&n.focus()}}}
 function pathOf(n){const all=$$('#ed input,#ed textarea,#ed select,#ed button');return all.indexOf(n)}
 function restore(i){return $$('#ed input,#ed textarea,#ed select,#ed button')[i]}
 function edInfo(){const s=E.sc;return`<h2 id="edT">${esc(s.title||'제목 없음')}</h2><p class="mut small">로비의 시나리오 카드와 세션 첫 화면에 쓰입니다.</p>
+ <div class="card"><label>대표 이미지 (로비 티켓에 쓰입니다)</label><div class="row imgrow">${s.cover?`<img class="cov" src="${s.cover}" alt="">`:'<span class="cov none">없음</span>'}<button class="btn sm" id="covU">${s.cover?'바꾸기':'이미지 넣기'}</button>${s.cover?'<button class="btn sm ghost" id="covX">빼기</button>':''}</div></div>
  <div class="card">${F(s,'title','제목',{max:40,live:'title'})}<div class="f2">${F(s,'genre','장르',{max:20})}${F(s,'art','분위기 그림',{sel:ARTS})}</div>${F(s,'weather','기본 날씨 (장면에 날씨가 없을 때)',{sel:WXS,opt:1})}${F(s,'tagline','한 줄 소개',{max:80})}${F(s,'intro','도입 글 (세션을 시작할 때 처음 나오는 글)',{area:1,rows:5})}</div>
  <h3>게임 용어</h3><div class="card"><div class="f2">${F(s,'resource','체력을 부르는 이름',{max:12,ph:'체력'})}${F(s,'bond','캐릭터 사이 관계 수치 이름',{max:12,ph:'유대'})}</div>
  <label>추가 수치 (예: 보급, 공로)</label><div id="ctrs">${Object.entries(s.counters||{}).map(([k,v])=>`<div class="row" style="margin:4px 0"><input value="${esc(v)}" data-ctr="${esc(k)}" aria-label="수치 이름" style="flex:1"><button class="btn sm dan" data-ctrdel="${esc(k)}">빼기</button></div>`).join('')}</div><button class="btn sm" id="ctrAdd">+ 수치 추가</button></div>
@@ -283,9 +292,9 @@ function edRoles(){const s=E.sc;s.stats=s.stats||{};s.statDesc=s.statDesc||{};mi
  ${P?P.list.map((r,ri)=>{r.bonus=r.bonus||{};const bk=Object.keys(r.bonus)[0]||'';return`<div class="card"><div class="bh"><b>${esc(r.name||'포지션')}</b><span class="pill">${esc(r.id)}</span><span class="sp"></span><button class="ib" data-pdel="${ri}" style="color:var(--bad)">삭제</button></div>
  <div class="f2">${F(r,'name','이름',{max:20})}<div><label>보너스 +1 능력치</label><select data-pbonus="${ri}"><option value="">없음</option>${statSel().map(([a,b])=>`<option value="${a}"${a===bk?' selected':''}>${esc(b)}</option>`).join('')}</select></div></div>${F(r,'desc','설명 (캐릭터를 만들 때 보임)',{area:1,rows:2})}
  ${r.skill?`<div class="res"><b>이 포지션만 쓰는 전투 기술</b><div class="f2">${F(r.skill,'name','기술 이름',{max:20})}${F(r.skill,'type','종류',{sel:SKT})}</div>${F(r.skill,'desc','설명',{max:60})}<div class="f3">${F(r.skill,'stat','능력치',{sel:statSel()})}${F(r.skill,'power','위력',{num:1})}${F(r.skill,'cost','기력 소모',{num:1})}</div><button class="btn sm dan" data-pskdel="${ri}">기술 빼기</button></div>`:`<button class="btn sm" data-pskadd="${ri}">+ 이 포지션만 쓰는 기술</button>`}</div>`}).join('')+`<button class="btn" id="pAdd">+ 포지션 추가</button>`:''}`}
-function edNpcs(){const s=E.sc;s.npcs=s.npcs||[];return`<h2>NPC</h2><p class="mut small">대사 카드에서 고를 수 있는 인물입니다. 색은 대사창 옆 줄 색입니다. 그림은 게임 안에서 넣습니다.</p>
+function edNpcs(){const s=E.sc;s.npcs=s.npcs||[];return`<h2>NPC</h2><p class="mut small">대사 카드에서 고를 수 있는 인물입니다. 색은 대사창 옆 줄 색입니다. 그림을 넣으면 시나리오 파일에 함께 저장되고, 게임의 인물 카드와 대사창에 나옵니다.</p>
  ${s.npcs.map((n,i)=>`<div class="card" style="border-left:4px solid ${esc(/^#[0-9a-f]{6}$/i.test(n.color||'')?n.color:'#888888')}"><div class="bh"><b>${esc(n.name||'이름 없음')}</b><span class="pill">${esc(n.id)}</span><span class="sp"></span><button class="ib" data-mvn="${i}:-1">위</button><button class="ib" data-mvn="${i}:1">아래</button><button class="ib" data-ndel="${i}" style="color:var(--bad)">삭제</button></div>
- <div class="f3">${F(n,'name','이름',{max:30})}${F(n,'role','역할',{max:30})}${F(n,'color','색',{color:1})}</div>${F(n,'desc','설명 (플레이어에게 보임)',{area:1,rows:2})}${F(n,'look','겉모습',{max:80})}</div>`).join('')}<button class="btn" id="nAdd">+ NPC 추가</button>`}
+ <div class="f3">${F(n,'name','이름',{max:30})}${F(n,'role','역할',{max:30})}${F(n,'color','색',{color:1})}</div>${F(n,'desc','설명 (플레이어에게 보임)',{area:1,rows:2})}${F(n,'look','겉모습',{max:80})}<div class="row imgrow"><span class="nimg"${n.img?` style="background-image:url(${n.img})"`:''}>${n.img?'':esc([...(n.name||'?')][0]||'?')}</span><button class="btn sm" data-nimg="${i}">${n.img?'이미지 바꾸기':'이미지 넣기'}</button>${n.img?`<button class="btn sm ghost" data-nimgx="${i}">빼기</button>`:''}</div></div>`).join('')}<button class="btn" id="nAdd">+ NPC 추가</button>`}
 function edChap(){const ci=E.sel.ci,c=E.sc.chapters[ci];return`<h2>${ci+1}장 · ${esc(c.title||'')}</h2><div class="card">${F(c,'title','장 제목',{max:30})}${F(c,'goal','이번 장의 목표 (진행 패널 위에 보임)',{max:80})}</div>
  <h3>장면 ${c.scenes.length}개</h3>${c.scenes.map((x,si)=>`<div class="li"><span><b>${esc(x.title||'제목 없음')}</b> <span class="mut small">${(x.body||[]).length}문단 · 조사 ${(x.look||[]).length} · 선택 ${(x.choices||[]).length}</span></span><span class="row"><button class="btn sm" data-gos="${si}">열기</button><button class="ib" data-mvs="${si}:-1">위</button><button class="ib" data-mvs="${si}:1">아래</button></span></div>`).join('')}
  <div class="row" style="margin-top:12px"><button class="btn" id="cAddS">+ 장면 추가</button><button class="ib" id="cUp">장 위로</button><button class="ib" id="cDn">장 아래로</button><span class="sp"></span><button class="btn dan" id="cDel">이 장 삭제</button></div>`}
@@ -304,8 +313,8 @@ function edScene(){const{ci,si}=E.sel,c=E.sc.chapters[ci],sc=c.scenes[si];['body
  <details class="sub"${(sc.requires||[]).length||(sc.unless||[]).length||sc.need||sc.raid?' open':''}><summary>장면 조건과 전투</summary>${chipsHTML(ensureArr(sc,'requires'),'이것이 모두 있어야 이 장면이 나옴 (없으면 건너뜀)','requires')}${chipsHTML(ensureArr(sc,'unless'),'이것 중 하나라도 있으면 건너뜀','unless')}
  <div class="f2">${F(sc,'need','결정 전에 해야 할 조사 수',{num:1,opt:1,ph:'비우면 바로 결정 가능'})}${F(sc,'lookMax','조사 횟수 (다시 보기 포함)',{num:1,opt:1,ph:'비우면 볼 곳의 60% 정도'})}${F(sc,'raid','이 장면의 전투',{sel:[['','없음'],...raids.map(([k,r])=>[k,r.name||k])],opt:1})}</div></details></div>
  <h3>장면 글</h3><p class="mut small" style="margin:0">위에서부터 차례로 로그에 올라갑니다.</p>${blocksHTML(sc.body,null)}
- <h3>조사 포인트 ${sc.look.length}개</h3><p class="mut small" style="margin:0">보고 듣고 묻고 분석하는 것만 넣으세요. 결과는 단서나 정보이고, 장면의 흐름은 바꾸지 않습니다. 각자 하나씩 해 볼 수 있고, 실패하면 다른 사람이 한 번 다시 할 수 있습니다.</p>${sc.look.map((a,i)=>actHTML(a,'look',i,sc)).join('')}<button class="btn" data-aadd="look">+ 조사 포인트</button>
- <h3>결정 ${sc.choices.length}개</h3><p class="mut small" style="margin:0">장면을 어떻게 끝낼지 고르는 갈림길입니다. 서로 다른 결과(이후 열리는 길, 전우애, 체력 등)가 있는 2~3개를 넣으세요. 갈림길이 없는 장면은 비워 두면 됩니다. 하나를 고르면 장면이 정해집니다.</p>${sc.choices.map((a,i)=>actHTML(a,'choices',i,sc)).join('')}<button class="btn" data-aadd="choices">+ 결정</button>
+ <h3>조사 포인트 ${cap3(sc.look,'label')}/3</h3><p class="mut small" style="margin:0">보고 듣고 묻고 분석하는 것만 넣으세요. 결과는 단서나 정보이고, 장면의 흐름은 바꾸지 않습니다. 판정 종류와 관계없이 장면마다 3개까지입니다. 더 보여 줄 것이 있으면 장면을 나누거나 시선을 옮기는 장면을 이어 붙이세요.</p>${sc.look.map((a,i)=>actHTML(a,'look',i,sc)).join('')}${cap3(sc.look,'label')<3?'<button class="btn" data-aadd="look">+ 조사 포인트</button>':full3('조사 포인트')}
+ <h3>결정 ${cap3(sc.choices,'text')}/3</h3><p class="mut small" style="margin:0">장면을 어떻게 끝낼지 고르는 갈림길입니다. 서로 다른 결과(이후 열리는 길, 전우애, 체력 등)가 있는 2~3개를 넣으세요. 3개까지이고, 조건만 다른 같은 문구는 하나로 셉니다. 갈림길이 없는 장면은 비워 두면 됩니다. 하나를 고르면 장면이 정해집니다.</p>${sc.choices.map((a,i)=>actHTML(a,'choices',i,sc)).join('')}${cap3(sc.choices,'text')<3?'<button class="btn" data-aadd="choices">+ 결정</button>':full3('결정')}
  <div class="row" style="margin-top:22px;border-top:1px solid var(--line);padding-top:14px"><button class="btn" id="sAfter">+ 이 뒤에 장면 추가</button><button class="btn" id="sDup">장면 복제</button><button class="ib" id="sUp">장면 위로</button><button class="ib" id="sDn">장면 아래로</button><span class="sp"></span><button class="btn dan" id="sDel">장면 삭제</button></div>`}
 function edRaids(){const R=E.sc.raids=E.sc.raids||{};return`<h2>전투</h2><p class="mut small">장면 조건에서 고른 장면에서 열립니다. 이기면 '이기면' 효과, 지면 '지면' 효과가 붙고 이야기는 이어집니다.</p>
  ${Object.entries(R).map(([k,r])=>{r.win=r.win||{text:'',effects:{}};r.lose=r.lose||{text:'',effects:{}};r.phases=r.phases||[];return`<div class="card"><div class="bh"><b>${esc(r.name||k)}</b><span class="pill">${esc(k)}</span><span class="sp"></span><button class="ib" data-rddel="${esc(k)}" style="color:var(--bad)">삭제</button></div>
@@ -321,7 +330,7 @@ function check(){const s=E.sc,P=[],C=s.chapters||[];if(!s)return P;const{set,use
  if(!String(s.title||'').trim())P.push({k:'e',t:'시나리오 제목이 없습니다.',go:{t:'info'}});
  if(!C.length)P.push({k:'e',t:'장이 하나도 없습니다.'});
  const pids=new Set((s.positions?.list||[]).map(p=>p.id));forActs((a,k,ci,si)=>{if(a.pos&&!pids.has(a.pos))P.push({k:'e',t:`${ci+1}장 장면 ${si+1}: 없는 포지션(${a.pos})만 할 수 있는 행동이 있습니다.`,go:{t:'scene',ci,si}})});
- C.forEach((c,ci)=>{if(!(c.scenes||[]).length)P.push({k:'e',t:`${ci+1}장에 장면이 없습니다.`,go:{t:'chap',ci}});(c.scenes||[]).forEach((x,si)=>{const go={t:'scene',ci,si},nm=`${ci+1}장 「${x.title||'제목 없음'}」`;
+ C.forEach((c,ci)=>{if(!(c.scenes||[]).length)P.push({k:'e',t:`${ci+1}장에 장면이 없습니다.`,go:{t:'chap',ci}});(c.scenes||[]).forEach((x,si)=>{const go={t:'scene',ci,si},nm=`${ci+1}장 「${x.title||'제목 없음'}」`;if(cap3(x.look,'label')>3)P.push({k:'e',t:`${nm}: 조사 포인트가 ${cap3(x.look,'label')}개입니다. 3개까지이니 장면을 나눠 주세요.`,go});if(cap3(x.choices,'text')>3)P.push({k:'e',t:`${nm}: 결정이 ${cap3(x.choices,'text')}개입니다. 3개까지이니 두 장면으로 나눠 주세요.`,go});
   if(!x.id)P.push({k:'e',t:nm+': 장면 코드가 없습니다.',go});else if(seen.has(x.id))P.push({k:'e',t:`${nm}: 장면 코드 ${x.id}가 다른 장면과 겹칩니다.`,go});seen.add(x.id);
   if(!(x.choices||[]).length&&!x.raid)P.push({k:'w',t:nm+': 선택지가 없어 다음 장면으로 넘어갈 수 없습니다.',go});
   if(x.raid&&!(s.raids||{})[x.raid])P.push({k:'e',t:`${nm}: 전투 ${x.raid}가 없습니다.`,go});
@@ -334,7 +343,9 @@ function check(){const s=E.sc,P=[],C=s.chapters||[];if(!s)return P;const{set,use
  return P}
 function covers(a,b){const S=x=>new Set(x||[]);const fa=S(a.flags),fb=S(b.flags);for(const f of fa)if(!fb.has(f))return false;for(const f of S(a.notFlags))if(!S(b.notFlags).has(f))return false;if((a.minBond??-99)>(b.minBond??-99))return false;if((a.maxBond??99)<(b.maxBond??99))return false;return true}
 
-function bindExtra(el){const s=E.sc,sel=E.sel;if(sel.t==='theme')bindTheme(el);const on=(q,f)=>{const n=$(q,el);n&&(n.onclick=f)};const each=(q,f)=>$$(q,el).forEach(b=>b.onclick=()=>f(b));
+function bindExtra(el){const s=E.sc,sel=E.sel;if(sel.t==='theme')bindTheme(el);
+ $$('[data-nimg]',el).forEach(b=>b.onclick=()=>edPick(d=>{s.npcs[+b.dataset.nimg].img=d;changed();renderEd(true)}));$$('[data-nimgx]',el).forEach(b=>b.onclick=()=>{delete s.npcs[+b.dataset.nimgx].img;changed();renderEd(true)});
+ {const u=$('#covU',el),x=$('#covX',el);u&&(u.onclick=()=>edPick(d=>{s.cover=d;changed();renderEd(true)},1));x&&(x.onclick=()=>{delete s.cover;changed();renderEd(true)})}const on=(q,f)=>{const n=$(q,el);n&&(n.onclick=f)};const each=(q,f)=>$$(q,el).forEach(b=>b.onclick=()=>f(b));
  const mv=(arr,i,d)=>{const j=i+d;if(j<0||j>=arr.length)return false;[arr[i],arr[j]]=[arr[j],arr[i]];return true};const re=()=>{changed();renderEd(true)};
  // info
  on('#ctrAdd',()=>{s.counters=s.counters||{};const k=uid('c',new Set(Object.keys(s.counters)));s.counters[k]='새 수치';re()});
@@ -371,7 +382,7 @@ function bindExtra(el){const s=E.sc,sel=E.sel;if(sel.t==='theme')bindTheme(el);c
   each('[data-adup]',b=>{const[k,i]=b.dataset.adup.split(':');sc[k].splice(+i+1,0,clone(sc[k][+i]));re()});
   each('[data-adel]',b=>{const[k,i]=b.dataset.adel.split(':');ask('이 행동을 삭제할까요?','삭제',()=>{sc[k].splice(+i,1);re()})});
   $$('[data-act] select[data-k=stat]',el).forEach(x=>x.addEventListener('change',()=>{const a=ROOTS[+x.dataset.r];if(a.stat){a.dc=a.dc||12;a.fail=a.fail||{text:'',effects:{}}}else{delete a.dc;delete a.fail}renderEd(true)}));
-  on('#sAfter',()=>addScene(ci,si));on('#sDup',()=>{const cp=clone(sc);cp.id=uid('s',allSceneIds());cp.title+=' (복제)';C[ci].scenes.splice(si+1,0,cp);changed();go({t:'scene',ci,si:si+1})});
+  on('#sAfter',()=>addScene(ci,si));each('[data-split]',()=>addScene(ci,si));on('#sDup',()=>{const cp=clone(sc);cp.id=uid('s',allSceneIds());cp.title+=' (복제)';C[ci].scenes.splice(si+1,0,cp);changed();go({t:'scene',ci,si:si+1})});
   on('#sUp',()=>{if(si>0){mv(C[ci].scenes,si,-1);E.sel={t:'scene',ci,si:si-1}}else if(ci>0){C[ci].scenes.splice(si,1);C[ci-1].scenes.push(sc);E.sel={t:'scene',ci:ci-1,si:C[ci-1].scenes.length-1}}else return;changed();renderAll()});
   on('#sDn',()=>{if(si<C[ci].scenes.length-1){mv(C[ci].scenes,si,1);E.sel={t:'scene',ci,si:si+1}}else if(ci<C.length-1){C[ci].scenes.splice(si,1);C[ci+1].scenes.unshift(sc);E.sel={t:'scene',ci:ci+1,si:0}}else return;changed();renderAll()});
   on('#sDel',()=>ask(`장면 「${sc.title}」을(를) 삭제할까요? 되돌리기로 살릴 수 있습니다.`,'삭제',()=>{C[ci].scenes.splice(si,1);E.sel={t:'chap',ci};changed();renderAll()}))}
