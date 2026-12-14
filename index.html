@@ -109,8 +109,6 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
 .oocf{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
 .oocf input{padding:9px 11px;font-size:15px}
 .oocf button{min-width:48px;padding:0 12px}
-.xcard{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:14px 16px;font-size:14px;display:flex;flex-direction:column;gap:6px}
-.xcard span{color:var(--mut)}
 .xbtn{align-self:flex-start;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid color-mix(in srgb,var(--bad) 55%,var(--line));background:transparent;color:color-mix(in srgb,var(--bad) 55%,var(--ink));font-weight:600;cursor:pointer}
 .mnav{display:none}
 .ask{margin-top:20px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));border-radius:var(--rad);background:color-mix(in srgb,var(--acc) 7%,var(--bg));padding:16px 18px;display:flex;flex-direction:column;gap:14px}
@@ -147,7 +145,7 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
  .play[data-tab=log] .feed{display:flex!important;flex:1;border:0;border-radius:0}
  .play[data-tab=char] .lside,.play[data-tab=char] .rside,.play[data-tab=ooc] .rside{display:flex!important;overflow:visible;padding:14px 16px}
  .play[data-tab=char] .rside{padding-top:0}
- .play[data-tab=char] #oocP,.play[data-tab=char] #xcard,.play[data-tab=ooc] #npcs{display:none}
+ .play[data-tab=char] #oocP,.play[data-tab=ooc] #npcs{display:none}
  .play[data-tab=ooc] .ooclist{max-height:none;min-height:40vh}
  .scr{padding:14px 16px}
  .comp{padding:10px 12px}
@@ -468,7 +466,6 @@ button.tkw:hover{transform:translate(-2px,-2px)}
 .sgrid{font-size:11px;gap:4px}.hpr{font-size:12px}.dash{min-height:34px;font-size:13px}
 .ntile{font-size:12px}.ngrid{gap:6px}
 .oocp .hd{padding:7px 10px}.ooclist{padding:8px 10px;font-size:13px;max-height:260px}.oocf{padding:6px;gap:6px}.oocf input{padding:6px 9px;font-size:14px;min-width:0}
-.xcard{padding:9px 11px;font-size:12.5px;gap:4px}.xbtn{min-height:32px;font-size:13px}
 .loghd{padding:4px 10px;gap:6px}.loghd b{font-size:13px}.loghd .btn.sm{min-height:28px;padding:0 9px;font-size:12px}.spd{font-size:12px}.spd select{min-height:28px;font-size:12px}
 .scr{padding:8px 16px 10px;cursor:default}
 .m{margin:6px 0;font-size:14.5px}.m.story{font-size:15.5px;line-height:1.7}
@@ -495,9 +492,7 @@ button.tkw:hover{transform:translate(-2px,-2px)}
 .m.clue.lock{opacity:.8}.m.clue.lock p{font-size:13px;color:var(--mut)}
 @media(max-width:980px){
  .play>.lside,.play>.rside{flex:none!important;height:auto!important;max-height:none;overflow:visible}
- .play[data-tab=char] #xcard{display:flex}
  .play[data-tab=ooc] .rside{flex:1 1 auto!important;min-height:0;padding:8px!important;overflow:hidden}
- .play[data-tab=ooc] #xcard{display:none}
  .play[data-tab=ooc] #oocP{flex:1;min-height:0}
  .play[data-tab=ooc] .ooclist{flex:1;min-height:0;max-height:none;overflow-y:auto}
  .room .rtop{padding:3px 8px;gap:6px}.room .rtop .btn.sm{min-height:28px;padding:0 9px;font-size:12px}.rtitle b{font-size:14px}
@@ -510,6 +505,19 @@ button.tkw:hover{transform:translate(-2px,-2px)}
  .crow textarea{min-height:36px;font-size:14px;padding:6px 8px}.crow .btn{min-height:36px;padding:0 12px}#hint{font-size:11.5px}
  .mnav button{min-height:38px;font-size:12.5px}
 }
+
+.clist{display:flex;flex-direction:column;gap:6px}.clist .copt{display:flex;align-items:baseline;gap:8px;text-align:left;width:100%;flex-wrap:wrap}.clist .copt b{font-weight:600}.clist .copt small{color:var(--mut)}
+.ck{display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink);font-size:.82em;font-weight:700;white-space:nowrap}
+.ask h4 .lkbud{margin-left:6px;vertical-align:middle}
+.ask .ah{margin:0}
+.npl{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.npl .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.npl .hd span{color:var(--mut);font-size:13px}
+.nrow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:10px;color:var(--ink);cursor:pointer;padding:5px 4px;text-align:left}
+.nrow:hover{background:var(--card2)}.nrow .pimg{width:38px;height:38px;flex:none;border-radius:50%;font-size:15px;border:2px solid var(--c)}
+.nrow .nt{min-width:0}.nrow b{display:block;font-size:14px}.nrow small{display:block;color:var(--mut);font-size:12px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctag{display:inline-block;font-size:11px;font-weight:700;line-height:1.5;padding:0 7px;margin-right:5px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);background:none;vertical-align:1px}
+.ctag.np{border-color:var(--c);color:var(--c);cursor:pointer;font-family:inherit}
+.ncl{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.ncl ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}.ncl li b{font-size:14px}.ncl li p{margin:2px 0 0;font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -599,7 +607,7 @@ function norm(o){
    s.choices=(Array.isArray(s.choices)?s.choices:[]).filter(Boolean).slice(0,6).map(ch=>act(ch,'text'));
    s.requires=arr(s.requires);s.unless=arr(s.unless);s.need=clamp(Math.round(+s.need||0),0,8);
    if(s.raid&&!sc.raids[s.raid])e.push(`장면 "${s.title}"의 레이드 "${s.raid}"가 raids에 없습니다.`)})});
- sc._clues=new Set();(sc.chapters||[]).forEach(c=>(c.scenes||[]).forEach(s=>[...(s.look||[]),...(s.choices||[])].forEach(a=>[a.success,a.fail].forEach(o=>{const q=o?.effects?.clue;if(q&&q.id){q.id=String(q.id);q.name=String(q.name||q.id);q.text=String(q.text||'');sc._clues.add(q.id)}}))));
+ sc._clues=new Set();sc._cm=new Map();(sc.chapters||[]).forEach(c=>(c.scenes||[]).forEach(s=>[...(s.look||[]),...(s.choices||[])].forEach(a=>[a.success,a.fail].forEach(o=>{const q=o?.effects?.clue;if(q&&q.id){q.id=String(q.id);q.name=String(q.name||q.id);q.text=String(q.text||'');if(q.tag!=='item')delete q.tag;if(q.npc!=null){q.npc=String(q.npc);if(!sc.npcs.some(n=>n.id===q.npc))delete q.npc}if(!sc._cm.has(q.id))sc._cm.set(q.id,{tag:q.tag||'',npc:q.npc||''});sc._clues.add(q.id)}}))));
  sc.endings=Array.isArray(sc.endings)&&sc.endings.length?sc.endings:[{title:'끝',text:'두 사람의 이야기는 여기서 한 막을 내린다.'}];
  return e.length?{err:e}:{sc};
 }
@@ -804,7 +812,7 @@ function lobby(){stopAud();
  <h1 class="lh1"><span class="lout">둘이서 쓰는</span><span>한 편의 이야기<em>.</em></span></h1>
  <p class="llead">방장이 시나리오 파일을 올려 방을 열고 코드를 보내면 바로 시작합니다. 장면 묘사와 NPC 대사가 차례로 열리고, 두 사람은 조사와 결정, 주사위 판정으로 이야기를 이어 갑니다.</p>
  <div class="lcta"><button class="lbtn dk" id="goNew">새 세션 만들기 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><button class="lbtn ol" id="goJoin">이어하기</button></div>
- <div class="lstats"><div><b>2인</b><span>한 세션 정원</span></div><div><b>조사·결정</b><span>장면마다 고르는 두 가지</span></div><div><b>X 카드</b><span>언제든 장면 멈춤</span></div></div></div>
+ <div class="lstats"><div><b>2인</b><span>한 세션 정원</span></div><div><b>조사·결정</b><span>장면마다 고르는 두 가지</span></div><div><b>단서 수첩</b><span>소지품과 인물별 단서</span></div></div></div>
  ${hero?`<div class="lart"><div class="lfan l">${fanSvg()}</div><div class="lfan r">${fanSvg()}</div>${ticket(hero,'tk-hero')}<div class="lbadge" aria-hidden="true"><b>2인용</b><span>함께 진행</span></div><span class="lstar" style="right:34px;top:18px">${STAR('#1d1a2e',34)}</span><span class="lstar" style="right:74px;top:70px">${STAR('#d9532f',16)}</span>
  <button type="button" class="lnow" data-tk="${esc(hero.mode)}:${esc(hero.code)}"${heroCan?'':' disabled'}><small>${hero.mode==='local'?'이 기기에서 진행 중':'지금 진행 중'}</small><b>${esc(hero.title||'제목 없는 세션')}</b><span>${esc(hero.scTitle||'시나리오')} · 마지막 ${fmtT(hero.updated)}</span></button></div>`:''}
  </section>
@@ -825,7 +833,7 @@ function lobby(){stopAud();
  <section class="lhow" id="how"><div><div class="leye">HOW IT WORKS</div><h2>이렇게<br>진행합니다</h2></div>
  <div class="lstep"><div class="n">1</div><b>시나리오와 캐릭터</b><p>방장이 시나리오 파일을 올려 방을 열고, 둘이 각자 캐릭터를 만듭니다. 시나리오마다 화면 테마가 바뀝니다.</p></div>
  <div class="lstep"><div class="n">2</div><b>조사와 결정</b><p>장면 묘사와 NPC 대사가 차례로 열리면, 조사로 단서를 모으고 결정으로 장면을 어떻게 끝낼지 고릅니다. 판정은 d20으로 굴립니다.</p></div>
- <div class="lstep"><div class="n">3</div><b>언제든 멈춤</b><p>오너 대화로 밖에서 상의하고, X 카드로 불편한 장면을 바로 넘길 수 있습니다. 쌓은 유대와 선택에 따라 엔딩이 갈립니다.</p></div></section>
+ <div class="lstep"><div class="n">3</div><b>함께 맞추기</b><p>오너 대화로 밖에서 상의하고, 혼자 알아낸 단서는 롤플레잉으로 나눕니다. 쌓은 유대와 선택에 따라 엔딩이 갈립니다.</p></div></section>
  <footer class="lfoot">${STAR('#d9532f',14)}<span class="f">쌍성 세션 · 이 화면에는 올린 시나리오 파일만 쓰입니다</span><a href="editor.html">시나리오 편집기</a><a href="admin.html">테마 관리</a></footer></div>`;
  const go=id=>$('#'+id)?.scrollIntoView({behavior:'smooth'});
  $('#lTop').onclick=e=>{e.preventDefault();window.scrollTo({top:0,behavior:'smooth'})};
@@ -988,8 +996,7 @@ function shell(){S.view='play';S.logShow=300;S.tab=S.tab||'log';
   <div id="ctSay"><div class="crow"><textarea id="msg" rows="2" maxlength="3000" aria-label="롤플레잉 입력" placeholder="대사는 “따옴표”, 행동은 그냥 적어 주세요. *행동*은 기울여 보입니다."></textarea><button class="btn pri" type="submit">보내기</button></div><span class="mut small" id="hint"></span></div>
   <div id="ctRoll" class="croll" hidden><button type="button" class="btn sm" data-dice="6">d6</button><button type="button" class="btn sm" data-dice="20">d20</button><button type="button" class="btn sm" data-dice="100">d100</button><span class="mut small">결과는 세션 로그에 남습니다.</span></div></form></section>
  <aside class="rside"><div id="npcs" style="display:flex;flex-direction:column;gap:12px"></div><section class="clues ssang-card" id="clues"></section>
-  <section class="oocp ssang-card" id="oocP"><div class="hd"><b>오너 대화</b><span>세션 로그에는 남지 않아요</span></div><div class="ooclist" id="oocL"></div><form class="oocf" id="oocF"><input id="oocM" maxlength="600" placeholder="캐릭터 밖에서 하는 말" aria-label="오너 대화 입력" autocomplete="off" enterkeyhint="send"><button class="btn sm" type="button" id="oocB" aria-label="오너 대화 보내기">보내기</button></form></section>
-  <section class="xcard ssang-card" id="xcard"><b>X 카드</b><span>불편한 장면은 X 카드를 누르면 이유를 묻지 않고 넘어갑니다.</span><div class="row"><button class="xbtn" id="bX">X 카드 꺼내기</button></div></section></aside>
+  <section class="oocp ssang-card" id="oocP"><div class="hd"><b>오너 대화</b><span>세션 로그에는 남지 않아요</span></div><div class="ooclist" id="oocL"></div><form class="oocf" id="oocF"><input id="oocM" maxlength="600" placeholder="캐릭터 밖에서 하는 말" aria-label="오너 대화 입력" autocomplete="off" enterkeyhint="send"><button class="btn sm" type="button" id="oocB" aria-label="오너 대화 보내기">보내기</button></form></section></aside>
  </main>
  <nav class="mnav" role="tablist" aria-label="화면 바꾸기"><button role="tab" data-tab="log">세션 로그</button><button role="tab" data-tab="char">캐릭터</button><button role="tab" data-tab="ooc">오너 대화<i id="oocN" hidden></i></button></nav></div>`;
  $('#bk').onclick=lobby;$('#bMenu').onclick=menu;$('#bCopyLog').onclick=()=>copy(logText(),'로그를');
@@ -999,7 +1006,6 @@ function shell(){S.view='play';S.logShow=300;S.tab=S.tab||'log';
  $$('[data-ct]').forEach(b=>b.onclick=()=>ctab(b.dataset.ct));
  const oocGo=()=>{const t=$('#oocM').value.trim();if(!t)return;sendOoc(t);$('#oocM').value=''};$('#oocF').onsubmit=e=>{e.preventDefault();oocGo()};$('#oocB').onclick=oocGo;$('#oocM').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();oocGo()}};
  $$('[data-dice]').forEach(b=>b.onclick=()=>{const n=+b.dataset.dice,v=1+Math.floor(Math.random()*n);const s=curSeat();log('dice',`${nm(s)}: d${n} → ${v}`,{seat:s})});
- $('#bX').onclick=()=>modal(`<h3>X 카드</h3><p>방금 장면이나 표현이 불편할 때 이유 없이 쓸 수 있습니다. 로그에 표시가 남고, 두 사람은 그 내용을 없던 일로 하고 다른 방향으로 갑니다.</p><button class="btn pri" id="xg">X 카드 내기</button>`,(m,close)=>{$('#xg',m).onclick=()=>{log('sys','X 카드가 나왔습니다. 방금 내용은 없던 일로 하고, 다른 방향으로 이어 갑니다.',{seat:curSeat()});close()}});
 $('#bView').onclick=viewMode;$('#bBg').onclick=()=>bgModal(S.st?.ci||0);$('#bBgm').onclick=bgmModal;$('#bLook').onclick=lookModal;
  $('#spd').onchange=e=>{S.speed=e.target.value;LS.set('ssang:speed',S.speed);if(!SPEEDS[S.speed][1])twFinish()};
  $('#bImg').onclick=()=>{const mine=S.mode==='local'?SEATS:[S.me];if(mine.length===1)return seatImg(mine[0]);modal(`<h3>누구의 이미지를 바꿀까요?</h3><div class="row">${mine.map(s=>`<button class="btn" data-si="${s}">${esc(nm(s))}</button>`).join('')}</div>`,(m,cl)=>$$('[data-si]',m).forEach(b=>b.onclick=()=>{cl();seatImg(b.dataset.si)}))};
@@ -1063,13 +1069,15 @@ function updateAvCss(){let css='';for(const s of SEATS){const i=S.seats[s]?.img;
 function pickImage(cb,wide){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();
  r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),g=c.getContext('2d');if(wide){const w=Math.min(1280,im.width),h=Math.round(im.height*w/im.width);c.width=w;c.height=h;g.drawImage(im,0,0,w,h);cb(c.toDataURL('image/jpeg',.72));return}const z=240;c.width=c.height=z;const s=Math.min(im.width,im.height);g.fillStyle='#fff';g.fillRect(0,0,z,z);g.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,z,z);cb(c.toDataURL('image/jpeg',.85))};im.onerror=()=>toast('이미지를 읽지 못했습니다. JPG나 PNG 파일을 골라 주세요.');im.src=r.result};r.readAsDataURL(f)};i.click()}
 function rNpcs(){const el=$('#npcs');if(!el)return;const ap=appeared();const sn=S.st?.started&&S.st.ended==null?sceneAt():null;
- const now=sn?[...new Set((sn.body||[]).filter(b=>b.npc&&npcOf(b.npc)).map(b=>b.npc))]:[];const past=ap.filter(id=>!now.includes(id));
- const tile=id=>{const n=npcOf(id);const has=S.hasImg?.has(nkey(id));return`<button class="ntile" data-npc="${esc(id)}" style="--c:${hex(n.color,'#888888')}"><span class="pimg${has?' '+nkey(id):''}" aria-hidden="true">${has?'':esc([...n.name][0])}</span>${esc(n.name)}${n.role?`<small>${esc(n.role)}</small>`:''}</button>`};
- el.innerHTML=(now.length?`<span class="cap">이 장면의 인물</span><div class="ngrid">${now.map(tile).join('')}</div>`:'')+(past.length?`<span class="cap">${now.length?'지금까지 만난 인물':'만난 인물'}</span><div class="ngrid${now.length?' past':''}">${past.map(tile).join('')}</div>`:'')+(ap.length?`<p class="mut small" style="margin:0">인물을 누르면 소개를 보고 이미지를 넣을 수 있습니다.</p>`:'');
+ const now=sn?[...new Set((sn.body||[]).filter(b=>b.npc&&npcOf(b.npc)).map(b=>b.npc))]:[];const ord=[...now,...ap.filter(id=>!now.includes(id))];
+ const row=id=>{const n=npcOf(id);const has=S.hasImg?.has(nkey(id));return`<button class="nrow" data-npc="${esc(id)}" style="--c:${hex(n.color,'#888888')}"><span class="pimg${has?' '+nkey(id):''}" aria-hidden="true">${has?'':esc([...n.name][0])}</span><span class="nt"><b>${esc(n.name)}</b>${n.role?`<small>${esc(fill(n.role))}</small>`:''}</span></button>`};
+ el.innerHTML=ord.length?`<section class="npl ssang-card"><div class="hd"><b>인물</b><span>${ord.length}명</span></div>${ord.map(row).join('')}</section>`:'';
  $$('[data-npc]',el).forEach(b=>b.onclick=()=>npcModal(b.dataset.npc));rSpk()}
+function npcClues(id){const l=(S.st?.started?(S.st.clues||[]):[]).filter(c=>!privHide(c.own)&&clueMeta(c).npc===id);if(!l.length)return'';
+ return`<div class="ncl"><b>관련 단서</b><ul>${l.map(c=>`<li>${clueTags(c,1)}<b>${esc(fill(c.name))}</b>${c.text?`<p>${esc(fill(c.text))}</p>`:''}${c.own?`<small class="ownl">${esc(ownLab(c.own))}</small>`:''}</li>`).join('')}</ul></div>`}
 function npcModal(id){const n=npcOf(id);if(!n)return;
  modal(`<div class="row">${av(n.color,n.name,96,nkey(id))}<div><h3 style="margin:0">${esc(n.name)}</h3><span class="mut">${esc(n.role||'')}</span></div></div>${n.desc?`<p style="margin-top:14px">${esc(fill(n.desc))}</p>`:''}${n.look?`<p><b>외형</b><br>${esc(n.look)}</p>`:''}
- <div class="row" style="margin-top:12px"><button class="btn" id="niU">이미지 넣기</button>${S.npcImg?.[id]?'<button class="btn ghost" id="niD">이미지 빼기</button>':''}</div><p class="mut small">넣은 이미지는 이 방의 두 사람 모두에게 보입니다.</p>`,(m,close)=>{
+ <div class="row" style="margin-top:12px"><button class="btn" id="niU">이미지 넣기</button>${S.npcImg?.[id]?'<button class="btn ghost" id="niD">이미지 빼기</button>':''}</div><p class="mut small">넣은 이미지는 이 방의 두 사람 모두에게 보입니다.</p>${npcClues(id)}`,(m,close)=>{
   const save=async img=>{try{await S.store.set(`${P()}/npc/${nkey(id).slice(2)}`,{t:Date.now(),img});close();toast(img?'이미지를 넣었습니다.':'이미지를 뺐습니다.')}catch(e){wfail(e)}};
   $('#niU',m).onclick=()=>pickImage(save);$('#niD',m)&&($('#niD',m).onclick=()=>save(''))})}
 
@@ -1089,11 +1097,11 @@ function rStage(){const st=S.st,sc=S.sc,el=$('#stage');
  const okReq=x=>(x.requires||[]).every(f=>hasF(f,st))&&!(x.unless||[]).some(f=>hasF(f,st));
  const choiceDone=!sn.choices.some(okReq)||res.choice!=null||res.skip;const raidDone=!R||!!res.raid;
  const lockC=x=>{if((x.unless||[]).some(f=>hasF(f,st)))return false;const miss=(x.requires||[]).filter(f=>!hasF(f,st));return miss.length&&miss.every(f=>sc._clues?.has(f))};
- let h=`<section class="ask ssang-card${S.askMini?' mini':''}" aria-label="이 장면의 행동"><div class="ah"><h4>지금 무엇을 할까요?</h4><span>롤플레잉은 언제든 이어서 할 수 있어요</span><button type="button" class="btn sm ghost" id="bMini" aria-pressed="${S.askMini?'true':'false'}">${S.askMini?'크게 보기':'작게 보기'}</button></div>${ch.goal?`<p class="goal small mut">이번 장의 목표 · ${esc(fill(ch.goal))}</p>`:''}`;
+ let h=`<section class="ask ssang-card" aria-label="이 장면의 행동"><div class="ah"><h4>지금 무엇을 할까요?</h4></div>`;
  let LH='',DH='';const looks=sn.look.map((l,i)=>[l,i]).filter(([l])=>okReq(l));
  const needN=Math.min(sn.need||0,looks.length),tried=looks.filter(([,i])=>res.looks?.[i]).length,bud=lookBudget(sn,st),used=lookUsed(res),left=Math.max(0,bud-used),lookDone=tried>=needN||left<=0;
  if(looks.length){const groups=[];looks.forEach(([l,i])=>{const lab=fill(l.label),m=/^(.+?)\s*>\s*(.+)$/.exec(lab);const a=m?m[1]:(l.stat?(sc.stats[l.stat]||l.stat)+' 판정':'판정 없이');const pt=m?m[2]:lab;let g=groups.find(x=>x.a===a);if(!g)groups.push(g={a,items:[]});g.items.push({l,i,pt})});
-  const pill=({l,i,pt})=>{const r=res.looks?.[i];if(!r)return left<=0?`<button class="pill dn" disabled>${esc(pt)}</button>`:`<button class="pill ssang-btn" data-lk="${i}">${esc(pt)}${l.pos?` <small>[${esc(posName(l.pos))}]</small>`:''}${l.stat?` <small>(${esc(sc.stats[l.stat])})</small>`:''}</button>`;
+  const pill=({l,i,pt})=>{const r=res.looks?.[i];if(!r)return left<=0?`<button class="pill dn" disabled>${esc(pt)}</button>`:`<button class="pill ssang-btn" data-lk="${i}">${l.stat?`<span class="ck">${esc(sc.stats[l.stat])}</span>`:''}${esc(pt)}${l.pos?` <small>[${esc(posName(l.pos))}]</small>`:''}</button>`;
    const rt=left>0&&l.stat&&!r.success&&!r.retry&&posOk(l,other(r.actor)),who=other(r.actor),can=rt&&(S.mode==='local'||S.me===who);
    return`<span class="pgrp"><button class="pill dn" disabled>${esc(pt)} · ${r.retry?`${esc(nm(r.first?.actor||other(r.actor)))} 실패 → `:''}${esc(nm(r.actor))}${l.stat?` ${r.success?'성공':'실패'}`:''}</button>${can?`<button class="pill rt ssang-btn" data-lk="${i}">${esc(nm(who))}이(가) 다시 보기</button>`:rt?`<small class="mut">${esc(nm(who))}이(가) 다시 볼 수 있어요</small>`:''}</span>`};
   const chunks=[];groups.forEach(g=>{const n=Math.ceil(g.items.length/3);for(let c=0;c<n;c++)chunks.push({a:n>1?`${g.a} ${c+1}`:g.a,items:g.items.slice(c*3,c*3+3)})});
@@ -1101,25 +1109,21 @@ function rStage(){const st=S.st,sc=S.sc,el=$('#stage');
   if(S.lkGK!==k||!chunks[S.lkG]){S.lkGK=k;S.lkGM=0;S.lkG=-1}
   if(S.lkG<0||(!S.lkGM&&!open(chunks[S.lkG]))){const f=chunks.findIndex(open);S.lkG=f<0?Math.max(0,S.lkG):f}
   const cur=chunks[S.lkG];
-  LH=`<div class="looks"><div class="cap" style="margin-bottom:6px">조사 <span class="lkbud">남은 조사 ${left}/${bud}번</span> <span class="mut">· 다 볼 수는 없습니다. 고를 곳을 정하세요${needN?` · ${needN}곳 이상 살펴봐야 넘어갑니다`:''}</span></div>${chunks.length>1?`<div class="lkg" role="tablist" aria-label="조사 묶음">${chunks.map((c,ci)=>{const o=open(c);return`<button type="button" role="tab" class="lkc" data-lkg="${ci}" aria-selected="${ci===S.lkG}">${esc(c.a)} <small>${o?o:'✓'}</small></button>`}).join('')}</div>`:''}<div class="pills">${cur.items.map(pill).join('')}</div></div>`}
+  LH=`<div class="looks">${chunks.length>1?`<div class="lkg" role="tablist" aria-label="조사 묶음">${chunks.map((c,ci)=>{const o=open(c);return`<button type="button" role="tab" class="lkc" data-lkg="${ci}" aria-selected="${ci===S.lkG}">${esc(c.a)} <small>${o?o:'✓'}</small></button>`}).join('')}</div>`:''}<div class="pills">${cur.items.map(pill).join('')}</div></div>`}
  if(sn.choices.some(okReq)){
-  if(res.choice!=null){const c=sn.choices[res.choice];DH+=`<div class="cgrid"><div class="copt sel"><b>${esc(fill(c.text))}</b><small>${esc(nm(res.actor))}${c.stat?` · ${esc(sc.stats[c.stat])} ${res.success?'성공':'실패'}`:' · 결정함'}</small></div></div>`}
+  if(res.choice!=null){const c=sn.choices[res.choice];DH+=`<div class="clist"><div class="copt sel"><b>${esc(fill(c.text))}</b><small>${esc(nm(res.actor))}${c.stat?` · ${esc(sc.stats[c.stat])} ${res.success?'성공':'실패'}`:''}</small></div></div>`}
   else if(res.skip)DH+=`<p class="mut small" style="margin:0">결정 없이 롤플레잉으로 풀었습니다.</p>`;
-  else{const av=sn.choices.map((c,i)=>[c,i]).filter(([c])=>okReq(c)),nl=sn.choices.filter(c=>!okReq(c)&&lockC(c)).length,pages=Math.ceil(av.length/3);
-   if(S.chPgK!==k||S.chPg>=pages){S.chPgK=k;S.chPg=0}
-   DH+=`<div class="cgrid">${av.slice(S.chPg*3,S.chPg*3+3).map(([c,i])=>`<button class="copt ssang-btn" data-ch="${i}"><b>${esc(fill(c.text))}</b><small>${c.pos?`${esc(posName(c.pos))}만 · `:''}${c.stat?`${esc(sc.stats[c.stat])} 판정 · 목표 ${c.dc}`:'판정 없음'}${(c.requires||[]).some(f=>sc._clues?.has(f))?' · 단서로 열림':''}</small></button>`).join('')}</div>
-   <div class="dmore">${pages>1?`<button type="button" class="btn sm" id="bChPg">다른 결정 보기 <small>${S.chPg+1}/${pages}</small></button>`:''}${nl?`<span class="mut small">단서를 더 모으면 열리는 결정 ${nl}개</span>`:''}<button type="button" class="btn sm ghost" id="bFree">직접 행동 적기</button></div>`}}
+  else{const av=pickChoices(sn,st);
+   DH+=`<div class="clist">${av.map(([c,i])=>`<button class="copt ssang-btn" data-ch="${i}">${c.stat?`<span class="ck">${esc(sc.stats[c.stat])} ${c.dc}</span>`:''}<b>${esc(fill(c.text))}</b>${c.pos?` <small>${esc(posName(c.pos))}만</small>`:''}</button>`).join('')}</div>`}}
  if(R)DH+=raidHTML(R,res);
  const hasL=!!LH,hasD=!!DH,hasC=sn.choices.some(okReq);
  const phase=!hasD?'look':(!hasL||res.dec)?'dec':'look';
- if(hasD&&hasC)DH=`<p class="mut small" style="margin:0 0 8px">이 장면을 어떻게 끝낼지 고릅니다. 한 사람이 고르면 정해집니다.</p>`+DH;
  if(phase==='dec')h=h.replace('class="ask ssang-card','class="ask dec ssang-card').replace('<h4>지금 무엇을 할까요?</h4>',`<h4>${hasC?'결정의 순간':'전투'}</h4>`);
- else h=h.replace('class="ask ssang-card','class="ask look ssang-card').replace('<h4>지금 무엇을 할까요?</h4>','<h4>조사</h4>');
+ else h=h.replace('class="ask ssang-card','class="ask look ssang-card').replace('<h4>지금 무엇을 할까요?</h4>',`<h4>조사 <span class="lkbud">${left}/${bud}</span></h4>`);
  h+=phase==='dec'?DH:LH;
- const msg=phase==='look'?(!lookDone?`${needN-tried}곳을 더 살펴봐야 넘어갈 수 있습니다.`:hasD?(left>0?'조사를 더 하거나, 마치고 결정으로 넘어가세요.':'조사 횟수를 다 썼습니다. 결정으로 넘어가세요.'):'준비되면 다음 장면으로 넘어가세요.')
-  :choiceDone&&raidDone?'준비되면 다음 장면으로 넘어가세요.':R&&!raidDone?'전투를 마쳐야 넘어갈 수 있습니다.':'결정을 내리면 넘어갈 수 있습니다.';
- const btn=phase==='look'&&hasD?`<button class="btn pri" id="bToDec"${lookDone?'':' disabled'}>조사 마치고 ${hasC?'결정':'전투'}으로</button>`
-  :`${phase==='dec'&&hasC&&!choiceDone?'<button class="btn ghost sm" id="bSkip">결정 건너뛰기</button>':''}<button class="btn pri" id="bNext"${choiceDone&&raidDone&&lookDone?'':' disabled'}>${nextPos(st)?'다음 장면':'엔딩으로'}</button>`;
+ const msg=phase==='look'?(!lookDone?`${needN-tried}곳 더 살펴봐야 합니다`:''):choiceDone&&raidDone?'':R&&!raidDone?'전투를 마쳐야 합니다':'';
+ const btn=phase==='look'&&hasD?`<button class="btn sm" id="bToDec"${lookDone?'':' disabled'}>조사 마치기</button>`
+  :`${phase==='dec'&&hasC&&!choiceDone?'<button class="btn ghost sm" id="bSkip">건너뛰기</button>':''}<button class="btn pri" id="bNext"${choiceDone&&raidDone&&lookDone?'':' disabled'}>${nextPos(st)?'다음 장면':'엔딩으로'}</button>`;
  h+=`<div class="anav"><span class="mut small">${msg}</span><div class="row">${btn}</div></div></section>`;
  el.innerHTML=h;
  $$('[data-ch]',el).forEach(b=>b.onclick=()=>actModal('ch',+b.dataset.ch));
@@ -1129,14 +1133,19 @@ function rStage(){const st=S.st,sc=S.sc,el=$('#stage');
  $('#bToDec')&&($('#bToDec').onclick=()=>mutate(s=>{if(skey(s)!==k)return false;const cur=s.results[k]||{};if(cur.dec)return false;s.results[k]={...cur,dec:true}}).then(r=>{if(r)postEntries(`dc-${S.st.run||'a'}-${k}`,[{k:'scene',text:hasC?'결정의 순간':'전투',x:{title:hasC?'결정의 순간':'전투',label:fill(sn.title)}}])}));
  $$('[data-at]',el).forEach(b=>b.onclick=()=>{S.askTab=b.dataset.at;rStage()});
  $$('[data-lkg]',el).forEach(b=>b.onclick=()=>{S.lkG=+b.dataset.lkg;S.lkGM=1;rStage()});
- $('#bChPg')&&($('#bChPg').onclick=()=>{S.chPg=(S.chPg+1)%Math.max(1,Math.ceil(sn.choices.filter(okReq).length/3));rStage()});
- $('#bMini')&&($('#bMini').onclick=()=>{S.askMini=!S.askMini;LS.set('ssang:askMini',S.askMini);rStage()});
- $('#bFree')&&($('#bFree').onclick=()=>{ctab('say');const spk=$('#spk'),me='ic:'+curSeat();if([...spk.options].some(o=>o.value===me))spk.value=me;$('#hint').textContent='행동을 적어 보낸 뒤, 결과는 ‘지문’으로 함께 써 나가거나 판정 굴리기 탭의 주사위로 정하세요.';$('#msg').focus()});
+ false&&($('#bFree').onclick=()=>{ctab('say');const spk=$('#spk'),me='ic:'+curSeat();if([...spk.options].some(o=>o.value===me))spk.value=me;$('#hint').textContent='행동을 적어 보낸 뒤, 결과는 ‘지문’으로 함께 써 나가거나 판정 굴리기 탭의 주사위로 정하세요.';$('#msg').focus()});
  bindRaid(el,R,res);
 }
 /* 조사 횟수: 장면의 lookMax, 없으면 볼 곳의 60% 정도(2곳 이하면 모두). 다시 보기도 한 번으로 센다. */
 function lookBudget(sn,st){const n=sn.look.filter(l=>(l.requires||[]).every(f=>hasF(f,st))&&!(l.unless||[]).some(f=>hasF(f,st))).length;if(!n)return 0;const need=Math.min(sn.need||0,n);const b=+sn.lookMax>0?Math.round(+sn.lookMax):(n<=2?n:Math.max(2,Math.ceil(n*.6)));return Math.max(need,1,Math.min(b,n*2))}
 const lookUsed=res=>Object.values(res?.looks||{}).reduce((a,r)=>a+(r.retry?2:1),0);
+/* 결정은 많아도 셋까지: 단서로 열린 것을 먼저, 마지막 자리는 판정 없는 기본 선택(있으면)에 남긴다 */
+function pickChoices(sn,st){const ok=x=>(x.requires||[]).every(f=>hasF(f,st))&&!(x.unless||[]).some(f=>hasF(f,st));
+ const av=sn.choices.map((c,i)=>[c,i]).filter(([c])=>ok(c));if(av.length<=3)return av;
+ const g=av.filter(([c])=>(c.requires||[]).length),f=av.filter(([c])=>!(c.requires||[]).length);
+ const out=g.slice(0,f.length?2:3);for(const x of f){if(out.length>=3)break;out.push(x)}for(const x of g){if(out.length>=3)break;if(!out.includes(x))out.push(x)}
+ return out.sort((a,b)=>a[1]-b[1])}
+const sceneHasD=(sn,st)=>!!sn.raid||sn.choices.some(x=>(x.requires||[]).every(f=>hasF(f,st))&&!(x.unless||[]).some(f=>hasF(f,st)));
 function advance(){const k=skey();let info=null;mutate(st=>{if(skey(st)!==k)return false;const p=nextPos(st);if(!p){st.ended=pickEnding(st);info={end:st.ended};return}
  if(p.ci!==st.ci)SEATS.forEach(s=>st.hp[s]=maxHp(s));st.ci=p.ci;st.si=p.si;st.raid=null}).then(r=>{if(r)touchRoom()})}
 function npcItem(id,t){const n=npcOf(id);return{k:'npc',text:fill(t),name:n?.name||id,color:n?.color,x:{npc:id}}}
@@ -1164,11 +1173,12 @@ function actModal(kind,i){const sn=sceneAt(),c=kind==='ch'?sn.choices[i]:sn.look
    if(kind==='ch'&&cur.choice!=null){toast('이미 결정된 장면입니다.');return false}const pv=cur.looks?.[i];if(kind==='lk'&&pv&&!(retry&&!pv.success&&!pv.retry)){toast('이미 한 행동입니다.');return false}if(kind==='lk'&&lookUsed(cur)>=lookBudget(sceneAt(st),st)){toast('이 장면의 조사 횟수를 다 썼습니다.');return false}if(kind==='lk'&&cur.dec){toast('이미 결정 단계로 넘어갔습니다.');return false}
    const r={actor:who||'p1',both:!who};if(retry){r.retry=true;r.first={actor:pv.actor,roll:pv.roll,total:pv.total}}if(c.stat){const roll=1+Math.floor(Math.random()*20),tot=roll+sv(r.actor,c.stat)*2+(asst?2:0);Object.assign(r,{roll,total:tot,assist:asst,success:roll===20||(roll!==1&&tot>=c.dc)})}
    const o=c.stat?(r.success?c.success:c.fail):c.success||{effects:c.effects};const fx=o?.effects||c.effects;r.notes=applyFx(st,fx,(fx?.self||c.self)?r.actor:null,kind==='lk'&&who?who:null);
-   if(kind==='ch')st.results[k]={...cur,choice:i,...r};else st.results[k]={...cur,looks:{...(cur.looks||{}),[i]:r}};out=r});
+   if(kind==='ch')st.results[k]={...cur,choice:i,...r};else{const nr={...cur,looks:{...(cur.looks||{}),[i]:r}};const sn2=sceneAt(st);if(lookUsed(nr)>=lookBudget(sn2,st)){if(sceneHasD(sn2,st)){nr.dec=true;r.autoDec=true}else r.autoNext=true}st.results[k]=nr}out=r});
   if(!st)return;const sid=`${kind}-${S.st.run||'a'}-${k}-${i}${retry?'-r':''}`;const items=[{k:'act',text:label,name:who?nm(who):`${nm('p1')}, ${nm('p2')}`,color:who?S.seats[who]?.color:'#888888',x:{kind}}];
   if(c.stat)items.push({k:'dice',text:`${nm(out.actor)} · ${sc.stats[c.stat]} 판정: d20(${out.roll}) + ${sv(out.actor,c.stat)*2}${out.assist?' + 돕기 2':''} = ${out.total} / 목표 ${c.dc} → ${out.roll===20?'대성공':out.roll===1?'대실패':out.success?'성공':'실패'}`,x:{head:`${nm(out.actor)} · ${sc.stats[c.stat]} 판정`,calc:`d20 (${out.roll}) + ${sv(out.actor,c.stat)*2}${out.assist?' + 돕기 2':''} = ${out.total}, 목표 ${c.dc}`,res:out.roll===20?'대성공':out.roll===1?'대실패':out.success?'성공':'실패',ok:!!out.success}});
-  const o=c.stat?(out.success?c.success:c.fail):c.success;const cg=o?.effects?.clue;const priv=kind==='lk'&&who&&cg?who:null;const rs=segs(o?.text||c.result||'');if(priv)rs.forEach(it=>it.x=Object.assign({},it.x,{own:priv}));items.push(...rs);if(cg)items.push({k:'clue',text:fill(cg.text),x:Object.assign({title:fill(cg.name)},priv?{own:priv}:{})});if(out.notes?.length)items.push({k:'sys',text:out.notes.join(' · ')});
-  postEntries(sid,items)}});
+  const o=c.stat?(out.success?c.success:c.fail):c.success;const cg=o?.effects?.clue;const priv=kind==='lk'&&who&&cg?who:null;const rs=segs(o?.text||c.result||'');if(priv)rs.forEach(it=>it.x=Object.assign({},it.x,{own:priv}));items.push(...rs);if(cg)items.push({k:'clue',text:fill(cg.text),x:Object.assign({title:fill(cg.name)},cg.tag==='item'?{tag:'item'}:{},priv?{own:priv}:{})});if(out.notes?.length)items.push({k:'sys',text:out.notes.join(' · ')});
+  if(out.autoDec)items.push({k:'scene',text:'결정의 순간',x:{title:'결정의 순간',label:fill(sn.title)}});
+  postEntries(sid,items);if(out.autoNext)setTimeout(()=>{if(skey()===k)advance()},300)}});
  S.closeAct=close}
 function checkModal(){const a=S.openAct;if(a&&S.st&&(skey()!==a.k||(a.kind==='ch'?S.st.results[a.k]?.choice!=null:(r=>r&&(r.retry||r.success||!S.sc.chapters[S.st.ci].scenes[S.st.si].look[a.i].stat||a.base!==!!r))(S.st.results[a.k]?.looks?.[a.i])))){S.closeAct&&S.closeAct();S.openAct=null;toast('상대가 먼저 진행했습니다.')}}
 
@@ -1242,7 +1252,7 @@ function logHTML(e){const c=hex(e.color,'#888888');switch(e.k){
   case'scene':return`<div class="m scene"><div class="sl"><i></i><span>${esc(e.setting||e.label||'')}</span><i></i></div><b>${esc(e.title||e.text)}</b>${e.setting&&e.label?`<small>${esc(e.label)}</small>`:''}</div>`;
   case'story':return`<div class="m story"><p>${rich(e.text)}</p></div>`;
   case'npc':return`<div class="m npc" style="--c:${c}">${av(c,e.name,44,e.npc?nkey(e.npc):null)}<div class="tx"><b>${esc(e.name)}</b><p>${npcTx(e.text)}</p></div></div>`;
-  case'clue':if(e.lock)return`<div class="m clue lock"><span>${esc(nm(e.own))}만 아는 단서</span><p>${esc(nm(e.own))}이(가) 혼자 알아낸 것이 있습니다. 롤플레잉으로 물어보세요.</p></div>`;return`<div class="m clue"><span>${e.own?esc(ownLab(e.own))+' · ':''}단서 수첩에 적었다</span><b>${esc(e.title||'')}</b>${e.text?`<p>${rich(e.text)}</p>`:''}</div>`;
+  case'clue':if(e.lock)return`<div class="m clue lock"><span>${esc(nm(e.own))}만 아는 단서</span><p>${esc(nm(e.own))}이(가) 혼자 알아낸 것이 있습니다. 롤플레잉으로 물어보세요.</p></div>`;return`<div class="m clue"><span>${e.own?esc(ownLab(e.own))+' · ':''}${e.tag==='item'?'소지품을 챙겼다':'단서 수첩에 적었다'}</span><b>${esc(e.title||'')}</b>${e.text?`<p>${rich(e.text)}</p>`:''}</div>`;
   case'act':return`<div class="m act">▸ ${esc(e.text)} <span>· ${esc(e.name)}</span></div>`;
   case'ic':return`<div class="m ic" style="--c:${c}">${av(c,e.name,44,e.seat)}<div class="tx"><b>${esc(e.name)} <small>· 롤플레잉</small></b><p>${rich(e.text)}</p></div></div>`;
   case'nar':return`<div class="m nar"><p>${rich(e.text)}</p><span>${esc(e.name)}의 지문</span></div>`;
@@ -1279,7 +1289,9 @@ const privHide=o=>!!o&&S.mode!=='local'&&!!S.me&&o!==S.me;
 function privView(e){if(!e||!e.own||!privHide(e.own))return e;if(e.k==='clue')return Object.assign({},e,{text:'',title:'',lock:true});return null}
 const ownLab=o=>S.mode==='local'?`${nm(o)}만 아는 단서`:'나만 아는 단서';
 function rClues(){const el=$('#clues');if(!el)return;const l=(S.st?.started?(S.st.clues||[]):[]).filter(c=>!privHide(c.own));const sig=l.map(c=>c.id+(c.own||'')).join(',')+'|'+(S.me||'');if(el.dataset.sig===sig)return;el.dataset.sig=sig;
- el.innerHTML=`<div class="hd"><b>단서 수첩</b><span>${l.length?l.length+'개':'아직 없음'}</span></div>`+(l.length?`<ol>${l.map(c=>`<li${c.own?' class="own"':''}>${c.own?`<small class="ownl">${esc(ownLab(c.own))} · 롤플레잉으로 알려 줄 수 있어요</small>`:''}<b>${esc(fill(c.name))}</b>${c.text?`<p>${esc(fill(c.text))}</p>`:''}</li>`).join('')}</ol>`:`<p class="mut small" style="margin:0">조사에서 찾은 단서가 여기에 모입니다. 결정을 내릴 때 단서가 있어야 열리는 선택지도 있습니다.</p>`)}
+ el.innerHTML=`<div class="hd"><b>단서 수첩</b><span>${l.length?l.length+'개':'아직 없음'}</span></div>`+(l.length?`<ol>${l.map(c=>`<li${c.own?' class="own"':''}>${c.own?`<small class="ownl">${esc(ownLab(c.own))} · 롤플레잉으로 알려 줄 수 있어요</small>`:''}${clueTags(c)}<b>${esc(fill(c.name))}</b>${c.text?`<p>${esc(fill(c.text))}</p>`:''}</li>`).join('')}</ol>`:`<p class="mut small" style="margin:0">조사에서 찾은 단서가 여기에 모입니다. 결정을 내릴 때 단서가 있어야 열리는 선택지도 있습니다.</p>`);$$('[data-cnpc]',el).forEach(b=>b.onclick=()=>npcModal(b.dataset.cnpc))}
+const clueMeta=c=>S.sc?._cm?.get(c.id)||{};
+function clueTags(c,noNpc){const m=clueMeta(c),n=!noNpc&&m.npc?npcOf(m.npc):null;return(m.tag==='item'?'<small class="ctag">소지품</small>':'')+(n?`<button class="ctag np" data-cnpc="${esc(m.npc)}" style="--c:${hex(n.color,'#888888')}">${esc(n.name)}</button>`:'')}
 /* ---------- view mode (one paragraph at a time) ---------- */
 const VK={story:'',npc:'',ic:'',nar:'',gm:'진행자',act:'',dice:'판정',chap:'새 장',scene:'장면',clue:'단서',raid:'전투',sys:''};
 function vwList(){return S.log.filter(e=>e.k!=='ooc'&&(e.text||e.title))}
