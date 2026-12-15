@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Orbit&family=Song+Myung&family=Jua&family=Nanum+Myeongjo:wght@400;800&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#141a36;--ink:#f3eee6;--acc:#ff7a5c;--sup:#2a3366;--onacc:#1a1010;--disp:'Black Han Sans';--story:'Gowun Batang';--ui:'IBM Plex Sans KR';--rad:16px;--rad2:20px;--ok:#3f9b5a;--bad:#c0503f;
+:root{color-scheme:dark;--bg:#141a36;--ink:#f3eee6;--acc:#86abdc;--sup:#2a3366;--onacc:#1a1010;--disp:'Black Han Sans';--story:'Gowun Batang';--ui:'IBM Plex Sans KR';--rad:16px;--rad2:20px;--ok:#3f9b5a;--bad:#c0503f;
 --mut:color-mix(in srgb,var(--ink) 64%,var(--bg));--card:color-mix(in srgb,var(--ink) 7%,var(--bg));--card2:color-mix(in srgb,var(--ink) 12%,var(--bg));--line:color-mix(in srgb,var(--ink) 18%,var(--bg))}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
@@ -340,30 +340,30 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
 @media(max-width:760px){.ytbox{bottom:auto;left:auto;top:58px;right:8px}}
 
 /* lobby (ticket) */
-.lob{--ink2:#1d1a2e;--paper:#f4efe2;--rule:#c9c1ab;--mute2:#5a5677;--coral:#ff7a5c;--deep:#141a36;font-family:'IBM Plex Sans KR',system-ui,sans-serif;font-size:15px;line-height:1.6;overflow-x:clip}
+.lob{--ink2:#1d1a2e;--paper:#f4efe2;--rule:#c9c1ab;--mute2:#5a5677;--coral:#86abdc;--deep:#141a36;font-family:'IBM Plex Sans KR',system-ui,sans-serif;font-size:15px;line-height:1.6;overflow-x:clip}
 .lob h1,.lob h2{font-weight:400}
 .lob a{color:inherit}
-.lnav{display:flex;align-items:center;gap:32px;min-height:72px;padding:0 clamp(20px,4.5vw,64px);border-bottom:1px solid var(--ink2)}
+.lnav{display:flex;align-items:center;gap:32px;min-height:72px;padding:0 max(clamp(20px,4.5vw,64px),calc((100% - 1120px)/2));border-bottom:1px solid var(--ink2)}
 .lbrand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:'Black Han Sans',sans-serif;font-size:24px;letter-spacing:.02em}
 .llinks{flex:1;display:flex;justify-content:center;gap:32px;font-size:14px;font-weight:600;letter-spacing:.04em}
 .llinks a{text-decoration:none}.llinks a:hover{color:var(--acc)}
-.lpill{min-height:40px;padding:0 22px;border-radius:999px;border:1px solid var(--ink2);background:transparent;color:var(--ink2);font:600 14px 'IBM Plex Sans KR',sans-serif;cursor:pointer}
+.lpill{min-height:40px;padding:0 22px;border-radius:999px;border:1.5px solid var(--ink2);background:transparent;color:var(--ink2);font:700 14px 'IBM Plex Sans KR',sans-serif;cursor:pointer;display:inline-flex;align-items:center}
 .lbtn{min-height:56px;padding:0 32px;border-radius:999px;font:700 17px 'IBM Plex Sans KR',sans-serif;display:inline-flex;align-items:center;gap:10px;cursor:pointer;text-decoration:none}
 .lbtn.dk{border:0;background:var(--ink2);color:var(--paper)}
-.lbtn.ol{border:1.5px solid var(--ink2);background:transparent;color:var(--ink2);font-weight:600}
+.lbtn.ol{border:1.5px solid var(--ink2);background:transparent;color:var(--ink2)}.lob a.lbtn,.lob a.lpill{color:var(--ink2);text-decoration:none}.lob a.lbtn.dk{color:var(--paper)}
 .lbtn.co{border:0;background:var(--coral);color:var(--ink2);border-radius:14px;min-height:56px;padding:0 24px;font-size:16px}
 .lbtn:hover{filter:brightness(1.08)}
-.lhero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 500px;gap:48px;padding:64px clamp(20px,4.5vw,64px) 80px}
+.lhero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:56px;padding:64px max(clamp(20px,4.5vw,64px),calc((100% - 1120px)/2)) 80px}
 .lhero.solo{grid-template-columns:minmax(0,1fr)}
 .lvert{position:absolute;left:18px;top:120px;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;letter-spacing:.32em;color:var(--mute2)}
-.lcopy{padding-left:24px;align-self:center}
+.lcopy{align-self:center}
 .lkick{display:flex;align-items:center;gap:14px;margin-bottom:26px;font-family:'Gowun Batang',serif;font-style:italic;font-size:17px}
 .ldash{height:1px;width:48px;background:var(--ink2)}
-.lh1{margin:0;font-family:'Black Han Sans',sans-serif;font-size:clamp(40px,7vw,96px);line-height:1.02;letter-spacing:-.01em}
+.lh1{margin:0;font-family:'Black Han Sans',sans-serif;font-size:clamp(40px,6.4vw,84px);line-height:1.02;letter-spacing:-.01em}
 .lh1 span{display:block}.lh1 em{font-style:normal;color:var(--acc)}
 .lout{color:transparent;-webkit-text-stroke:2px var(--ink2)}
 .llead{margin:30px 0 0;max-width:560px;font-size:17px;color:#3d3a55}
-.lcta{display:flex;flex-wrap:wrap;gap:14px;margin-top:36px}
+.lcta{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}.lflow{list-style:none;counter-reset:f;margin:26px 0 0;padding:16px 0 0;border-top:1px solid var(--rule);display:grid;gap:8px;max-width:560px}.lflow li{counter-increment:f;display:flex;align-items:baseline;gap:10px;font-size:14.5px;color:#3d3a55}.lflow li::before{content:counter(f);flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink2);display:inline-flex;align-items:center;justify-content:center;font:700 12px 'IBM Plex Sans KR',sans-serif;color:var(--ink2);transform:translateY(-1px)}.lflow b{flex:none;min-width:118px;color:var(--ink2);font-weight:700}@media(max-width:640px){.lflow li{flex-wrap:wrap;gap:2px 10px}.lflow b{min-width:0}}
 .lstats{display:flex;flex-wrap:wrap;gap:36px;margin-top:52px;padding-top:22px;border-top:1px solid var(--rule);max-width:620px}
 .lstats b{display:block;font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:30px;line-height:1}
 .lstats span{font-size:13px;color:var(--mute2)}
@@ -401,12 +401,12 @@ button.tkw:hover{transform:translate(-2px,-2px)}
 .tk-hero{width:360px;height:560px}.tk-hero .tk{--sh:112px;--n:16px}.tk-hero .tk-img{margin:14px 14px 0;border-radius:10px}.tk-hero .tk-stub b{font-size:21px}
 /* dark band */
 .ldark{position:relative;background:var(--deep);color:#f3eee6;padding:64px clamp(20px,4.5vw,64px);display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;
- --bg:#141a36;--ink:#f3eee6;--acc:#ff7a5c;--mut:#c9c4d8;--line:#3a4170;--card:#1c2346;--card2:#252d57}
+ --bg:#141a36;--ink:#f3eee6;--acc:#86abdc;--mut:#c9c4d8;--line:#3a4170;--card:#1c2346;--card2:#252d57}
 .ldark .lburst{position:absolute;right:40px;top:-40px;width:110px;height:110px}
-.leye{font-size:12px;font-weight:700;letter-spacing:.28em;color:#ff9a80}
+.leye{font-size:12px;font-weight:700;letter-spacing:.28em;color:#a7c3e8}
 .lh2i{margin:12px 0 0;font-family:'Gowun Batang',serif;font-style:italic;font-weight:700;font-size:clamp(30px,4vw,46px);line-height:1.2}
 .ldark p{margin:14px 0 0;color:#c9c4d8;max-width:460px}
-.ljoin{background:var(--paper);color:var(--ink2);border-radius:26px;padding:30px;--bg:#f4efe2;--ink:#1d1a2e;--acc:#d9532f;--mut:#5a5677;--line:#c9c1ab;--card:#ebe4d2;--card2:#e2dac5}
+.ljoin{background:var(--paper);color:var(--ink2);border-radius:26px;padding:30px;--bg:#f4efe2;--ink:#1d1a2e;--acc:#3b6ea8;--mut:#5a5677;--line:#c9c1ab;--card:#ebe4d2;--card2:#e2dac5}
 .ljoin label{margin:0 0 8px;font-size:13px;font-weight:700}
 .lcode{display:flex;gap:10px}
 .lcode input{flex:1;height:56px;border-radius:14px;border:1.5px solid var(--ink2);background:transparent;font-family:'Black Han Sans',sans-serif;font-size:24px;letter-spacing:.3em;text-transform:uppercase;padding:0 18px;color:var(--ink2)}
@@ -423,7 +423,7 @@ button.tkw:hover{transform:translate(-2px,-2px)}
 .limp textarea{background:#fffaf0;border-color:#c9c1ab;color:#1d1a2e;margin-top:8px}
 .limp .btn{background:transparent;border-color:#1d1a2e;color:#1d1a2e}
 /* sections */
-.lsec{padding:80px clamp(20px,4.5vw,64px) 40px}
+.lsec{padding:72px max(clamp(20px,4.5vw,64px),calc((100% - 1120px)/2)) 48px}
 .lhead{display:flex;align-items:flex-end;gap:24px;margin-bottom:36px;flex-wrap:wrap}
 .lhead h2{margin:0;font-family:'Black Han Sans',sans-serif;font-size:clamp(34px,5vw,64px);line-height:1}
 .lhead h2 .lout{-webkit-text-stroke-width:1.5px}
@@ -443,10 +443,10 @@ button.tkw:hover{transform:translate(-2px,-2px)}
 .lstep .n{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--ink2);display:flex;align-items:center;justify-content:center;font-family:'Black Han Sans',sans-serif;font-size:20px}
 .lstep b{display:block;font-family:'Gowun Batang',serif;font-size:21px;margin-top:16px}
 .lstep p{margin:6px 0 0;color:#3d3a55}
-.lfoot{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:22px clamp(20px,4.5vw,64px);border-top:1px solid var(--ink2);font-size:13px;color:var(--mute2)}
+.lfoot{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:22px max(clamp(20px,4.5vw,64px),calc((100% - 1120px)/2));border-top:1px solid var(--ink2);font-size:13px;color:var(--mute2)}
 .lfoot span.f{flex:1;min-width:200px}
 .lfoot a{text-decoration:none}.lfoot a:hover{color:var(--acc)}
-@media(max-width:1100px){.lhero{grid-template-columns:minmax(0,1fr) 400px;gap:28px}.tk-hero{width:300px;height:470px}.lart{min-height:500px}.lnow{width:220px}.lhow{grid-template-columns:repeat(3,minmax(0,1fr))}.lhow>div:first-child{grid-column:1/-1}}
+@media(max-width:1100px){.lhero{grid-template-columns:minmax(0,1fr) 400px;gap:32px}.tk-hero{width:300px;height:470px}.lart{min-height:500px}.lnow{width:220px}.lhow{grid-template-columns:repeat(3,minmax(0,1fr))}.lhow>div:first-child{grid-column:1/-1}}
 @media(max-width:860px){.llinks{display:none}.lnav{gap:12px;justify-content:space-between}
  .lhero,.lhero.solo{grid-template-columns:1fr;padding-top:36px;padding-bottom:48px}.lvert{display:none}.lcopy{padding-left:0}
  .lart{min-height:0;padding:10px 0 70px}.tk-hero{width:min(260px,64vw);height:min(400px,98vw)}.tk-hero .tk{--sh:88px;--n:13px}.tk-hero .tk-stub b{font-size:17px}
@@ -523,7 +523,7 @@ button.tkw:hover{transform:translate(-2px,-2px)}
 .ltog button[aria-selected=true]{background:var(--ink2);color:var(--paper)}
 .lstart{position:relative;overflow:hidden}.lhero>.lstart{align-self:center;z-index:1}.lsv{display:flex;flex-direction:column;gap:10px;align-items:center}.lsvb{display:flex;gap:6px;justify-content:center}.lempty{margin:0;color:color-mix(in srgb,var(--ink) 62%,var(--bg));font-size:15px}.lstart .lsub{margin-top:18px}
 .lnewf{padding-bottom:104px}
-.lmk{position:absolute;right:0;bottom:0;width:min(62%,440px);min-height:84px;border:0;border-radius:22px 0 0 0;background:#d9532f;color:#fff;font:800 21px 'IBM Plex Sans KR',sans-serif;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer}
+.lmk{position:absolute;right:0;bottom:0;width:min(62%,440px);min-height:84px;border:0;border-radius:22px 0 0 0;background:#3b6ea8;color:#fff;font:800 21px 'IBM Plex Sans KR',sans-serif;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer}
 .lmk:hover{filter:brightness(1.06)}.lmk:focus-visible{outline:3px solid var(--ink2);outline-offset:-6px}
 @media(max-width:640px){.lmk{width:100%;border-radius:0;min-height:72px;font-size:19px}.lnewf{padding-bottom:88px}}
 [hidden]{display:none!important}
@@ -564,9 +564,9 @@ const ALLS=['p1','p2','p3','p4'],SEATS=['p1','p2'];const ORD=['첫 번째','두 
 function setSeats(n){n=Math.max(1,Math.min(4,parseInt(n)||2));if(SEATS.length!==n)SEATS.splice(0,SEATS.length,...ALLS.slice(0,n))}
 const others=s=>SEATS.filter(x=>x!==s);const seatOrd=s=>ORD[ALLS.indexOf(s)]||'';
 const STATDESC={body:'몸으로 하는 일, 버티기',agi:'재빠름, 손재주, 회피',mind:'관찰, 추리, 지식',heart:'설득, 공감, 의지'};
-const COLORS=['#ff7a5c','#4fd1c5','#f6c445','#9f7aea','#5aa9ff','#f56fa1','#7bd389','#e8e2d6'];
-const LOBBY_L={bg:'#f4efe2',ink:'#1d1a2e',acc:'#d9532f',sup:'#5a8f88',display:'Black Han Sans',story:'Gowun Batang'};
-const LOBBY={bg:'#141a36',ink:'#f3eee6',acc:'#ff7a5c',sup:'#2a3366',display:'Black Han Sans',story:'Gowun Batang'};
+const COLORS=['#f08a6a','#4fd1c5','#f6c445','#9f7aea','#5aa9ff','#f56fa1','#7bd389','#e8e2d6'];
+const LOBBY_L={bg:'#f4efe2',ink:'#1d1a2e',acc:'#3b6ea8',sup:'#5a8f88',display:'Black Han Sans',story:'Gowun Batang'};
+const LOBBY={bg:'#141a36',ink:'#f3eee6',acc:'#86abdc',sup:'#2a3366',display:'Black Han Sans',story:'Gowun Batang'};
 const SPEEDS={slow:['느리게',60],normal:['보통',28],fast:['빠르게',10],instant:['즉시',0]};
 const TWK=new Set(['story','npc','gm','nar','clue']);
 const S={scen:{},order:[],ooc:[],themes:{},tab:'log',custom:LS.get('ssang:custom',[]),db:null,net:'checking',sample:null,store:null,code:null,mode:null,meta:null,sc:null,seats:{},st:null,acts:{},log:[],me:null,unsubs:[],view:null,editing:null,resolving:null,posted:new Set(),logReady:false,npcImg:{},hasImg:new Set(),speed:SPEEDS[LS.get('ssang:speed','normal')]?LS.get('ssang:speed','normal'):'normal',twQ:[],twP:{},twSeen:null,askMini:LS.get('ssang:askMini',null)??(typeof matchMedia==='function'&&matchMedia('(max-width:760px)').matches),bgImg:{}};
@@ -810,10 +810,10 @@ const okImg=i=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(i||''
 function cardCache(code,img){const m=LS.get('ssang:cards',{});if(okImg(img))m[code]=img;else delete m[code];
  const keep=new Set([...LS.get('ssang:myRooms',[]),...LS.get('ssang:locals',[])].map(x=>x&&x.code));for(const k of Object.keys(m))if(!keep.has(k)&&k!==code)delete m[k];LS.set('ssang:cards',m)}
 function fanSvg(){let l='';for(let i=1;i<=17;i++){const a=(-80+i*160/18)*Math.PI/180;l+=`<line x1="0" y1="150" x2="${(140*Math.cos(a)).toFixed(1)}" y2="${(150+140*Math.sin(a)).toFixed(1)}"/>`}return`<svg viewBox="0 0 140 300" width="140" height="300" fill="none" stroke="#2a2f55" stroke-width="1" aria-hidden="true">${l}</svg>`}
-function burstSvg(){let l='';for(let i=0;i<40;i++){const a=i*Math.PI/20,r2=i%2?38:48,c=Math.cos(a),s=Math.sin(a);l+=`<line x1="${(50+14*c).toFixed(1)}" y1="${(50+14*s).toFixed(1)}" x2="${(50+r2*c).toFixed(1)}" y2="${(50+r2*s).toFixed(1)}"/>`}return`<svg viewBox="0 0 100 100" width="100%" height="100%" fill="none" stroke="#ff7a5c" stroke-width="1" aria-hidden="true">${l}</svg>`}
+function burstSvg(){let l='';for(let i=0;i<40;i++){const a=i*Math.PI/20,r2=i%2?38:48,c=Math.cos(a),s=Math.sin(a);l+=`<line x1="${(50+14*c).toFixed(1)}" y1="${(50+14*s).toFixed(1)}" x2="${(50+r2*c).toFixed(1)}" y2="${(50+r2*s).toFixed(1)}"/>`}return`<svg viewBox="0 0 100 100" width="100%" height="100%" fill="none" stroke="#86abdc" stroke-width="1" aria-hidden="true">${l}</svg>`}
 const fmtD=t=>{if(!t)return'-';const d=new Date(t);return`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`};
 const fmtDur=ms=>{const m=Math.round((ms||0)/60000);return m<1?'0분':m<60?m+'분':Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':'')};
-const CHIPC=['#d9532f','#5a8f88','#e0a43a','#3f5aa8','#8a4f9e','#2f7d5b','#c2456e','#4a6f8a'];
+const CHIPC=['#3b6ea8','#5a8f88','#e0a43a','#3f5aa8','#8a4f9e','#2f7d5b','#c2456e','#4a6f8a'];
 function chipArt(x){const cs=(x.colors||[]).filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,2);const h=hash(String(x.code||''));const c1=cs[0]||CHIPC[h%CHIPC.length],c2=cs[1]||(cs[0]?'':CHIPC[(h>>3)%CHIPC.length]);
  return`<div class="tk-chip"><div class="cc${c2&&c2!==c1?' two':''}" style="--c1:${c1};--c2:${c2||c1}"><span>SSANG ${esc(x.code||'')}</span></div><dl><dt>생성일</dt><dd>${fmtD(x.created)}</dd><dt>진행 시간</dt><dd>${fmtDur(x.playMs)}</dd><dt>종료일</dt><dd${x.endedAt?'':' class="on"'}>${x.endedAt?fmtD(x.endedAt):'진행 중'}</dd></dl></div>`}
 function ticket(x,cls,tag){const t=tag||'button';return`<${t} class="tkw${cls?' '+cls:''}"${t==='button'?` type="button" data-tk="${esc(x.mode)}:${esc(x.code)}" aria-label="${esc(x.title||'세션')} 이어하기"`:''}><div class="tk">${x.img?`<div class="tk-img"><img src="${x.img}" alt=""></div>`:chipArt(x)}<div class="tk-stub"><span class="tk-adm">ADMIT TWO · ${esc(x.code||'')}</span><b>${esc(x.title||'제목 없는 세션')}</b><span class="s">${x.names&&x.names.length?esc(x.names.join(' · ')):'캐릭터 없음'} · ${esc(x.scTitle||'시나리오')}</span></div></div></${t}>`}
@@ -831,13 +831,14 @@ function lobby(){stopAud();
  const all=mySessions();
  const tab=S.lobTab||'new';
  app.innerHTML=`<div class="lob">
- <nav class="lnav"><a class="lbrand" href="#" id="lTop"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><g fill="#d9532f" transform="translate(0 2) scale(.62)"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></g><g fill="#1d1a2e" transform="translate(9 7) scale(.62)"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></g></svg><span>간편 세션 토스터</span></a>
- <div class="llinks"><a href="#start" data-go="start">시작하기</a><a href="#saved" data-go="saved">저장된 세션</a><a href="#how" data-go="how">진행 방식</a></div>
+ <nav class="lnav"><a class="lbrand" href="#" id="lTop"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><g fill="#3b6ea8" transform="translate(0 2) scale(.62)"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></g><g fill="#1d1a2e" transform="translate(9 7) scale(.62)"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></g></svg><span>간편 세션 토스터</span></a>
+ <div class="llinks"><a href="#start" data-go="start">시작하기</a><a href="#saved" data-go="saved">저장된 세션</a></div>
  <a class="lpill" href="editor.html">시나리오 편집기</a></nav>
- <section class="lhero" id="start"><div class="lvert" aria-hidden="true">SESSION TOASTER · 1–4 PLAYERS</div>
- <div class="lcopy"><div class="lkick"><span class="ldash"></span><i>롤플레잉 세션</i>${STAR('#d9532f',16)}</div>
+ <section class="lhero" id="start">
+ <div class="lcopy"><div class="lkick"><span class="ldash"></span><i>롤플레잉 세션</i>${STAR('#3b6ea8',16)}</div>
  <h1 class="lh1"><span class="lout">함께하는</span><span>한 편의 이야기<em>.</em></span></h1>
  <p class="llead">시나리오 파일로 방을 열고, 코드를 나누면 시작합니다.</p>
+ <ol class="lflow"><li><b>방 열기</b>인원과 시나리오를 고르고 코드를 나눕니다</li><li><b>조사 후 결정</b>정해진 횟수만큼 조사하고 다음 장면에서 고릅니다</li><li><b>저장하고 이어가기</b>설정의 세션 저장 파일로 다른 기기에서 이어갑니다</li></ol>
  <div class="lcta"><button class="lbtn dk" id="goCont">이어가기 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><a class="lbtn ol" href="editor.html">시나리오 편집기</a></div></div>
  <div class="panel lstart">
  <div class="ltog" role="tablist" aria-label="시작 방법"><button type="button" role="tab" data-st="join" aria-selected="${tab==='join'}">코드로 입장</button><button type="button" role="tab" data-st="new" aria-selected="${tab==='new'}">새 세션 만들기</button></div>
@@ -852,11 +853,7 @@ function lobby(){stopAud();
  </div></section>
  <section class="lsec" id="saved"><div class="lhead"><h2><span class="lout">이 기기에</span> 저장된 세션</h2><span class="ll"></span></div>
  ${all.length?`<div class="lgrid">${all.map(x=>`<div class="lsv">${ticket(x)}<div class="lsvb"><button class="btn sm" data-tk="${esc(x.mode)}:${esc(x.code)}">이어가기</button><button class="btn sm ghost" data-del="${esc(x.mode)}:${esc(x.code)}">삭제</button></div></div>`).join('')}</div>`:`<p class="lempty">아직 이 기기에 저장된 세션이 없습니다. 다른 기기에서 저장한 세션 파일은 위의 ‘이어가기’로 올리세요.</p>`}</section>
- <section class="lhow" id="how"><div><div class="leye">HOW IT WORKS</div><h2>이렇게<br>진행합니다</h2></div>
- <div class="lstep"><div class="n">1</div><b>방 열기</b><p>인원과 시나리오 파일을 고르고, 방 코드를 나눕니다.</p></div>
- <div class="lstep"><div class="n">2</div><b>조사 다음 결정</b><p>정해진 횟수만큼 조사해 단서를 모으고, 다음 장면에서 결정합니다.</p></div>
- <div class="lstep"><div class="n">3</div><b>저장하고 이어가기</b><p>설정의 ‘세션 저장’으로 파일을 받아 두면, 다른 기기에서 ‘이어가기’로 이어집니다.</p></div></section>
- <footer class="lfoot">${STAR('#d9532f',14)}<span class="f">간편 세션 토스터</span><a href="editor.html">시나리오 편집기</a></footer></div>`;
+ <footer class="lfoot">${STAR('#3b6ea8',14)}<span class="f">간편 세션 토스터</span><a href="editor.html">시나리오 편집기</a></footer></div>`;
  const go=id=>$('#'+id)?.scrollIntoView?.({behavior:'smooth'});
  const setTab=t=>{S.lobTab=t;$$('.ltog [data-st]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.st===t)));$$('.lpane').forEach(x=>x.hidden=x.dataset.pane!==t)};
  $$('.ltog [data-st]').forEach(b=>b.onclick=()=>{setTab(b.dataset.st);if(b.dataset.st==='join')setTimeout(()=>$('#code')?.focus({preventScroll:true}),50)});
