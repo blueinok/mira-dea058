@@ -286,7 +286,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
 .m .dir{display:block;font-size:13px;color:var(--mut);font-style:italic;margin-bottom:2px}
 .m.tw p::after{content:'▍';opacity:.6;animation:twb 1s steps(2) infinite}@keyframes twb{50%{opacity:0}}
 .feed{position:relative;isolation:isolate}.feed.hasbg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--fbg) center/cover no-repeat;opacity:.2;pointer-events:none;image-rendering:pixelated}
-.m.scene .simg{display:block;width:100%;max-width:720px;aspect-ratio:16/9;object-fit:cover;margin:4px auto 14px;border-radius:12px;image-rendering:pixelated;border:1px solid var(--line)}.vbg img.px{image-rendering:pixelated}.bgmnow{display:flex;gap:6px;align-items:center}.bgmnow:empty{display:none}.bgml{font-size:13px;color:var(--acc,inherit);max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none}.fld{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:14px}
+.m.scene .simg{display:block;width:100%;max-width:320px;aspect-ratio:13/5;object-fit:cover;margin:4px auto 14px;border-radius:12px;image-rendering:pixelated;border:1px solid var(--line)}.vbg img.px{image-rendering:pixelated}.bgmnow{display:flex;gap:6px;align-items:center}.bgmnow:empty{display:none}.bgml{font-size:13px;color:var(--acc,inherit);max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none}.fld{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:14px}
 .loghd{flex-wrap:wrap}.spd{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;margin-left:auto}.spd select{width:auto;min-height:32px;padding:2px 8px;font-size:13px}
 .play[data-tab=ooc] #clues{display:none}
 .vw{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:hidden;outline:none}
@@ -1210,7 +1210,7 @@ function ensurePosted(){const st=S.st;if(!S.logReady||!st?.started)return;
  const base=`sc-${st.run||'a'}-${skey()}`;if(S.posted.has(base+'-0')||S.log.some(e=>e.id===base+'-0'))return;const sn=sceneAt();if(!sn)return;
  const ch=S.sc.chapters[st.ci],first=!ch.scenes.slice(0,st.si).some(x=>visible(x,st));
  const items=[];if(first)items.push({k:'chap',text:chLabel(st.ci),x:{ci:st.ci,goal:fill(ch.goal||''),rest:st.ci>0?`잠시 숨을 돌리며 ${S.sc.resource}이(가) 모두 회복되었다.`:''}});
- items.push({k:'scene',text:sn.title,x:{ci:st.ci,si:st.si,...((sn.bg&&S.sc.bgs?.[sn.bg])||first?{pic:1}:{}),title:fill(sn.title),label:chLabel(st.ci),setting:fill(sn.setting||'')}});
+ items.push({k:'scene',text:sn.title,x:{ci:st.ci,si:st.si,...((sn.bg&&S.sc.bgs?.[sn.bg]&&sn.bg!==scBgKey(st.ci,st.si-1))||first?{pic:1}:{}),title:fill(sn.title),label:chLabel(st.ci),setting:fill(sn.setting||'')}});
  for(const b of sn.body){if(b.fx){if(fxOk(b.fx))items.push({k:'fx',text:'',x:{fx:b.fx}});if(!b.text)continue}if(b.npc)items.push(npcItem(b.npc,b.text));else items.push(...segs(b.text))}
  postEntries(base,items)}
 const HELP_MS=()=>S.helpMs!=null?S.helpMs:5000;

@@ -108,7 +108,7 @@ details.sub{margin:8px 0}details.sub>summary{cursor:pointer;font-size:13px;color
 .brand{font-family:'Black Han Sans','IBM Plex Sans KR',sans-serif;letter-spacing:.01em}
 .wxp{margin-top:6px}.wxp .btn{min-height:28px}
 .chbg{width:200px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--line);image-rendering:pixelated}
-.bglib{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:14px}.bgi{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff)}.bgi img,.scbg img,.stage .pvbg{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;image-rendering:pixelated;display:block}.bgi .btn{align-self:flex-start}.scbg{display:grid;grid-template-columns:1fr 160px;gap:10px;align-items:end}.scbg .none{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;border:1px dashed var(--line);border-radius:8px;font-size:12px;color:var(--mut)}.stage .pvbg{margin:0 0 12px}
+.bglib{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:14px}.bgi{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff)}.bgi img,.scbg img,.stage .pvbg{width:100%;aspect-ratio:13/5;object-fit:cover;border-radius:8px;image-rendering:pixelated;display:block}.bgi .btn{align-self:flex-start}.scbg{display:grid;grid-template-columns:1fr 160px;gap:10px;align-items:end}.scbg .none{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;border:1px dashed var(--line);border-radius:8px;font-size:12px;color:var(--mut)}.stage .pvbg{margin:0 0 12px}
 .rm-bar{position:sticky;top:58px;z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin:10px 0 14px;background:var(--pan);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px rgba(29,26,46,.06)}
 .rm-bar b{color:var(--acc)}.rm-bar .sp{flex:1}
 .rm-ch{position:relative;margin:0 0 18px;padding-left:22px}
@@ -342,8 +342,8 @@ function bindTheme(el){const s=E.sc,T=window.SsangTheme;if(!T)return;thPaint(el)
 const cap3=(a,k)=>new Set((a||[]).map(x=>String(x&&x[k]||'').trim())).size;
 const full3=w=>`<p class="small mut" style="margin:6px 0">${w}은(는) 3개까지입니다. 더 보여 줄 것이 있으면 <button class="btn sm" data-split="1">이어지는 장면 만들기</button></p>`;
 /* photo -> lightly blurred pixel art (PNG) */
-const PXS=[['160x90','굵게 · 160×90'],['192x108','보통 · 192×108'],['256x144','잘게 · 256×144']];
-const pxSize=()=>{const v=localStorage.getItem('ssang:ed:px');return PXS.some(x=>x[0]===v)?v:'192x108'};
+const PXS=[['208x80','208×80']];
+const pxSize=()=>'208x80';
 function pixelize(im,size,K=24){const[W,H]=size.split('x').map(Number);const r=W/H;let cw=im.width,ch=cw/r;if(ch>im.height){ch=im.height;cw=ch*r}const sx=(im.width-cw)/2,sy=(im.height-ch)/2;
  const m=document.createElement('canvas');m.width=W*4;m.height=H*4;const g=m.getContext('2d');if('filter'in g)g.filter=`blur(${(W*4/260).toFixed(1)}px)`;g.drawImage(im,sx,sy,cw,ch,0,0,W*4,H*4);
  const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d');q.imageSmoothingEnabled=true;try{q.imageSmoothingQuality='high'}catch(e){}q.drawImage(m,0,0,W,H);
@@ -358,7 +358,7 @@ function pickPhotos(cb,multi){const i=document.createElement('input');i.type='fi
 function addBgs(list){const s=E.sc;s.bgs=s.bgs||{};const keys=[];for(const x of list){let n=Object.keys(s.bgs).length+1,k;do k='bg'+n++;while(s.bgs[k]);s.bgs[k]={name:x.name||'',img:x.img};keys.push(k)}return keys}
 function edBgs(){const s=E.sc,B=s.bgs||{},use={};(s.chapters||[]).forEach(c=>(c.scenes||[]).forEach(x=>{if(x.bg)use[x.bg]=(use[x.bg]||0)+1}));const kb=Math.round(Object.values(B).reduce((a,v)=>a+(v.img||'').length,0)/1024);
  return`<h2>배경 그림</h2><p class="mut small">사진을 올리면 살짝 흐리게 한 뒤 픽셀 아트로 바꿔 저장합니다. 장면에서 그림을 고르면 그 장면이 시작될 때 세션 로그에 그림이 뜨고, 다른 그림을 고르기 전까지 다음 장면들 뒤에도 깔립니다. 장이 바뀌면 장 배경 그림으로 돌아갑니다.</p>
- <div class="card"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><button class="btn pri sm" id="bgAdd">사진 올리기</button><label class="small" for="bgPx">픽셀 크기</label><select id="bgPx">${PXS.map(([v,l])=>`<option value="${v}"${v===pxSize()?' selected':''}>${l}</option>`).join('')}</select></div><p class="mut small" style="margin:8px 0 0">여러 장을 한 번에 고를 수 있습니다. 그림은 시나리오 파일에 함께 저장되니 장소마다 한 장 정도가 알맞습니다. 지금 ${Object.keys(B).length}장, 약 ${kb}KB.</p></div>
+ <div class="card"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><button class="btn pri sm" id="bgAdd">사진 올리기</button><span class="small mut">모든 그림은 208×80 픽셀로 맞춥니다</span></div><p class="mut small" style="margin:8px 0 0">여러 장을 한 번에 고를 수 있습니다. 그림은 시나리오 파일에 함께 저장되니 장소마다 한 장 정도가 알맞습니다. 지금 ${Object.keys(B).length}장, 약 ${kb}KB.</p></div>
  <div class="bglib">${Object.entries(B).map(([k,v])=>`<div class="bgi"><img src="${v.img}" alt=""><input data-bgn="${esc(k)}" value="${esc(v.name||'')}" maxlength="40" placeholder="이름 (예: 도박장 홀)" aria-label="그림 이름"><span class="mut small">${use[k]?`장면 ${use[k]}개에서 씀`:'아직 쓰지 않음'}</span><button class="btn sm ghost" data-bgx="${esc(k)}">삭제</button></div>`).join('')||'<p class="mut">아직 그림이 없습니다.</p>'}</div>`}
 function edPick(cb,wide){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();
  r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),g=c.getContext('2d');if(wide){const w=Math.min(960,im.width),h=Math.round(im.height*w/im.width);c.width=w;c.height=h;g.drawImage(im,0,0,w,h);cb(c.toDataURL('image/jpeg',.72));return}
