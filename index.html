@@ -285,7 +285,8 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
 .m.clue span{font-size:12px;color:var(--acc);font-weight:700;display:block}.m.clue b{font-size:15px}.m.clue p{margin:4px 0 0;font-size:14.5px;line-height:1.6}
 .m .dir{display:block;font-size:13px;color:var(--mut);font-style:italic;margin-bottom:2px}
 .m.tw p::after{content:'▍';opacity:.6;animation:twb 1s steps(2) infinite}@keyframes twb{50%{opacity:0}}
-.feed{position:relative;isolation:isolate}.feed.hasbg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--fbg) center/cover no-repeat;opacity:.2;pointer-events:none}.bgmnow{display:flex;gap:6px;align-items:center}.bgmnow:empty{display:none}.bgml{font-size:13px;color:var(--acc,inherit);max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none}.fld{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:14px}
+.feed{position:relative;isolation:isolate}.feed.hasbg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--fbg) center/cover no-repeat;opacity:.2;pointer-events:none;image-rendering:pixelated}
+.m.scene .simg{display:block;width:100%;max-width:720px;aspect-ratio:16/9;object-fit:cover;margin:4px auto 14px;border-radius:12px;image-rendering:pixelated;border:1px solid var(--line)}.vbg img.px{image-rendering:pixelated}.bgmnow{display:flex;gap:6px;align-items:center}.bgmnow:empty{display:none}.bgml{font-size:13px;color:var(--acc,inherit);max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none}.fld{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:14px}
 .loghd{flex-wrap:wrap}.spd{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;margin-left:auto}.spd select{width:auto;min-height:32px;padding:2px 8px;font-size:13px}
 .play[data-tab=ooc] #clues{display:none}
 .vw{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:hidden;outline:none}
@@ -635,7 +636,9 @@ function norm0(o){
  const out=o=>o&&typeof o==='object'?{text:String(o.text||''),effects:o.effects&&typeof o.effects==='object'?o.effects:{}}:null;
  const act=(c,lab)=>{const r={[lab]:String(c[lab]||'행동'),requires:arr(c.requires),unless:arr(c.unless)};if(c.pos&&sc.positions&&sc.positions.list.some(p=>p.id===String(c.pos)))r.pos=String(c.pos);if(c.stat){r.stat=SK.includes(c.stat)?c.stat:(SK.includes('mind')?'mind':SK[0]);r.dc=clamp(+c.dc||12,2,25);r.success=out(c.success)||{text:'',effects:{}};r.fail=out(c.fail)||{text:'',effects:{}}}else r.success=out(c.success)||{text:String(c.result||c.text_result||''),effects:c.effects&&typeof c.effects==='object'?c.effects:{}};return r};
  if(!Array.isArray(sc.chapters)||!sc.chapters.length)e.push('chapters(장)가 최소 1개 필요합니다.');
- else sc.chapters.forEach((c,ci)=>{c.title=c.title||(ci+1)+'장';c.goal=c.goal||'';c.bg=okImg(c.bg)?c.bg:'';c.scenes=Array.isArray(c.scenes)?c.scenes:[];if(!c.scenes.length)e.push(`${ci+1}장에 장면이 없습니다.`);
+ {const B={};if(sc.bgs&&typeof sc.bgs==='object')for(const[k,v]of Object.entries(sc.bgs))if(/^[A-Za-z0-9_-]{1,30}$/.test(k)&&v&&okImg(v.img))B[k]={name:String(v.name||'').slice(0,40),img:v.img};sc.bgs=B;if(!Object.keys(B).length)delete sc.bgs}
+ if(Array.isArray(sc.chapters))sc.chapters.forEach(c=>{if(c&&typeof c.bg==='string'&&sc.bgs?.[c.bg])c.bg=sc.bgs[c.bg].img;(Array.isArray(c?.scenes)?c.scenes:[]).forEach(x=>{if(x&&x.bg!=null&&!(typeof x.bg==='string'&&sc.bgs?.[x.bg]))delete x.bg})});
+ if(Array.isArray(sc.chapters)&&sc.chapters.length)sc.chapters.forEach((c,ci)=>{c.title=c.title||(ci+1)+'장';c.goal=c.goal||'';c.bg=okImg(c.bg)?c.bg:'';c.scenes=Array.isArray(c.scenes)?c.scenes:[];if(!c.scenes.length)e.push(`${ci+1}장에 장면이 없습니다.`);
   c.scenes.forEach((s,si)=>{s.title=s.title||'장면 '+(si+1);s.setting=String(s.setting||'');s.bgm=bgmNorm(s.bgm,s.bgmName);delete s.bgmName;if(!s.bgm)delete s.bgm;s.sfx=(Array.isArray(s.sfx)?s.sfx:s.sfx?[s.sfx]:[]).map(String).filter(x=>/^[a-z]+$/.test(x)).slice(0,3);if(!s.sfx.length)delete s.sfx;
    s.body=Array.isArray(s.body)?s.body.filter(b=>b&&(b.text||b.fx)).map(b=>b.fx&&!b.text?{fx:String(b.fx)}:b.npc?{npc:nid(b.npc),text:String(b.text)}:{text:String(b.text)}):String(s.text||'').split(/\n\s*\n/).filter(x=>x.trim()).map(t=>({text:t.trim()}));
    s.body.forEach(b=>{if(b.npc&&!sc.npcs.some(n=>n.id===b.npc))e.push(`장면 "${s.title}"의 NPC "${b.npc}"가 npcs에 없습니다.`)});
@@ -1207,7 +1210,7 @@ function ensurePosted(){const st=S.st;if(!S.logReady||!st?.started)return;
  const base=`sc-${st.run||'a'}-${skey()}`;if(S.posted.has(base+'-0')||S.log.some(e=>e.id===base+'-0'))return;const sn=sceneAt();if(!sn)return;
  const ch=S.sc.chapters[st.ci],first=!ch.scenes.slice(0,st.si).some(x=>visible(x,st));
  const items=[];if(first)items.push({k:'chap',text:chLabel(st.ci),x:{ci:st.ci,goal:fill(ch.goal||''),rest:st.ci>0?`잠시 숨을 돌리며 ${S.sc.resource}이(가) 모두 회복되었다.`:''}});
- items.push({k:'scene',text:sn.title,x:{ci:st.ci,title:fill(sn.title),label:chLabel(st.ci),setting:fill(sn.setting||'')}});
+ items.push({k:'scene',text:sn.title,x:{ci:st.ci,si:st.si,...((sn.bg&&S.sc.bgs?.[sn.bg])||first?{pic:1}:{}),title:fill(sn.title),label:chLabel(st.ci),setting:fill(sn.setting||'')}});
  for(const b of sn.body){if(b.fx){if(fxOk(b.fx))items.push({k:'fx',text:'',x:{fx:b.fx}});if(!b.text)continue}if(b.npc)items.push(npcItem(b.npc,b.text));else items.push(...segs(b.text))}
  postEntries(base,items)}
 const HELP_MS=()=>S.helpMs!=null?S.helpMs:5000;
@@ -1319,7 +1322,8 @@ function npcSplit(t){t=String(t||'').trim();let d='';const m=/^\(([^)]*)\)\s*/.e
 function npcTx(t){const[d,x]=npcSplit(t);return(d?`<span class="dir">${esc(d)}</span>`:'')+rich(x)}
 function logHTML(e){const c=hex(e.color,'#888888');switch(e.k){
   case'chap':return`<div class="m chap"><b>${esc(e.text)}</b>${e.goal?`<span>목표 · ${esc(e.goal)}</span>`:''}${e.rest?`<span>${esc(e.rest)}</span>`:''}</div>`;
-  case'scene':return`<div class="m scene"><div class="sl"><i></i><span>${esc(e.setting||e.label||'')}</span><i></i></div><b>${esc(e.title||e.text)}</b>${e.setting&&e.label?`<small>${esc(e.label)}</small>`:''}</div>`;
+  case'scene':{const pi=e.pic&&e.ci!=null&&e.si!=null&&S.sc?curBg(e.ci,e.si):'';if(okImg(pi))return`<div class="m scene"><img class="simg" src="${pi}" alt=""><div class="sl"><i></i><span>${esc(e.setting||e.label||'')}</span><i></i></div><b>${esc(e.title||e.text)}</b>${e.setting&&e.label?`<small>${esc(e.label)}</small>`:''}</div>`}
+  return`<div class="m scene"><div class="sl"><i></i><span>${esc(e.setting||e.label||'')}</span><i></i></div><b>${esc(e.title||e.text)}</b>${e.setting&&e.label?`<small>${esc(e.label)}</small>`:''}</div>`;
   case'story':return`<div class="m story"><p>${rich(e.text)}</p></div>`;
   case'npc':return`<div class="m npc" style="--c:${c}">${av(c,e.name,44,e.npc?nkey(e.npc):null)}<div class="tx"><b>${esc(e.name)}</b><p>${npcTx(e.text)}</p></div></div>`;
   case'clue':if(e.lock)return`<div class="m clue lock"><span>${esc(nm(e.own))}만 아는 단서</span><p>${esc(nm(e.own))}이(가) 혼자 알아낸 것이 있습니다. 롤플레잉으로 물어보세요.</p></div>`;return`<div class="m clue"><span>${e.own?esc(ownLab(e.own))+' · ':''}${e.tag==='item'?'소지품을 챙겼다':'단서 수첩에 적었다'}</span><b>${esc(e.title||'')}</b>${e.text?`<p>${rich(e.text)}</p>`:''}</div>`;
@@ -1532,12 +1536,16 @@ ${window.SsangAmb?`<label class="lkx"><input type="checkbox" id="lkAo"${SsangAmb
   $('#lkAo',m)&&($('#lkAo',m).onchange=e=>{SsangAmb.setOff(e.target.checked);ambApply()});$('#lkAv',m)&&($('#lkAv',m).oninput=e=>SsangAmb.setVol(+e.target.value));
   $('#lkSb',m).onchange=e=>{LS.set('ssang:sceneBgmOff',e.target.checked);if(!e.target.checked)LS.set('ssang:bgmOff',false);if(plainWeb())ytApply()}})}
 const chBg=ci=>S.bgImg?.[ci]||S.sc?.chapters?.[ci]?.bg||'';
-function rDeco(){const f=$('.feed');if(f){const bi=chBg(S.st?.ci||0);const ok=bi&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(bi);const k=ok?(S.st?.ci||0)+':'+bi.length:'';if(S.fbgK!==k){S.fbgK=k;f.style.setProperty('--fbg',ok?`url("${bi}")`:'none');f.classList.toggle('hasbg',!!ok)}}
+/* scene picture: the room's own chapter picture wins, then the scene's, then the nearest earlier scene's in the chapter, then the chapter's */
+function scBgKey(ci,si){const L=S.sc?.chapters?.[ci]?.scenes||[];for(let i=Math.min(si|0,L.length-1);i>=0;i--)if(L[i]?.bg&&S.sc.bgs?.[L[i].bg])return L[i].bg;return''}
+function curBg(ci,si){if(S.bgImg?.[ci])return S.bgImg[ci];const k=si==null?'':scBgKey(ci,si);return k?S.sc.bgs[k].img:chBg(ci)}
+function rDeco(){const f=$('.feed');if(f){const bi=S.st?.started&&S.st.ended==null?curBg(S.st.ci||0,S.st.si||0):chBg(S.st?.ci||0);const ok=bi&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(bi);const k=ok?bi.length+':'+bi.slice(-24):'';if(S.fbgK!==k){S.fbgK=k;f.style.setProperty('--fbg',ok?`url("${bi}")`:'none');f.classList.toggle('hasbg',!!ok)}}
  const n=$('#bgmNow');if(!n)return;const a=S.aud,on=!!(a&&S.audSrc),play=on&&!a.paused;
  const yc=S.bgm&&(S.bgm.yt||S.bgm.list)?S.bgm:null;
  const h=(yc&&plainWeb()?`<button class="btn ghost sm" id="ytT" aria-pressed="${ytOn()}" title="${esc(yc.name||'유튜브 음악')}">${ytOn()?'음악 끄기':S.bgmWait?'음악 틀기':'음악 켜기'}</button>`:yc?`<a class="btn ghost sm ytbtn" href="${esc(ytUrl(yc))}" target="_blank" rel="noopener noreferrer" title="${esc(yc.name||'유튜브 음악')}">유튜브에서 듣기</a>`:'')+(on?`<button class="btn ghost sm" id="audT" aria-pressed="${play}" title="${esc(S.bgm?.name||'배경음악')}">${play?'음악 끄기':'음악 켜기'}</button>`:'');
  if(n.dataset.h!==h){n.dataset.h=h;n.innerHTML=h;$('#audT',n)&&($('#audT',n).onclick=audToggle);$('#ytT',n)&&($('#ytT',n).onclick=()=>{if(ytOn()){LS.set('ssang:bgmOff',true);ytApply()}else{LS.set('ssang:bgmOff',false);S.bgmWait=false;if(YTP)try{YTP.playVideo()}catch(e){}else ytApply()}setTimeout(rDeco,300)})}}
 function vwCi(){const L=vwList();for(let i=Math.min(S.vw?.i??L.length-1,L.length-1);i>=0;i--)if(L[i].ci!=null)return L[i].ci;return S.st?.ci||0}
+function vwBg(){const L=vwList();for(let i=Math.min(S.vw?.i??L.length-1,L.length-1);i>=0;i--)if(L[i].ci!=null)return L[i].si!=null?curBg(L[i].ci,L[i].si):chBg(L[i].ci);return chBg(S.st?.ci||0)}
 function vwGo(d){const v=S.vw;if(!v)return;if(d>0&&v.typing){vwDone();return}const L=vwList();const n=clamp(v.i+d,0,Math.max(0,L.length-1));v.auto=d>0&&n===L.length-1;if(n===v.i)return;v.i=n;vwShow(d<0)}
 function vwDone(){const v=S.vw;if(!v)return;clearTimeout(v.t);v.typing=false;const e=vwList()[v.i];if(e)$('#vtx').innerHTML=vwBody(e).html;$('#vbox').classList.remove('tw');vwAuto()}
 function vwAuto(){const v=S.vw;if(!v||!v.fol||!v.auto)return;const L=vwList();if(L[v.i]?.rp)return;if(v.i<L.length-1){v.t=setTimeout(()=>{if(S.vw===v&&!v.typing&&v.i<vwList().length-1){v.i++;vwShow()}},700)}}
@@ -1554,7 +1562,7 @@ function vwBody(e){const k=e.k;let name=VK[k]??'',col=hex(e.color,'#888888'),htm
 function vwStand(s,on){const c=S.seats[s]||{};const i=c.img;const ok=/^data:image\/(jpeg|png|webp);base64,/.test(i||'');return`<div class="vfig${on?' on':''}" style="--c:${hex(c.color,'#888888')}">${ok?`<img src="${i}" alt="">`:`<div class="vsil">${esc([...(c.name||s)][0]||'?')}</div>`}<span>${esc(nm(s))}</span></div>`}
 function vwShow(back){const v=S.vw;if(!v)return;clearTimeout(v.t);const L=vwList();v.len=L.length;const e=L[v.i];
  $('#vpos').textContent=L.length?`${v.i+1} / ${L.length}`:'';$('#vch').textContent=S.st?.started?chLabel(vwCi()):S.sc.title;
- const ci=vwCi(),bi=chBg(ci);const bk=bi?'i'+ci+bi.length:'a'+(S.sc.art||'');if(v.bg!==bk){v.bg=bk;$('#vbg').innerHTML=bi&&/^data:image\/(jpeg|png|webp);base64,/.test(bi)?`<img src="${bi}" alt="">`:art(S.sc.art)}
+ const bi=vwBg();const bk=bi?'i'+bi.length+bi.slice(-24):'a'+(S.sc.art||'');if(v.bg!==bk){v.bg=bk;$('#vbg').innerHTML=bi&&/^data:image\/(jpeg|png|webp);base64,/.test(bi)?`<img class="px" src="${bi}" alt="">`:art(S.sc.art)}
  if(!e){$('#vnm').hidden=true;$('#vtx').textContent='아직 기록이 없습니다.';return}
  let npc=null;for(let i=v.i;i>=0;i--){if(L[i].k==='npc'){npc=L[i].npc;break}if(L[i].k==='scene'||L[i].k==='chap')break}
  const sp=['ic','nar','act'].includes(e.k)?e.seat:null;const no=npc&&npcOf(npc);const ni=npc&&S.npcImg[nkey(npc).slice(2)];
