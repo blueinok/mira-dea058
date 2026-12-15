@@ -7,13 +7,11 @@
 <meta name="claude:search" content="1~4인 스토리 롤플레잉 게임의 시나리오 편집기. 장과 장면을 왼쪽 목록에서 고르고, 진행 글, NPC 대사, 화면 효과, 조사 포인트, 선택지, 엔딩을 카드로 추가하고 고치고 지운다. 오른쪽에서 게임처럼 미리 보고 흔들림이나 지직거림 같은 효과를 재생해 볼 수 있다. 비주얼 노벨이나 TRPG 시나리오 툴과 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Gowun+Batang:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Gowun+Batang:wght@400;700&family=Black+Han+Sans&display=swap">
 <script src="fx.js"></script>
 <script src="themes.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#14161a;--pan:#1c1f24;--pan2:#23272d;--ink:#ecebe6;--mut:#a3a29d;--line:#353a42;--acc:#8fb4ff;--warn:#f0b35a;--bad:#ff7b72;--ok:#7bd88f;--story:'Gowun Batang',serif}
-:root[data-theme=light]{color-scheme:light;--bg:#f3f2ee;--pan:#fff;--pan2:#f7f6f2;--ink:#1d1d1b;--mut:#5f5e5a;--line:#d8d6cf;--acc:#2e5bd8;--warn:#9a5b00;--bad:#c0322b;--ok:#1d7a36}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f3f2ee;--pan:#fff;--pan2:#f7f6f2;--ink:#1d1d1b;--mut:#5f5e5a;--line:#d8d6cf;--acc:#2e5bd8;--warn:#9a5b00;--bad:#c0322b;--ok:#1d7a36}}
+:root{color-scheme:light;--bg:#f4efe2;--pan:#fffdf8;--pan2:#f8f2e4;--ink:#1d1a2e;--mut:#615c6b;--line:#ddd3bd;--acc:#d9532f;--warn:#9a5b00;--bad:#c0322b;--ok:#1d7a36;--sup:#5a8f88;--story:'Gowun Batang',serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -23,8 +21,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 label{font-size:13px;color:var(--mut);display:block;margin:10px 0 4px}
 h2{font-size:22px;margin:0 0 4px;line-height:1.2}h3{font-size:16px;margin:18px 0 6px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:6px 13px;border-radius:9px;border:1px solid var(--line);background:var(--pan2);cursor:pointer;text-decoration:none;white-space:nowrap;font-size:14px}
-.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#0b1020;font-weight:600}
-:root[data-theme=light] .btn.pri{color:#fff}
+.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+
 .btn.sm{min-height:32px;padding:3px 9px;font-size:13px}.btn.ghost{background:transparent}.btn.dan{color:var(--bad)}
 .btn[disabled]{opacity:.45;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -101,6 +99,33 @@ details.sub{margin:8px 0}details.sub>summary{cursor:pointer;font-size:13px;color
 .thpv .chip{display:inline-block;padding:4px 10px;background:var(--sup);color:var(--ink);font-size:13px}
 .imgrow{align-items:center;gap:10px}.nimg{width:48px;height:48px;border-radius:50%;background:var(--pan2) center/cover no-repeat;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:var(--mut);border:1px solid var(--line)}
 .cov{width:160px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--line)}.cov.none{display:inline-flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px;background:var(--pan2)}
+
+.brand{font-family:'Black Han Sans','IBM Plex Sans KR',sans-serif;letter-spacing:.01em}
+.wxp{margin-top:6px}.wxp .btn{min-height:28px}
+.chbg{width:200px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.rm-bar{position:sticky;top:58px;z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin:10px 0 14px;background:var(--pan);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px rgba(29,26,46,.06)}
+.rm-bar b{color:var(--acc)}.rm-bar .sp{flex:1}
+.rm-ch{position:relative;margin:0 0 18px;padding-left:22px}
+.rm-ch::before{content:'';position:absolute;left:7px;top:30px;bottom:0;border-left:2px solid var(--line)}
+.rm-chh{display:flex;gap:8px;align-items:baseline;margin:0 0 8px;font-size:15px}.rm-chh b{font-family:'Black Han Sans',sans-serif;color:var(--acc);font-weight:400;font-size:17px}
+.rm-sc{position:relative;margin:0 0 10px;padding:10px 12px;background:var(--pan);border:1px solid var(--line);border-radius:12px}
+.rm-sc::before{content:'';position:absolute;left:-20px;top:16px;width:10px;height:10px;border-radius:50%;background:var(--pan);border:2px solid var(--acc)}
+.rm-sc.br{margin-left:26px;border-style:dashed}.rm-sc.br::before{left:-46px;border-color:var(--sup)}
+.rm-sc.br::after{content:'↳';position:absolute;left:-22px;top:6px;color:var(--sup);font-weight:700}
+.rm-hd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rm-hd .go{border:0;background:none;padding:0;font-weight:700;font-size:15px;cursor:pointer;color:var(--ink);text-align:left}.rm-hd .go:hover{color:var(--acc);text-decoration:underline}
+.rm-ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.rm-li{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:5px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer;font-size:13.5px;background:var(--pan2)}
+.rm-li:hover{border-color:var(--line)}.rm-li[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--pan))}
+.rm-li .k{font-size:11.5px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:0 6px}.rm-li .k.ch{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.rm-li .ar{color:var(--mut)}
+.fl{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);background:var(--pan);cursor:pointer;color:var(--ink)}
+.fl.set{border-color:color-mix(in srgb,var(--ok) 50%,transparent);color:var(--ok)}.fl.need{border-color:color-mix(in srgb,var(--sup) 60%,transparent);color:#2f6b64}.fl.not{border-color:color-mix(in srgb,var(--bad) 45%,transparent);color:var(--bad)}.fl.bd{color:#7a4fb0;border-color:#cdb8e6}
+.fl.miss{border-style:dashed;opacity:.8}
+.fl.hl,.rm-li.hl{box-shadow:0 0 0 2px var(--acc)}
+.rm-ends{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.rm-end{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--pan)}.rm-end h4{margin:0 0 6px;font-size:15px}.rm-end .cd{display:flex;flex-direction:column;gap:5px;font-size:13px}
+.rm-end.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 30%,transparent)}.rm-end .tag{font-size:11.5px;color:#fff;background:var(--acc);border-radius:99px;padding:0 7px;margin-left:6px}
+.rm-end .from{color:var(--mut);font-size:12px}
 </style>
 </head>
 <body>
@@ -175,11 +200,51 @@ function blank(){return{format:'ssangseong/2',title:'새 시나리오',genre:'�
  npcs:[{id:'npc1',name:'첫 번째 NPC',role:'',desc:'',look:'',color:'#8fb4ff'}],
  chapters:[{title:'1장',goal:'이번 장에서 이룰 것',scenes:[{id:'s1',title:'첫 장면',setting:'',body:[{text:'장면 묘사를 적습니다.'}],look:[],choices:[{text:'다음으로',success:{text:'',effects:{}}}]}]}],raids:{},endings:[{title:'끝',text:'두 사람의 이야기는 여기서 한 막을 내린다.'}]}}
 
+
+/* ---------- weather preview ---------- */
+function bindWx(el){if(!window.SsangWeather)return;$$('select[data-k="weather"]',el).forEach(sel=>{if(sel.nextElementSibling?.classList?.contains('wxp'))return;const d=document.createElement('div');d.className='row wxp';d.innerHTML='<button type="button" class="btn sm ghost" data-wxp>이 날씨 미리보기</button><button type="button" class="btn sm ghost" data-wxs>멈추기</button>';sel.after(d);
+ $('[data-wxp]',d).onclick=()=>{const v=sel.value;if(!v){SsangWeather.set('none');return toast('날씨가 없습니다.')}SsangWeather.set(v);toast((SsangWeather.name?SsangWeather.name(v):v)+' 미리보기 중입니다.')};$('[data-wxs]',d).onclick=()=>SsangWeather.set('none')})}
+/* ---------- roadmap ---------- */
+const MAP={pick:{}};
+function mapIndex(){const s=E.sc,src=new Map(),names=clueNames();const add=(k,w)=>{if(!src.has(k))src.set(k,[]);src.get(k).push(w)};
+ forActs((a,kind,ci,si,ai,sn)=>[a.success,a.fail].forEach((o,fi)=>{const fx=o?.effects||{};(fx.set||[]).forEach(k=>add(k,{ci,si,t:sn.title||'장면',a:a.label||a.text||'',kind,fail:fi===1&&!!a.stat}));if(fx.clue?.id)add(fx.clue.id,{ci,si,t:sn.title||'장면',a:a.label||a.text||'',kind,fail:fi===1&&!!a.stat})}));
+ Object.entries(s.raids||{}).forEach(([id,r])=>[['win','승리'],['lose','패배']].forEach(([k,lb])=>(r[k]?.effects?.set||[]).forEach(f=>add(f,{raid:id,t:(r.name||id)+' 전투 '+lb}))));
+ return{src,names}}
+function mapSim(){const s=E.sc,flags=new Set();let bond=0;const ctr={};
+ forActs((a,kind,ci,si,ai)=>{const p=MAP.pick[`${ci}:${si}:${kind}:${ai}`];if(!p)return;const o=p==='f'?a.fail:a.success;const fx=o?.effects||{};(fx.set||[]).forEach(f=>flags.add(f));(fx.unset||[]).forEach(f=>flags.delete(f));if(fx.clue?.id)flags.add(fx.clue.id);bond+=+fx.bond||0;Object.entries(fx.add||{}).forEach(([k,v])=>ctr[k]=(ctr[k]||0)+(+v||0))});
+ Object.entries(MAP.raid||{}).forEach(([id,w])=>{const r=(s.raids||{})[id];(r?.[w]?.effects?.set||[]).forEach(f=>flags.add(f))});
+ const L=s.endings||[];let end=L.length-1;for(let i=0;i<L.length;i++){const w=L[i].when||{};if(w.minBond!=null&&bond<w.minBond)continue;if(w.maxBond!=null&&bond>w.maxBond)continue;if((w.flags||[]).some(f=>!flags.has(f)))continue;if((w.notFlags||[]).some(f=>flags.has(f)))continue;if(w.counters&&Object.entries(w.counters).some(([k,v])=>(ctr[k]||0)<v))continue;end=i;break}
+ return{flags,bond,ctr,end}}
+function edMap(){const s=E.sc,C=s.chapters||[],L=s.endings||[],{src,names}=mapIndex(),sim=mapSim(),BN=esc(s.bond||'유대');
+ const fl=(k,cls)=>`<button type="button" class="fl ${cls}${src.has(k)||cls!=='need'&&cls!=='not'?'':' miss'}" data-fl="${esc(k)}" title="${esc(k)}">${cls==='set'?'+ ':cls==='not'?'없음: ':''}${esc(names.get(k)||k)}</button>`;
+ const effs=(o,lab)=>{const fx=o?.effects||{};const out=[...(fx.set||[]).map(k=>fl(k,'set')),...(fx.clue?.id?[fl(fx.clue.id,'set')]:[])];if(fx.bond)out.push(`<span class="fl bd">${BN} ${fx.bond>0?'+':''}${fx.bond}</span>`);return out.length?(lab?`<span class="ar">${lab}</span>`:'<span class="ar">→</span>')+out.join(''):''};
+ const li=(a,kind,ci,si,ai)=>{const key=`${ci}:${si}:${kind}:${ai}`,p=MAP.pick[key];const req=[...(a.requires||[]).map(k=>fl(k,'need')),...(a.unless||[]).map(k=>fl(k,'not'))].join('');const ok=effs(a.success,a.stat?'성공 →':''),ng=a.stat?effs(a.fail,'실패 →'):'';
+  if(kind==='look'&&!req&&!ok&&!ng)return'';return`<li class="rm-li" role="button" tabindex="0" data-pk="${key}" aria-pressed="${!!p}"><span class="k${kind==='choices'?' ch':''}">${kind==='look'?'조사':'선택'}</span>${esc(a.label||a.text||'')}${req?` <span class="ar">필요</span>${req}`:''}${ok}${ng}${p==='f'?' <span class="ar">(실패로 따라가는 중)</span>':''}</li>`};
+ const cond=sn=>[...(sn.requires||[]).map(k=>fl(k,'need')),...(sn.unless||[]).map(k=>fl(k,'not'))].join('');
+ const raidRow=sn=>{if(!sn.raid)return'';const r=(s.raids||{})[sn.raid];const w=MAP.raid?.[sn.raid];return`<li class="rm-li" role="button" tabindex="0" data-rd="${esc(sn.raid)}" aria-pressed="${!!w}"><span class="k ch">전투</span>${esc(r?.name||sn.raid)} ${effs(r?.win,'승리 →')}${effs(r?.lose,'패배 →')}${w?` <span class="ar">(${w==='win'?'승리':'패배'}로 따라가는 중)</span>`:''}</li>`};
+ const condEnd=(e,i)=>{const w=e.when||{},rows=[];if(w.minBond!=null)rows.push(`<span>${BN} ${w.minBond} 이상</span>`);if(w.maxBond!=null)rows.push(`<span>${BN} ${w.maxBond} 이하</span>`);
+  (w.flags||[]).forEach(k=>{const f=src.get(k)||[];rows.push(`<span>${fl(k,'need')} <span class="from">${f.length?esc(f.slice(0,2).map(x=>x.raid?x.t:`${x.t} · ${x.a}${x.fail?' 실패':''}`).join(' / '))+(f.length>2?` 외 ${f.length-2}곳`:''):'얻는 곳이 없습니다'}</span></span>`)});
+  (w.notFlags||[]).forEach(k=>rows.push(`<span>${fl(k,'not')}</span>`));Object.entries(w.counters||{}).forEach(([k,v])=>rows.push(`<span>${esc(s.counters?.[k]||k)} ${v} 이상</span>`));
+  return`<div class="rm-end${sim.end===i?' on':''}"><h4>${i+1}. ${esc(e.title||'엔딩')}${sim.end===i?'<span class="tag">지금 길이면 여기</span>':''}</h4><div class="cd">${rows.length?rows.join(''):'<span class="from">조건 없음. 다른 엔딩이 모두 맞지 않을 때 나옵니다.</span>'}</div></div>`};
+ const npk=Object.keys(MAP.pick).length+Object.keys(MAP.raid||{}).length;
+ return`<h2>로드맵</h2><p class="mut small">장면이 이어지는 순서와 분기, 그리고 선택이 어떤 엔딩 조건으로 이어지는지 봅니다. 점선 장면은 조건이 맞을 때만 나오는 분기입니다. 선택이나 조사를 눌러 길을 따라가면, 그 길로 갔을 때 나오는 엔딩이 표시됩니다. 판정이 있는 항목은 한 번 더 누르면 실패로 따라갑니다. 표시를 누르면 같은 표시가 모두 강조됩니다.</p>
+ <div class="rm-bar" aria-live="polite"><span>고른 길 ${npk}개 · ${BN} ${sim.bond}</span><span>엔딩: <b>${esc(L[sim.end]?.title||'없음')}</b></span><span class="sp"></span><button class="btn sm" id="rmReset"${npk?'':' disabled'}>처음부터</button></div>
+ ${C.map((c,ci)=>`<div class="rm-ch"><div class="rm-chh"><b>${ci+1}장</b><span>${esc(c.title||'')}</span></div>${(c.scenes||[]).map((sn,si)=>{const cd=cond(sn);const items=[...(sn.look||[]).map((a,ai)=>li(a,'look',ci,si,ai)),...(sn.choices||[]).map((a,ai)=>li(a,'choices',ci,si,ai))].join('')+raidRow(sn);
+  return`<div class="rm-sc${cd?' br':''}"><div class="rm-hd"><button type="button" class="go" data-gosc="${ci}:${si}">${esc(sn.title||'제목 없음')}</button>${cd?`<span class="ar small mut">나오는 조건</span>${cd}`:''}</div>${items?`<ul class="rm-ul">${items}</ul>`:''}</div>`}).join('')}</div>`).join('')}
+ <h3>엔딩 <span class="mut small" style="font-weight:400">위에서부터 먼저 맞는 엔딩이 나옵니다</span></h3><div class="rm-ends">${L.map(condEnd).join('')}</div>`}
+function bindMap(el){const re=()=>renderEd(true);
+ $$('[data-pk]',el).forEach(b=>{const f=()=>{const k=b.dataset.pk,[ci,si,kind,ai]=k.split(':');const a=E.sc.chapters[+ci].scenes[+si][kind][+ai];const cur=MAP.pick[k];
+  if(kind==='choices')Object.keys(MAP.pick).forEach(x=>{if(x!==k&&x.startsWith(`${ci}:${si}:choices:`))delete MAP.pick[x]});
+  if(!cur)MAP.pick[k]='s';else if(cur==='s'&&a.stat)MAP.pick[k]='f';else delete MAP.pick[k];re()};b.onclick=f;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
+ $$('[data-rd]',el).forEach(b=>b.onclick=()=>{MAP.raid=MAP.raid||{};const k=b.dataset.rd,c=MAP.raid[k];if(!c)MAP.raid[k]='win';else if(c==='win')MAP.raid[k]='lose';else delete MAP.raid[k];re()});
+ $$('[data-gosc]',el).forEach(b=>b.onclick=()=>{const[ci,si]=b.dataset.gosc.split(':').map(Number);go({t:'scene',ci,si})});
+ $$('.fl[data-fl]',el).forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.fl,on=!b.classList.contains('hl');$$('.hl',el).forEach(x=>x.classList.remove('hl'));if(on)$$('.fl[data-fl]',el).forEach(x=>{if(x.dataset.fl===k){x.classList.add('hl');x.closest('.rm-li')?.classList.add('hl')}})});
+ const r=$('#rmReset',el);r&&(r.onclick=()=>{MAP.pick={};MAP.raid={};re()})}
 /* ---------- tree ---------- */
 function fixSel(){const s=E.sel,C=E.sc.chapters||[];if(s.t==='scene'&&!C[s.ci]?.scenes?.[s.si])E.sel=C[s.ci]?{t:'chap',ci:s.ci}:{t:'info'};if(s.t==='chap'&&!C[s.ci])E.sel={t:'info'}}
 function go(sel){E.sel=sel;document.body.classList.remove('navon');$('#bNav').setAttribute('aria-pressed','false');renderAll();$('#ed').scrollIntoView?.({block:'start'});window.scrollTo(0,0)}
 function rTree(){const t=$('#tree'),s=E.sel,C=E.sc.chapters||[];const cur=(x)=>JSON.stringify(x)===JSON.stringify(s)?' aria-current="true"':'';const n=check().filter(p=>p.k==='e').length;
- t.innerHTML=`<button class="it" data-go='{"t":"info"}'${cur({t:'info'})}>기본 정보</button><button class="it" data-go='{"t":"roles"}'${cur({t:'roles'})}>능력치와 포지션</button><button class="it" data-go='{"t":"npcs"}'${cur({t:'npcs'})}>NPC <small>${(E.sc.npcs||[]).length}</small></button><button class="it" data-go='{"t":"theme"}'${cur({t:'theme'})}>화면 테마</button>
+ t.innerHTML=`<button class="it" data-go='{"t":"info"}'${cur({t:'info'})}>기본 정보</button><button class="it" data-go='{"t":"roles"}'${cur({t:'roles'})}>능력치와 포지션</button><button class="it" data-go='{"t":"npcs"}'${cur({t:'npcs'})}>NPC <small>${(E.sc.npcs||[]).length}</small></button><button class="it" data-go='{"t":"theme"}'${cur({t:'theme'})}>화면 테마</button><button class="it" data-go='{"t":"map"}'${cur({t:'map'})}>로드맵 <small>분기와 엔딩</small></button>
  <div class="grp">장과 장면</div>${C.map((c,ci)=>`<button class="it" data-go='{"t":"chap","ci":${ci}}'${cur({t:'chap',ci})}><b>${ci+1}장</b> ${esc(c.title||'')}</button>${(c.scenes||[]).map((x,si)=>`<button class="it sc" data-go='{"t":"scene","ci":${ci},"si":${si}}'${cur({t:'scene',ci,si})}>${esc(x.title||'제목 없음')}${x.raid?' <small>전투</small>':''}</button>`).join('')}<button class="it sc add" data-adds="${ci}">+ 장면 추가</button>`).join('')}<button class="it add" id="tAddC">+ 장 추가</button>
  <div class="grp">마무리</div><button class="it" data-go='{"t":"raids"}'${cur({t:'raids'})}>전투 <small>${Object.keys(E.sc.raids||{}).length}</small></button><button class="it" data-go='{"t":"endings"}'${cur({t:'endings'})}>엔딩 <small>${(E.sc.endings||[]).length}</small></button><button class="it" data-go='{"t":"check"}'${cur({t:'check'})}>검사${n?`<span class="cnt">${n}</span>`:' <small>문제 없음</small>'}</button>
  <div class="grp">화면 효과</div><div class="row" style="padding:0 6px">${FX.map(f=>`<button class="btn sm ghost" data-tfx="${f.id}">${esc(f.name)}</button>`).join('')}</div>`;
@@ -272,7 +337,7 @@ function edPick(cb,wide){const i=document.createElement('input');i.type='file';i
  r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),g=c.getContext('2d');if(wide){const w=Math.min(960,im.width),h=Math.round(im.height*w/im.width);c.width=w;c.height=h;g.drawImage(im,0,0,w,h);cb(c.toDataURL('image/jpeg',.72));return}
   const z=240;c.width=c.height=z;const m=Math.min(im.width,im.height);g.fillStyle='#fff';g.fillRect(0,0,z,z);g.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);cb(c.toDataURL('image/jpeg',.85))};im.onerror=()=>toast('이미지를 읽지 못했습니다. JPG나 PNG 파일을 골라 주세요.');im.src=r.result};r.readAsDataURL(f)};i.click()}
 function renderEd(keep){const ed=$('#ed'),y=window.scrollY,fa=document.activeElement;const fsel=fa&&fa.closest&&fa.closest('#ed')?pathOf(fa):null;ROOTS=[];const s=E.sel;let h='';
- if(s.t==='info')h=edInfo();else if(s.t==='roles')h=edRoles();else if(s.t==='npcs')h=edNpcs();else if(s.t==='theme')h=edTheme();else if(s.t==='chap')h=edChap();else if(s.t==='scene')h=edScene();else if(s.t==='raids')h=edRaids();else if(s.t==='endings')h=edEndings();else h=edCheck();
+ if(s.t==='info')h=edInfo();else if(s.t==='roles')h=edRoles();else if(s.t==='npcs')h=edNpcs();else if(s.t==='theme')h=edTheme();else if(s.t==='chap')h=edChap();else if(s.t==='scene')h=edScene();else if(s.t==='raids')h=edRaids();else if(s.t==='endings')h=edEndings();else if(s.t==='map')h=edMap();else h=edCheck();
  ed.innerHTML=h+flagDatalist();bindFields(ed);bindChips(ed);bindBlocks(ed);bindFx(ed);bindExtra(ed);if(keep){window.scrollTo(0,y);if(fsel){const n=restore(fsel);n&&n.focus()}}}
 function pathOf(n){const all=$$('#ed input,#ed textarea,#ed select,#ed button');return all.indexOf(n)}
 function restore(i){return $$('#ed input,#ed textarea,#ed select,#ed button')[i]}
@@ -296,6 +361,7 @@ function edNpcs(){const s=E.sc;s.npcs=s.npcs||[];return`<h2>NPC</h2><p class="mu
  ${s.npcs.map((n,i)=>`<div class="card" style="border-left:4px solid ${esc(/^#[0-9a-f]{6}$/i.test(n.color||'')?n.color:'#888888')}"><div class="bh"><b>${esc(n.name||'이름 없음')}</b><span class="pill">${esc(n.id)}</span><span class="sp"></span><button class="ib" data-mvn="${i}:-1">위</button><button class="ib" data-mvn="${i}:1">아래</button><button class="ib" data-ndel="${i}" style="color:var(--bad)">삭제</button></div>
  <div class="f3">${F(n,'name','이름',{max:30})}${F(n,'role','역할',{max:30})}${F(n,'color','색',{color:1})}</div>${F(n,'desc','설명 (플레이어에게 보임)',{area:1,rows:2})}${F(n,'look','겉모습',{max:80})}<div class="row imgrow"><span class="nimg"${n.img?` style="background-image:url(${n.img})"`:''}>${n.img?'':esc([...(n.name||'?')][0]||'?')}</span><button class="btn sm" data-nimg="${i}">${n.img?'이미지 바꾸기':'이미지 넣기'}</button>${n.img?`<button class="btn sm ghost" data-nimgx="${i}">빼기</button>`:''}</div></div>`).join('')}<button class="btn" id="nAdd">+ NPC 추가</button>`}
 function edChap(){const ci=E.sel.ci,c=E.sc.chapters[ci];return`<h2>${ci+1}장 · ${esc(c.title||'')}</h2><div class="card">${F(c,'title','장 제목',{max:30})}${F(c,'goal','이번 장의 목표 (진행 패널 위에 보임)',{max:80})}</div>
+ <div class="card"><label>장 배경 그림 (이 장의 세션 로그와 한 문단씩 보기 뒤에 깔립니다)</label><div class="row imgrow">${c.bg?`<img class="chbg" src="${c.bg}" alt="">`:'<span class="cov none">없음</span>'}<button class="btn sm" id="chBgU">${c.bg?'바꾸기':'그림 넣기'}</button>${c.bg?'<button class="btn sm ghost" id="chBgX">빼기</button>':''}</div></div>
  <h3>장면 ${c.scenes.length}개</h3>${c.scenes.map((x,si)=>`<div class="li"><span><b>${esc(x.title||'제목 없음')}</b> <span class="mut small">${(x.body||[]).length}문단 · 조사 ${(x.look||[]).length} · 선택 ${(x.choices||[]).length}</span></span><span class="row"><button class="btn sm" data-gos="${si}">열기</button><button class="ib" data-mvs="${si}:-1">위</button><button class="ib" data-mvs="${si}:1">아래</button></span></div>`).join('')}
  <div class="row" style="margin-top:12px"><button class="btn" id="cAddS">+ 장면 추가</button><button class="ib" id="cUp">장 위로</button><button class="ib" id="cDn">장 아래로</button><span class="sp"></span><button class="btn dan" id="cDel">이 장 삭제</button></div>`}
 function actHTML(a,kind,i,sc){const isL=kind==='look';const r=root(a);let area='',spot=isL?a.label||'':a.text||'';if(isL){const m=/^(.*?)\s*>\s*(.*)$/.exec(a.label||'');if(m){area=m[1];spot=m[2]}}
@@ -343,7 +409,7 @@ function check(){const s=E.sc,P=[],C=s.chapters||[];if(!s)return P;const{set,use
  return P}
 function covers(a,b){const S=x=>new Set(x||[]);const fa=S(a.flags),fb=S(b.flags);for(const f of fa)if(!fb.has(f))return false;for(const f of S(a.notFlags))if(!S(b.notFlags).has(f))return false;if((a.minBond??-99)>(b.minBond??-99))return false;if((a.maxBond??99)<(b.maxBond??99))return false;return true}
 
-function bindExtra(el){const s=E.sc,sel=E.sel;if(sel.t==='theme')bindTheme(el);
+function bindExtra(el){const s=E.sc,sel=E.sel;if(sel.t==='theme')bindTheme(el);if(sel.t==='map')bindMap(el);bindWx(el);
  $$('[data-nimg]',el).forEach(b=>b.onclick=()=>edPick(d=>{s.npcs[+b.dataset.nimg].img=d;changed();renderEd(true)}));$$('[data-nimgx]',el).forEach(b=>b.onclick=()=>{delete s.npcs[+b.dataset.nimgx].img;changed();renderEd(true)});
  {const u=$('#covU',el),x=$('#covX',el);u&&(u.onclick=()=>edPick(d=>{s.cover=d;changed();renderEd(true)},1));x&&(x.onclick=()=>{delete s.cover;changed();renderEd(true)})}const on=(q,f)=>{const n=$(q,el);n&&(n.onclick=f)};const each=(q,f)=>$$(q,el).forEach(b=>b.onclick=()=>f(b));
  const mv=(arr,i,d)=>{const j=i+d;if(j<0||j>=arr.length)return false;[arr[i],arr[j]]=[arr[j],arr[i]];return true};const re=()=>{changed();renderEd(true)};
@@ -372,7 +438,7 @@ function bindExtra(el){const s=E.sc,sel=E.sel;if(sel.t==='theme')bindTheme(el);
  each('[data-mvn]',b=>{const[i,d]=b.dataset.mvn.split(':').map(Number);mv(s.npcs,i,d)&&re()});
  // chapter
  if(sel.t==='chap'){const C=s.chapters,ci=sel.ci;each('[data-gos]',b=>go({t:'scene',ci,si:+b.dataset.gos}));each('[data-mvs]',b=>{const[i,d]=b.dataset.mvs.split(':').map(Number);mv(C[ci].scenes,i,d)&&re()});
-  on('#cAddS',()=>addScene(ci));on('#cUp',()=>{if(mv(C,ci,-1)){E.sel={t:'chap',ci:ci-1};changed();renderAll()}});on('#cDn',()=>{if(mv(C,ci,1)){E.sel={t:'chap',ci:ci+1};changed();renderAll()}});
+  on('#chBgU',()=>edPick(d=>{C[ci].bg=d;re()},1));on('#chBgX',()=>{delete C[ci].bg;re()});on('#cAddS',()=>addScene(ci));on('#cUp',()=>{if(mv(C,ci,-1)){E.sel={t:'chap',ci:ci-1};changed();renderAll()}});on('#cDn',()=>{if(mv(C,ci,1)){E.sel={t:'chap',ci:ci+1};changed();renderAll()}});
   on('#cDel',()=>ask(`${ci+1}장과 그 안의 장면 ${C[ci].scenes.length}개를 삭제할까요? 되돌리기로 살릴 수 있습니다.`,'삭제',()=>{C.splice(ci,1);E.sel={t:'info'};changed();renderAll()}))}
  // scene
  if(sel.t==='scene'){const{ci,si}=sel,C=s.chapters,sc=C[ci].scenes[si];
