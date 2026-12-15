@@ -352,7 +352,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
 .lbtn.dk{border:0;background:var(--ink2);color:var(--paper)}
 .lbtn.ol{border:1.5px solid var(--ink2);background:transparent;color:var(--ink2)}.lob a.lbtn,.lob a.lpill{color:var(--ink2);text-decoration:none}.lob a.lbtn.dk{color:var(--paper)}
 .lbtn.co{border:0;background:var(--coral);color:var(--ink2);border-radius:14px;min-height:56px;padding:0 24px;font-size:16px}
-.lbtn:hover{filter:brightness(1.08)}
+.lbtn:hover{filter:brightness(1.08)}.lob a.lbtn.bl,.lbtn.bl{border:0;background:var(--acc);color:#fff}.lbig{min-height:64px;padding:0 34px;font-size:18px;margin-top:26px;box-shadow:0 6px 18px rgba(59,110,168,.28)}
 .lhero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:56px;padding:64px max(clamp(20px,4.5vw,64px),calc((100% - 1120px)/2)) 80px}
 .lhero.solo{grid-template-columns:minmax(0,1fr)}
 .lvert{position:absolute;left:18px;top:120px;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;letter-spacing:.32em;color:var(--mute2)}
@@ -560,6 +560,8 @@ const sgn=v=>(v>0?'+':'')+v;
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const FILES=['sf-guardians','arcana-academy','locked-manor','night-shift','dead-zone','crimson-pact','ashen-crown','sunny-days'];
 const SK=['body','agi','mind','heart'];
+function statKeys(o){const st=o&&o.stats&&typeof o.stats==='object'&&!Array.isArray(o.stats)?o.stats:null;const k=st?Object.keys(st).filter(x=>/^[A-Za-z][A-Za-z0-9_]{0,19}$/.test(x)).slice(0,8):[];return k.length?k:['body','agi','mind','heart']}
+const setSK=k=>SK.splice(0,SK.length,...k);
 const ALLS=['p1','p2','p3','p4'],SEATS=['p1','p2'];const ORD=['첫 번째','두 번째','세 번째','네 번째'];
 function setSeats(n){n=Math.max(1,Math.min(4,parseInt(n)||2));if(SEATS.length!==n)SEATS.splice(0,SEATS.length,...ALLS.slice(0,n))}
 const others=s=>SEATS.filter(x=>x!==s);const seatOrd=s=>ORD[ALLS.indexOf(s)]||'';
@@ -600,11 +602,12 @@ const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s+/g,'')
 /* ---------- scenario ---------- */
 const DEFSK={body:{name:'강타',desc:'힘을 실어 정면으로 친다.',type:'attack',power:6,cost:2},agi:{name:'빈틈 찌르기',desc:'빠르게 파고들어 약한 곳을 노린다.',type:'attack',power:5,cost:1},mind:{name:'약점 간파',desc:'상대의 다음 수를 읽어 이번 라운드 공격을 강화한다.',type:'buff',power:3,cost:2},heart:{name:'북돋기',desc:'동료를 일으켜 세운다.',type:'heal',power:6,cost:2}};
 const SKTY=['attack','heal','guard','buff'];
-function mkSkill(k,st,d){k=k||{};return{name:String(k.name||d.name).slice(0,24),desc:String(k.desc??d.desc),type:SKTY.includes(k.type)?k.type:d.type,stat:SK.includes(k.stat)?k.stat:st,power:clamp(+k.power||d.power,1,20),cost:clamp(Math.round(k.cost!=null&&k.cost!==''?+k.cost:d.cost),0,4)}}
+function mkSkill(k,st,d){k=k||{};d=d||{name:'기술',desc:'',type:'attack',power:5,cost:1};return{name:String(k.name||d.name).slice(0,24),desc:String(k.desc??d.desc),type:SKTY.includes(k.type)?k.type:d.type,stat:SK.includes(k.stat)?k.stat:st,power:clamp(+k.power||d.power,1,20),cost:clamp(Math.round(k.cost!=null&&k.cost!==''?+k.cost:d.cost),0,4)}}
 function normSkills(sc){const o={},src=sc.skills&&typeof sc.skills==='object'?sc.skills:{},fr={};(Array.isArray(sc.roles)?sc.roles:[]).forEach(r=>(r&&Array.isArray(r.skills)?r.skills:[]).forEach(k=>{const st=SK.includes(k.stat)?k.stat:r.main;if(SK.includes(st)&&!fr[st]&&k.type!=='guard')fr[st]=k}));for(const k of SK)o[k]=mkSkill(src[k]||fr[k],k,DEFSK[k]);return o}
-function normPos(p){if(!p)return null;if(Array.isArray(p))p={list:p};const list=(Array.isArray(p.list)?p.list:[]).filter(x=>x&&x.name).slice(0,6).map((x,i)=>{const b={};for(const[k,v]of Object.entries(x.bonus||{}))if(SK.includes(k)&&+v)b[k]=clamp(Math.round(+v),-2,2);return{id:String(x.id||'p'+i).replace(/[^A-Za-z0-9_-]/g,'').slice(0,30)||'p'+i,name:String(x.name).slice(0,20),desc:String(x.desc||''),bonus:b,skill:x.skill&&x.skill.name?mkSkill(x.skill,SK.includes(x.skill.stat)?x.skill.stat:'heart',{name:'',desc:'',type:'attack',power:5,cost:2}):null}});
+function normPos(p){if(!p)return null;if(Array.isArray(p))p={list:p};const list=(Array.isArray(p.list)?p.list:[]).filter(x=>x&&x.name).slice(0,6).map((x,i)=>{const b={};for(const[k,v]of Object.entries(x.bonus||{}))if(SK.includes(k)&&+v)b[k]=clamp(Math.round(+v),-2,2);return{id:String(x.id||'p'+i).replace(/[^A-Za-z0-9_-]/g,'').slice(0,30)||'p'+i,name:String(x.name).slice(0,20),desc:String(x.desc||''),bonus:b,skill:x.skill&&x.skill.name?mkSkill(x.skill,SK.includes(x.skill.stat)?x.skill.stat:SK[SK.length-1],{name:'',desc:'',type:'attack',power:5,cost:2}):null}});
  return list.length?{label:String(p.label||'포지션').slice(0,12),distinct:!!p.distinct,list}:null}
-function norm(o){
+function norm(o){const _p=[...SK];setSK(statKeys(o));try{return norm0(o)}finally{setSK(_p)}}
+function norm0(o){
  const e=[];if(!o||typeof o!=='object'||Array.isArray(o))return{err:['JSON 객체가 아닙니다.']};
  const sc=clone(o);
  if(!sc.title)e.push('title(제목)이 없습니다.');
@@ -612,7 +615,7 @@ function norm(o){
  sc.genre=sc.genre||'자유';sc.tagline=sc.tagline||'';sc.intro=sc.intro||'';sc.art=sc.art||'default';
  if(sc.theme&&typeof sc.theme==='object'){if(sc.theme.preset)sc.themePreset=String(sc.theme.preset)}else sc.theme=null;
  sc.cover=okImg(sc.cover)?sc.cover:'';
- sc.stats=Object.assign({body:'힘',agi:'민첩',mind:'지성',heart:'마음'},sc.stats||{});sc.statDesc=Object.assign({},STATDESC,sc.statDesc||{});
+ {const D={body:'힘',agi:'민첩',mind:'지성',heart:'마음'},src=sc.stats&&typeof sc.stats==='object'?sc.stats:{},sd=sc.statDesc&&typeof sc.statDesc==='object'?sc.statDesc:{};sc.stats=Object.fromEntries(SK.map(k=>[k,String(src[k]||D[k]||k).slice(0,10)]));sc.statDesc=Object.fromEntries(SK.map(k=>[k,String(sd[k]??STATDESC[k]??'')]))}
  sc.resource=sc.resource||'체력';sc.bond=sc.bond||'유대';sc.counters=sc.counters&&typeof sc.counters==='object'?sc.counters:{};
  sc.profileFields=Array.isArray(sc.profileFields)?sc.profileFields.filter(f=>f&&f.key).slice(0,4):[];
  sc.skills=normSkills(sc);sc.positions=normPos(sc.positions);delete sc.roles;
@@ -625,7 +628,7 @@ function norm(o){
  const nid=id=>String(id||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,30);
  const arr=x=>Array.isArray(x)?x.map(String):x?[String(x)]:[];
  const out=o=>o&&typeof o==='object'?{text:String(o.text||''),effects:o.effects&&typeof o.effects==='object'?o.effects:{}}:null;
- const act=(c,lab)=>{const r={[lab]:String(c[lab]||'행동'),requires:arr(c.requires),unless:arr(c.unless)};if(c.pos&&sc.positions&&sc.positions.list.some(p=>p.id===String(c.pos)))r.pos=String(c.pos);if(c.stat){r.stat=SK.includes(c.stat)?c.stat:'mind';r.dc=clamp(+c.dc||12,2,25);r.success=out(c.success)||{text:'',effects:{}};r.fail=out(c.fail)||{text:'',effects:{}}}else r.success=out(c.success)||{text:String(c.result||c.text_result||''),effects:c.effects&&typeof c.effects==='object'?c.effects:{}};return r};
+ const act=(c,lab)=>{const r={[lab]:String(c[lab]||'행동'),requires:arr(c.requires),unless:arr(c.unless)};if(c.pos&&sc.positions&&sc.positions.list.some(p=>p.id===String(c.pos)))r.pos=String(c.pos);if(c.stat){r.stat=SK.includes(c.stat)?c.stat:(SK.includes('mind')?'mind':SK[0]);r.dc=clamp(+c.dc||12,2,25);r.success=out(c.success)||{text:'',effects:{}};r.fail=out(c.fail)||{text:'',effects:{}}}else r.success=out(c.success)||{text:String(c.result||c.text_result||''),effects:c.effects&&typeof c.effects==='object'?c.effects:{}};return r};
  if(!Array.isArray(sc.chapters)||!sc.chapters.length)e.push('chapters(장)가 최소 1개 필요합니다.');
  else sc.chapters.forEach((c,ci)=>{c.title=c.title||(ci+1)+'장';c.goal=c.goal||'';c.bg=okImg(c.bg)?c.bg:'';c.scenes=Array.isArray(c.scenes)?c.scenes:[];if(!c.scenes.length)e.push(`${ci+1}장에 장면이 없습니다.`);
   c.scenes.forEach((s,si)=>{s.title=s.title||'장면 '+(si+1);s.setting=String(s.setting||'');
@@ -750,7 +753,7 @@ const wfail=e=>{console.warn(e);if(e&&e.code==='peer_offline')return toast('방�
 const P=()=>'rooms/'+S.code;
 const role=s=>S.sc?.positions?.list.find(r=>r.id===S.seats[s]?.pos)||null;
 const sv=(s,k)=>(S.seats[s]?.stats?.[k]||1)+((role(s)?.bonus||{})[k]||0);
-const maxHp=s=>12+sv(s,'body')*3;
+const maxHp=s=>12+(SK.includes('body')?sv(s,'body'):2)*3;
 const nm=s=>S.seats[s]?.name||String(s).toUpperCase();
 const other=s=>others(s)[0]||s;
 const ready=s=>{const c=S.seats[s];return!!(c&&c.name&&S.sc&&(!S.sc.positions||S.sc.positions.list.some(r=>r.id===c.pos)))};
@@ -837,9 +840,10 @@ function lobby(){stopAud();
  <section class="lhero" id="start">
  <div class="lcopy"><div class="lkick"><span class="ldash"></span><i>롤플레잉 세션</i>${STAR('#3b6ea8',16)}</div>
  <h1 class="lh1"><span class="lout">함께하는</span><span>한 편의 이야기<em>.</em></span></h1>
+ <a class="lbtn bl lbig" href="editor.html">시나리오 편집기 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></a>
  <p class="llead">시나리오 파일로 방을 열고, 코드를 나누면 시작합니다.</p>
  <ol class="lflow"><li><b>방 열기</b>인원과 시나리오를 고르고 코드를 나눕니다</li><li><b>조사 후 결정</b>정해진 횟수만큼 조사하고 다음 장면에서 고릅니다</li><li><b>저장하고 이어가기</b>설정의 세션 저장 파일로 다른 기기에서 이어갑니다</li></ol>
- <div class="lcta"><button class="lbtn dk" id="goCont">이어가기 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><a class="lbtn ol" href="editor.html">시나리오 편집기</a></div></div>
+ <div class="lcta"><button class="lbtn dk" id="goCont">이어가기 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>
  <div class="panel lstart">
  <div class="ltog" role="tablist" aria-label="시작 방법"><button type="button" role="tab" data-st="join" aria-selected="${tab==='join'}">코드로 입장</button><button type="button" role="tab" data-st="new" aria-selected="${tab==='new'}">새 세션 만들기</button></div>
  <div class="lpane" data-pane="join"${tab==='join'?'':' hidden'}><form id="fCode"><label for="code">방 코드</label><div class="lcode"><input id="code" maxlength="6" placeholder="6자리 코드" autocomplete="off"><button class="lbtn co" type="submit">들어가기</button></div></form><p class="mut small" style="margin:12px 0 0">방을 연 사람에게 받은 6자리 코드를 넣으세요.</p></div>
@@ -875,7 +879,7 @@ function pickTicket(cb){const i=document.createElement('input');i.type='file';i.
   let q=.82,d=c.toDataURL('image/jpeg',q);while(d.length>88000&&q>.4){q-=.08;d=c.toDataURL('image/jpeg',q)}cb(d)};im.onerror=()=>toast('이미지를 읽지 못했습니다. JPG나 PNG 파일을 골라 주세요.');im.src=r.result};r.readAsDataURL(f)};i.click()}
 function rUp(){const u=$('#scUp');if(!u)return;const sc=S.upSc;const hand=LS.get('ssang:handoff',null);
  u.innerHTML=sc?`<div class="scgrid">${scCard(sc,'sc',true)}</div><div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="upB">다른 파일 올리기</button><span class="mut small">장 ${sc.chapters.length}개 · 장면 ${sc.chapters.reduce((a,c)=>a+c.scenes.length,0)}개 · 엔딩 ${sc.endings.length}개${sc.positions?` · ${esc(sc.positions.label)}: ${sc.positions.list.map(p=>esc(p.name)).join(', ')}`:''}</span></div>`
- :`<div class="upbox"><p class="mut small" style="margin:0 0 10px">시나리오 편집기에서 저장한 .json 파일을 올리세요. 방에 함께 저장되어 다른 사람 화면에도 같은 시나리오가 열립니다.</p><div class="row"><button type="button" class="btn pri" id="upB">시나리오 파일 올리기</button>${hand?`<button type="button" class="btn" id="upH">편집기에서 보낸 시나리오 쓰기: ${esc(hand.title||'제목 없음')}</button>`:''}<button type="button" class="btn" id="upP">JSON 붙여 넣기</button><a class="btn ghost" href="editor.html">편집기 열기</a></div></div>`;
+ :`<div class="upbox"><p class="mut small" style="margin:0 0 10px">시나리오 편집기에서 저장한 .json 파일을 올리세요. 방에 함께 저장되어 다른 사람 화면에도 같은 시나리오가 열립니다.</p><div class="row"><button type="button" class="btn pri" id="upB">시나리오 파일 올리기</button>${hand?`<button type="button" class="btn" id="upH">편집기에서 보낸 시나리오 쓰기: ${esc(hand.title||'제목 없음')}</button>`:''}</div></div>`;
  $('#upB').onclick=()=>pickScenario(x=>{S.upSc=x;rUp()});
  $('#upH')&&($('#upH').onclick=()=>{const h=LS.get('ssang:handoff',null);useScText(h&&h.json,x=>{S.upSc=x;rUp()})});
  $('#upP')&&($('#upP').onclick=()=>modal(`<h3>시나리오 JSON 붙여 넣기</h3><p class="mut small">편집기의 ‘JSON 복사’로 복사한 내용을 붙여 넣으세요.</p><textarea id="pj" rows="10" aria-label="시나리오 JSON"></textarea><div class="row" style="margin-top:10px"><button class="btn pri" id="pjGo">이 시나리오 쓰기</button></div>`,(m,cl)=>{$('#pjGo',m).onclick=()=>useScText($('#pj',m).value,x=>{cl();S.upSc=x;rUp()})}))}
@@ -949,7 +953,7 @@ function onMeta(d){S.meta=d;setSeats(d.players||2);{const pn=$('#peerNote');if(p
  else{key='f:'+d.scenarioId;if(S.scKey===key)sc=S.sc;else{sc=S.scen[d.scenarioId]||null;
   if(!sc&&FILES.includes(d.scenarioId)){if(!S.legacyLd){S.legacyLd=true;fetch('scenarios/'+d.scenarioId+'.json').then(r=>r.json()).then(o=>{const n=norm(o);if(n.sc)S.scen[d.scenarioId]=n.sc;S.legacyLd=false;if(S.meta&&S.code)onMeta(S.meta)}).catch(()=>{S.legacyLd=false;bad()})}return}}}
  if(!sc)return bad();
- const changed=S.scKey!==key;S.scKey=key;S.sc=sc;if(changed){S.thOv=null;lookApply();S.view=null;if(window.SsangTheme){S.unsubs.push(SsangTheme.store.sub(S.db,sc.id,v=>{if(S.sc&&S.sc.id===sc.id){S.thOv=v;lookApply()}}))}}
+ const changed=S.scKey!==key;S.scKey=key;S.sc=sc;setSK(Object.keys(sc.stats||{}).length?Object.keys(sc.stats):statKeys(sc));if(changed){S.thOv=null;lookApply();S.view=null;if(window.SsangTheme){S.unsubs.push(SsangTheme.store.sub(S.db,sc.id,v=>{if(S.sc&&S.sc.id===sc.id){S.thOv=v;lookApply()}}))}}
  if(S.mode==='online')myRoom(S.code,d.title,sc.title);noteSess();refresh()}
 let rq=0;function refresh(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})}
 function draw(){
@@ -967,7 +971,7 @@ function seatPicker(){S.view='seat';
 
 /* ---------- creator ---------- */
 function creator(seat){S.view='create';S.crSeat=seat;S.editing=S.editing?seat:null;const sc=S.sc;const c=clone(S.seats[seat])||{};
- const st=Object.assign({body:1,agi:1,mind:1,heart:1},c.stats||{});const POOL=10;let color=hex(c.color,COLORS[ALLS.indexOf(seat)]||COLORS[0]);let img=c.img||'';
+ const st=Object.fromEntries(SK.map(k=>[k,clamp(Math.round(+(c.stats||{})[k]||1),1,5)]));const POOL=Math.min(SK.length*5,SK.length+6);let color=hex(c.color,COLORS[ALLS.indexOf(seat)]||COLORS[0]);let img=c.img||'';
  const used=()=>SK.reduce((a,k)=>a+st[k],0);
  const oth=others(seat).map(x=>S.seats[x]).filter(Boolean),otherC=oth.length===1?oth[0]:null;
  app.innerHTML=`<header class="rtop"><button class="btn ghost" id="bk">${S.editing?'← 돌아가기':'⌂ 홈'}</button><div class="rtitle"><b>캐릭터 ${S.editing?'수정':'만들기'}${SEATS.length>1?` · ${seatOrd(seat)} 자리`:''}</b><span class="mut">${esc(sc.title)} · 방 코드 ${esc(S.code)}</span></div></header>
@@ -1221,7 +1225,7 @@ function bindPend(el){const p=S.st?.pend;$$('[data-help]',el).forEach(b=>b.oncli
 function checkModal(){const a=S.openAct;if(a&&S.st&&(skey()!==a.k||(a.kind==='ch'?S.st.results[a.k]?.choice!=null:(r=>r&&(r.retry||r.success||!S.sc.chapters[S.st.ci].scenes[S.st.si].look[a.i].stat||a.base!==!!r))(S.st.results[a.k]?.looks?.[a.i])))){S.closeAct&&S.closeAct();S.openAct=null;toast('다른 사람이 먼저 진행했습니다.')}}
 
 /* ---------- raid ---------- */
-const BASE={atk:s=>({name:'기본 행동',desc:'',type:'attack',stat:topStats(s)[0],power:3,cost:0}),guard:()=>({name:'방어',desc:'',type:'guard',stat:'body',power:0,cost:0})};
+const BASE={atk:s=>({name:'기본 행동',desc:'',type:'attack',stat:topStats(s)[0],power:3,cost:0}),guard:()=>({name:'방어',desc:'',type:'guard',stat:SK.includes('body')?'body':SK[0],power:0,cost:0})};
 const actOf=(s,a)=>a==='atk'?BASE.atk(s):a==='guard'?BASE.guard():a&&a.startsWith('sk')?skillsOf(s)[+a.slice(2)]:a==='combo'?{name:'합동기',type:'combo',cost:0}:null;
 const TYPEKO={attack:'공격',heal:'회복',guard:'방어',buff:'강화',combo:'합동'};
 const MOVEKO={single:'한 명 공격',all:'전체 공격',drain:'흡수 공격',sap:'기력을 깎는 공격'};

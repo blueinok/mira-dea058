@@ -84,8 +84,13 @@ details.sub{margin:8px 0}details.sub>summary{cursor:pointer;font-size:13px;color
 .li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;z-index:60;font-size:14px}
 .mtabs{display:none}
+#bPv{display:none}.pcnote{font-size:11px;font-weight:600;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.npcf input[type=color]{width:96px}
+.stl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto;gap:0 10px;align-items:end;margin-bottom:6px}
+@media (max-width:760px){.stl{grid-template-columns:minmax(0,1fr) auto}.stl>div:nth-child(2){grid-column:1/-1;grid-row:2}}
 @media (max-width:1180px){.lay{grid-template-columns:230px minmax(0,1fr)}aside.pv{display:none}body.pvon aside.pv{display:block;position:fixed;inset:58px 0 0 auto;width:min(420px,100%);z-index:15;box-shadow:-8px 0 30px rgba(0,0,0,.35)}}
 @media (max-width:760px){.lay{grid-template-columns:minmax(0,1fr)}nav.tree{display:none;position:fixed;inset:58px 0 0 0;max-height:none;z-index:16}body.navon nav.tree{display:block}main.ed{padding:14px 14px 80px}.f2,.f3{grid-template-columns:minmax(0,1fr)}.mtabs{display:inline-flex}}
+@media (max-width:1180px){#bPv{display:inline-flex}}
 @media (prefers-reduced-motion:reduce){.tw::after{content:''}}
 .thg{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:8px 0}
 .thp{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:64px;padding:10px 12px;border:2px solid transparent;border-radius:12px;font:600 14px inherit;cursor:pointer;text-align:left;box-shadow:0 0 0 1px var(--line)}
@@ -129,9 +134,9 @@ details.sub{margin:8px 0}details.sub>summary{cursor:pointer;font-size:13px;color
 </style>
 </head>
 <body>
-<header class="top"><span class="brand"><a href="index.html" style="color:inherit;text-decoration:none">간편 세션 토스터</a> <span>시나리오 편집기</span></span><button class="btn sm mtabs" id="bNav" aria-pressed="false">목록</button>
+<header class="top"><span class="brand"><a href="index.html" style="color:inherit;text-decoration:none">간편 세션 토스터</a> <span>시나리오 편집기</span></span><span class="pcnote">PC 화면 권장</span><button class="btn sm mtabs" id="bNav" aria-pressed="false">목록</button>
 <span id="stat">불러오는 중</span>
-<button class="btn sm" id="bOpen">불러오기</button><button class="btn sm ghost" id="bUndo" title="되돌리기 (Ctrl+Z)">되돌리기</button><button class="btn sm ghost" id="bRedo" title="다시 하기 (Ctrl+Shift+Z)">다시 하기</button><button class="btn sm ghost" id="bPv" aria-pressed="false">미리보기</button><button class="btn sm pri" id="bSave">파일로 저장</button><a class="btn sm ghost" href="index.html">게임으로</a></header>
+<button class="btn sm" id="bOpen">불러오기</button><button class="btn sm ghost" id="bUndo" title="되돌리기 (Ctrl+Z)">되돌리기</button><button class="btn sm ghost" id="bRedo" title="다시 하기 (Ctrl+Shift+Z)">다시 하기</button><button class="btn sm ghost" id="bPv" aria-pressed="false">미리보기</button><button class="btn sm pri" id="bSave">파일로 저장</button><a class="btn sm ghost" href="index.html">홈으로</a></header>
 <div class="lay"><nav class="tree" id="tree" aria-label="시나리오 구조"></nav><main class="ed" id="ed"><p class="mut">시나리오를 불러오는 중입니다.</p></main><aside class="pv" id="pv" aria-label="미리보기"></aside></div>
 <script>
 {
@@ -141,16 +146,18 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const FILES=['sf-guardians','arcana-academy','locked-manor','night-shift','dead-zone','crimson-pact','ashen-crown','sunny-days'];
 const WXS=[['','없음']].concat(((window.SsangWeather&&SsangWeather.list)||[]).filter(x=>x.id!=='none').map(x=>[x.id,x.name]));
-const ARTS=[['default','기본'],['sf','SF'],['magic','마법'],['mystery','추리'],['horror','괴담'],['vampire','뱀파이어'],['zombie','좀비'],['daily','일상']];
+const ART_KW=[['sf',['sf','우주','군부','함대','로봇','사이버','기갑']],['vampire',['뱀파이어','흡혈','고딕']],['zombie',['좀비','생존','아포칼립스']],['horror',['괴담','호러','공포','귀신']],['mystery',['추리','미스터리','탐정','수사']],['magic',['마법','판타지','아카데미','이능']],['daily',['일상','힐링','연애','데이트']]];
+const artOf=g=>{g=String(g||'').toLowerCase();for(const[k,w]of ART_KW)if(w.some(x=>g.includes(x)))return k;return'default'};
 const SK=['body','agi','mind','heart'];
+const syncSK=sc=>{const st=sc&&sc.stats&&typeof sc.stats==='object'?sc.stats:null;let k=st?Object.keys(st).filter(x=>/^[A-Za-z][A-Za-z0-9_]{0,19}$/.test(x)).slice(0,8):[];if(!k.length&&sc){sc.stats={body:'몸',agi:'날렵함',mind:'머리',heart:'마음'};k=Object.keys(sc.stats)}SK.splice(0,SK.length,...k)};
 const SKT=[['attack','공격'],['heal','회복'],['guard','방어'],['buff','강화']];
 const MVT=[['single','한 명 공격'],['all','둘 다 공격'],['drain','흡수'],['sap','기력 깎기']];
 const FX=(window.SsangFx&&SsangFx.list)||[];
 const fxName=k=>window.SsangFx?SsangFx.name(k):k;
 const E={sc:null,sel:{t:'info'},hist:[],fut:[],dirty:false,base:{}};
 const DEFSK={body:{name:'강타',desc:'힘을 실어 정면으로 친다.',type:'attack',power:6,cost:2},agi:{name:'빈틈 찌르기',desc:'빠르게 파고들어 약한 곳을 노린다.',type:'attack',power:5,cost:1},mind:{name:'약점 간파',desc:'상대의 다음 수를 읽어 이번 라운드 공격을 강화한다.',type:'buff',power:3,cost:2},heart:{name:'북돋기',desc:'동료를 일으켜 세운다.',type:'heal',power:6,cost:2}};
-function migrate(sc){sc.skills=sc.skills&&typeof sc.skills==='object'?sc.skills:{};if(Array.isArray(sc.roles)){for(const r of sc.roles)for(const k of r.skills||[]){const st=SK.includes(k.stat)?k.stat:r.main;if(SK.includes(st)&&!sc.skills[st]&&k.type!=='guard')sc.skills[st]={name:k.name,desc:k.desc,type:k.type,power:k.power,cost:k.cost}}delete sc.roles}
- for(const k of SK)if(!sc.skills[k])sc.skills[k]=clone(DEFSK[k]);if(Array.isArray(sc.positions))sc.positions={label:'포지션',distinct:false,list:sc.positions};if(sc.positions&&!(sc.positions.list||[]).length)sc.positions=null;return sc}
+function migrate(sc){syncSK(sc);sc.skills=sc.skills&&typeof sc.skills==='object'?sc.skills:{};if(Array.isArray(sc.roles)){for(const r of sc.roles)for(const k of r.skills||[]){const st=SK.includes(k.stat)?k.stat:r.main;if(SK.includes(st)&&!sc.skills[st]&&k.type!=='guard')sc.skills[st]={name:k.name,desc:k.desc,type:k.type,power:k.power,cost:k.cost}}delete sc.roles}
+ for(const k of SK)if(!sc.skills[k])sc.skills[k]=clone(DEFSK[k]||{name:'새 기술',desc:'',type:'attack',power:5,cost:1});if(Array.isArray(sc.positions))sc.positions={label:'포지션',distinct:false,list:sc.positions};if(sc.positions&&!(sc.positions.list||[]).length)sc.positions=null;return sc}
 function toast(t){const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2600)}
 function modal(html,mount){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><button class="btn ghost sm x" data-close>닫기</button>${html}</div>`;document.body.append(o);const cl=()=>{o.remove();document.removeEventListener('keydown',k)};const k=e=>{if(e.key==='Escape')cl()};document.addEventListener('keydown',k);o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))cl()});mount&&mount(o,cl);setTimeout(()=>($('input,textarea,select,button:not([data-close])',o)||$('[data-close]',o)).focus(),0);return cl}
 function ask(text,yes,cb){modal(`<h3>${esc(text)}</h3><div class="row" style="margin-top:14px"><button class="btn pri dan" id="aY">${esc(yes)}</button><button class="btn" data-close>그만두기</button></div>`,(m,cl)=>{$('#aY',m).onclick=()=>{cl();cb()}})}
@@ -343,13 +350,13 @@ function pathOf(n){const all=$$('#ed input,#ed textarea,#ed select,#ed button');
 function restore(i){return $$('#ed input,#ed textarea,#ed select,#ed button')[i]}
 function edInfo(){const s=E.sc;return`<h2 id="edT">${esc(s.title||'제목 없음')}</h2><p class="mut small">로비의 시나리오 카드와 세션 첫 화면에 쓰입니다.</p>
  <div class="card"><label>대표 이미지 (로비 티켓에 쓰입니다)</label><div class="row imgrow">${s.cover?`<img class="cov" src="${s.cover}" alt="">`:'<span class="cov none">없음</span>'}<button class="btn sm" id="covU">${s.cover?'바꾸기':'이미지 넣기'}</button>${s.cover?'<button class="btn sm ghost" id="covX">빼기</button>':''}</div></div>
- <div class="card">${F(s,'title','제목',{max:40,live:'title'})}<div class="f2">${F(s,'genre','장르',{max:20})}${F(s,'art','분위기 그림',{sel:ARTS})}</div>${F(s,'weather','기본 날씨 (장면에 날씨가 없을 때)',{sel:WXS,opt:1})}${F(s,'tagline','한 줄 소개',{max:80})}${F(s,'intro','도입 글 (세션을 시작할 때 처음 나오는 글)',{area:1,rows:5})}</div>
+ <div class="card">${F(s,'title','제목',{max:40,live:'title'})}${F(s,'genre','장르 (직접 적기 · 화면 테마와 표지 그림을 고르는 데만 쓰입니다)',{max:20,ph:'예: 현대 판타지, 일상, 스팀펑크'})}${F(s,'weather','기본 날씨 (장면에 날씨가 없을 때)',{sel:WXS,opt:1})}${F(s,'tagline','한 줄 소개',{max:80})}${F(s,'intro','도입 글 (세션을 시작할 때 처음 나오는 글)',{area:1,rows:5})}</div>
  <h3>게임 용어</h3><div class="card"><div class="f2">${F(s,'resource','체력을 부르는 이름',{max:12,ph:'체력'})}${F(s,'bond','캐릭터 사이 관계 수치 이름',{max:12,ph:'유대'})}</div>
  <label>추가 수치 (예: 보급, 공로)</label><div id="ctrs">${Object.entries(s.counters||{}).map(([k,v])=>`<div class="row" style="margin:4px 0"><input value="${esc(v)}" data-ctr="${esc(k)}" aria-label="수치 이름" style="flex:1"><button class="btn sm dan" data-ctrdel="${esc(k)}">빼기</button></div>`).join('')}</div><button class="btn sm" id="ctrAdd">+ 수치 추가</button></div>
  <h3>캐릭터 프로필 칸</h3><div class="card"><p class="small mut" style="margin:0 0 6px">이름, 외모, 성격 외에 이 시나리오에서만 묻는 칸입니다.</p>${(s.profileFields=s.profileFields||[]).map((p,i)=>`<div class="f3">${F(p,'label','칸 이름',{max:20})}${F(p,'hint','예시',{max:40})}<div><label>&nbsp;</label><button class="btn sm dan" data-pfdel="${i}">빼기</button></div></div>`).join('')}<button class="btn sm" id="pfAdd">+ 칸 추가</button></div>`}
 function edRoles(){const s=E.sc;s.stats=s.stats||{};s.statDesc=s.statDesc||{};migrate(s);const P=s.positions;
- return`<h2>능력치와 포지션</h2><p class="mut small">캐릭터는 직업 없이 능력치 4개에 점수를 나눠 만듭니다. 판정은 d20 + 능력치×2입니다.</p>
- <div class="card">${SK.map(k=>`<div class="f2">${F(s.stats,k,'능력치 이름',{max:10})}${F(s.statDesc,k,'쓰이는 곳',{max:40})}</div>`).join('')}</div>
+ return`<h2>능력치와 포지션</h2><p class="mut small">캐릭터는 직업 없이 능력치에 점수를 나눠 만듭니다. 능력치는 1개부터 8개까지 둘 수 있고, 조사와 선택지의 판정에서 고를 수 있습니다. 판정은 d20 + 능력치×2입니다.</p>
+ <div class="card"><p class="small mut" style="margin:0 0 8px">능력치 ${SK.length}개 (1~8개)</p>${SK.map(k=>`<div class="stl" data-stk="${esc(k)}"><div>${F(s.stats,k,'능력치 이름',{max:10})}</div><div>${F(s.statDesc,k,'쓰이는 곳',{max:40})}</div><div><button class="btn sm dan" data-stdel="${esc(k)}"${SK.length<=1?' disabled':''}>빼기</button></div></div>`).join('')}${SK.length<8?'<button class="btn sm" id="stAdd">+ 능력치 추가</button>':''}</div>
  <h3>전투 기술</h3><p class="mut small" style="margin:0">능력치마다 기술이 하나씩 있고, 캐릭터는 가장 높은 능력치 두 개의 기술을 씁니다. 전투가 없는 시나리오면 그냥 두세요.</p>
  ${SK.map(k=>{const t=s.skills[k];return`<div class="card"><div class="bh"><span class="pill">${esc(s.stats[k]||k)}</span><b>${esc(t.name)}</b></div><div class="f2">${F(t,'name','기술 이름',{max:20})}${F(t,'type','종류',{sel:SKT})}</div>${F(t,'desc','설명',{max:60})}<div class="f2">${F(t,'power','위력',{num:1})}${F(t,'cost','기력 소모 (0~4)',{num:1})}</div></div>`}).join('')}
  <h3>포지션 (선택)</h3><div class="card"><label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-size:15px"><input type="checkbox" id="posOn" style="width:auto"${P?' checked':''}> 이 시나리오에 포지션을 둡니다</label><p class="small mut" style="margin:6px 0 0">센티넬과 가이드처럼 짝을 이루는 설정이 있을 때 씁니다. 캐릭터를 만들 때 하나를 고르고, 조사나 선택지를 특정 포지션만 하게 할 수 있습니다.</p>
@@ -359,7 +366,7 @@ function edRoles(){const s=E.sc;s.stats=s.stats||{};s.statDesc=s.statDesc||{};mi
  ${r.skill?`<div class="res"><b>이 포지션만 쓰는 전투 기술</b><div class="f2">${F(r.skill,'name','기술 이름',{max:20})}${F(r.skill,'type','종류',{sel:SKT})}</div>${F(r.skill,'desc','설명',{max:60})}<div class="f3">${F(r.skill,'stat','능력치',{sel:statSel()})}${F(r.skill,'power','위력',{num:1})}${F(r.skill,'cost','기력 소모',{num:1})}</div><button class="btn sm dan" data-pskdel="${ri}">기술 빼기</button></div>`:`<button class="btn sm" data-pskadd="${ri}">+ 이 포지션만 쓰는 기술</button>`}</div>`}).join('')+`<button class="btn" id="pAdd">+ 포지션 추가</button>`:''}`}
 function edNpcs(){const s=E.sc;s.npcs=s.npcs||[];return`<h2>NPC</h2><p class="mut small">대사 카드에서 고를 수 있는 인물입니다. 색은 대사창 옆 줄 색입니다. 그림을 넣으면 시나리오 파일에 함께 저장되고, 게임의 인물 카드와 대사창에 나옵니다.</p>
  ${s.npcs.map((n,i)=>`<div class="card" style="border-left:4px solid ${esc(/^#[0-9a-f]{6}$/i.test(n.color||'')?n.color:'#888888')}"><div class="bh"><b>${esc(n.name||'이름 없음')}</b><span class="pill">${esc(n.id)}</span><span class="sp"></span><button class="ib" data-mvn="${i}:-1">위</button><button class="ib" data-mvn="${i}:1">아래</button><button class="ib" data-ndel="${i}" style="color:var(--bad)">삭제</button></div>
- <div class="f3">${F(n,'name','이름',{max:30})}${F(n,'role','역할',{max:30})}${F(n,'color','색',{color:1})}</div>${F(n,'desc','설명 (플레이어에게 보임)',{area:1,rows:2})}${F(n,'look','겉모습',{max:80})}<div class="row imgrow"><span class="nimg"${n.img?` style="background-image:url(${n.img})"`:''}>${n.img?'':esc([...(n.name||'?')][0]||'?')}</span><button class="btn sm" data-nimg="${i}">${n.img?'이미지 바꾸기':'이미지 넣기'}</button>${n.img?`<button class="btn sm ghost" data-nimgx="${i}">빼기</button>`:''}</div></div>`).join('')}<button class="btn" id="nAdd">+ NPC 추가</button>`}
+ <div class="npcf">${F(n,'name','이름',{max:30})}${F(n,'role','역할',{max:30})}${F(n,'color','대사창 색',{color:1})}${F(n,'desc','설명 (플레이어에게 보임)',{area:1,rows:2})}${F(n,'look','겉모습',{max:80})}</div><div class="row imgrow"><span class="nimg"${n.img?` style="background-image:url(${n.img})"`:''}>${n.img?'':esc([...(n.name||'?')][0]||'?')}</span><button class="btn sm" data-nimg="${i}">${n.img?'이미지 바꾸기':'이미지 넣기'}</button>${n.img?`<button class="btn sm ghost" data-nimgx="${i}">빼기</button>`:''}</div></div>`).join('')}<button class="btn" id="nAdd">+ NPC 추가</button>`}
 function edChap(){const ci=E.sel.ci,c=E.sc.chapters[ci];return`<h2>${ci+1}장 · ${esc(c.title||'')}</h2><div class="card">${F(c,'title','장 제목',{max:30})}${F(c,'goal','이번 장의 목표 (진행 패널 위에 보임)',{max:80})}</div>
  <div class="card"><label>장 배경 그림 (이 장의 세션 로그와 한 문단씩 보기 뒤에 깔립니다)</label><div class="row imgrow">${c.bg?`<img class="chbg" src="${c.bg}" alt="">`:'<span class="cov none">없음</span>'}<button class="btn sm" id="chBgU">${c.bg?'바꾸기':'그림 넣기'}</button>${c.bg?'<button class="btn sm ghost" id="chBgX">빼기</button>':''}</div></div>
  <h3>장면 ${c.scenes.length}개</h3>${c.scenes.map((x,si)=>`<div class="li"><span><b>${esc(x.title||'제목 없음')}</b> <span class="mut small">${(x.body||[]).length}문단 · 조사 ${(x.look||[]).length} · 선택 ${(x.choices||[]).length}</span></span><span class="row"><button class="btn sm" data-gos="${si}">열기</button><button class="ib" data-mvs="${si}:-1">위</button><button class="ib" data-mvs="${si}:1">아래</button></span></div>`).join('')}
@@ -409,7 +416,7 @@ function check(){const s=E.sc,P=[],C=s.chapters||[];if(!s)return P;const{set,use
  return P}
 function covers(a,b){const S=x=>new Set(x||[]);const fa=S(a.flags),fb=S(b.flags);for(const f of fa)if(!fb.has(f))return false;for(const f of S(a.notFlags))if(!S(b.notFlags).has(f))return false;if((a.minBond??-99)>(b.minBond??-99))return false;if((a.maxBond??99)<(b.maxBond??99))return false;return true}
 
-function bindExtra(el){const s=E.sc,sel=E.sel;if(sel.t==='theme')bindTheme(el);if(sel.t==='map')bindMap(el);bindWx(el);
+function bindExtra(el){const s=E.sc,sel=E.sel;{const g=$('[data-k="genre"]',el);g&&g.addEventListener('input',()=>{s.art=artOf(s.genre)})}if(sel.t==='theme')bindTheme(el);if(sel.t==='map')bindMap(el);bindWx(el);
  $$('[data-nimg]',el).forEach(b=>b.onclick=()=>edPick(d=>{s.npcs[+b.dataset.nimg].img=d;changed();renderEd(true)}));$$('[data-nimgx]',el).forEach(b=>b.onclick=()=>{delete s.npcs[+b.dataset.nimgx].img;changed();renderEd(true)});
  {const u=$('#covU',el),x=$('#covX',el);u&&(u.onclick=()=>edPick(d=>{s.cover=d;changed();renderEd(true)},1));x&&(x.onclick=()=>{delete s.cover;changed();renderEd(true)})}const on=(q,f)=>{const n=$(q,el);n&&(n.onclick=f)};const each=(q,f)=>$$(q,el).forEach(b=>b.onclick=()=>f(b));
  const mv=(arr,i,d)=>{const j=i+d;if(j<0||j>=arr.length)return false;[arr[i],arr[j]]=[arr[j],arr[i]];return true};const re=()=>{changed();renderEd(true)};
@@ -417,6 +424,10 @@ function bindExtra(el){const s=E.sc,sel=E.sel;if(sel.t==='theme')bindTheme(el);i
  on('#ctrAdd',()=>{s.counters=s.counters||{};const k=uid('c',new Set(Object.keys(s.counters)));s.counters[k]='새 수치';re()});
  $$('[data-ctr]',el).forEach(i=>i.oninput=()=>{s.counters[i.dataset.ctr]=i.value;changed()});
  each('[data-ctrdel]',b=>{delete s.counters[b.dataset.ctrdel];re()});
+ on('#stAdd',()=>{if(SK.length>=8)return;const k=uid('s',new Set(SK));s.stats[k]='새 능력치';s.statDesc=s.statDesc||{};s.statDesc[k]='';s.skills=s.skills||{};s.skills[k]={name:'새 기술',desc:'',type:'attack',power:5,cost:1};syncSK(s);re()});
+ each('[data-stdel]',b=>{const k=b.dataset.stdel;if(SK.length<=1)return;const rest=SK.filter(x=>x!==k),to=rest[0];let n=0;forActs(a=>{if(a.stat===k)n++});(s.positions?.list||[]).forEach(p=>{if(p.bonus&&p.bonus[k])n++;if(p.skill&&p.skill.stat===k)n++});
+  const go=()=>{forActs(a=>{if(a.stat===k)a.stat=to});(s.positions?.list||[]).forEach(p=>{if(p.bonus)delete p.bonus[k];if(p.skill&&p.skill.stat===k)p.skill.stat=to});delete s.stats[k];if(s.statDesc)delete s.statDesc[k];if(s.skills)delete s.skills[k];syncSK(s);re()};
+  n?ask(`‘${s.stats[k]}’ 판정 ${n}곳이 ‘${s.stats[to]}’ 판정으로 바뀝니다. 뺄까요?`,'빼기',go):go()});
  on('#pfAdd',()=>{const k=uid('f',new Set(s.profileFields.map(p=>p.key)));s.profileFields.push({key:k,label:'새 칸',hint:''});re()});
  each('[data-pfdel]',b=>{s.profileFields.splice(+b.dataset.pfdel,1);re()});
  // positions
@@ -424,7 +435,7 @@ function bindExtra(el){const s=E.sc,sel=E.sel;if(sel.t==='theme')bindTheme(el);i
  on('#pAdd',()=>{s.positions.list.push({id:uid('pos',new Set(s.positions.list.map(p=>p.id))),name:'새 포지션',desc:'',bonus:{}});re()});
  each('[data-pdel]',b=>ask('이 포지션을 삭제할까요? 이 포지션만 하던 행동은 누구나 할 수 있게 바뀝니다.','삭제',()=>{const id=s.positions.list[+b.dataset.pdel].id;s.positions.list.splice(+b.dataset.pdel,1);forActs(a=>{if(a.pos===id)delete a.pos});if(!s.positions.list.length)s.positions=null;re()}));
  $$('[data-pbonus]',el).forEach(x=>x.onchange=()=>{s.positions.list[+x.dataset.pbonus].bonus=x.value?{[x.value]:1}:{};changed()});
- each('[data-pskadd]',b=>{s.positions.list[+b.dataset.pskadd].skill={name:'새 기술',desc:'',type:'attack',stat:'heart',power:7,cost:2};re()});
+ each('[data-pskadd]',b=>{s.positions.list[+b.dataset.pskadd].skill={name:'새 기술',desc:'',type:'attack',stat:SK[SK.length-1],power:7,cost:2};re()});
  each('[data-pskdel]',b=>{delete s.positions.list[+b.dataset.pskdel].skill;re()});
  // roles (old)
  on('#rAdd',()=>{s.roles=s.roles||[];s.roles.push({id:uid('role',new Set(s.roles.map(r=>r.id))),name:'새 역할',desc:'',bonus:{mind:1},main:'mind',skills:[{name:'기술',desc:'',type:'attack',stat:'mind',power:6,cost:2}]});re()});
@@ -491,7 +502,7 @@ function playScene(){const s=E.sel;if(s.t!=='scene')return;const sc=E.sc.chapter
   const t=[...fill(b.text)];p+=2;if(p>=t.length){done.push(pvBlock(b));box.innerHTML=done.join('');i++;p=0;pvT=setTimeout(step,260);return}
   box.innerHTML=done.join('')+pvBlock(b,t.slice(0,p).join(''));pvT=setTimeout(step,28)};step()}
 
-function renderAll(){if(!E.sc)return;fixSel();rTree();renderEd();rPv();statUI()}
+function renderAll(){if(!E.sc)return;syncSK(E.sc);fixSel();rTree();renderEd();rPv();statUI()}
 
 /* ---------- open dialog ---------- */
 function openModal(){modal(`<h3>시나리오 불러오기</h3>

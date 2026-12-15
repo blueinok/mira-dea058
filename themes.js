@@ -56,7 +56,7 @@ const PRESETS={
  'summer-green':{
   name:'여름녹음',
   note:'옅은 잎사귀색 바탕에 짙은 초록 글자, 선명한 에메랄드 강조. 둥근 모서리와 부드러운 그림자.',
-  keywords:['일상','힐링','캠프','시골','여름','숲','정원'],
+  keywords:['힐링','캠프','시골','여름','정원'],
   bg:'#ecfdf5',ink:'#064e3b',acc:'#059669',sup:'#a7f3d0',
   display:'Jua',deco:'Fredoka',story:'Gowun Batang',ui:'IBM Plex Sans KR',
   texture:'paper',edge:'soft',shadow:'soft',radius:16,headCase:'none',track:0
@@ -64,7 +64,7 @@ const PRESETS={
  'night-sea':{
   name:'밤바다',
   note:'짙은 남색 바탕, 물빛 하늘색 선과 강조. 각진 모서리와 은은한 빛 번짐.',
-  keywords:['SF','우주','군부','함대','로봇','기갑','사이버','바다','항구','sf'],
+  keywords:['SF','우주','군부','함대','로봇','기갑','사이버','항구','sf'],
   bg:'#0b1620',ink:'#e6f0f4',acc:'#38bdf8',sup:'#15324a',
   display:'Orbit',deco:'Orbitron',story:'IBM Plex Sans KR',ui:'IBM Plex Sans KR',
   texture:'scan',edge:'hard',shadow:'glow',radius:2,headCase:'upper',track:0.06
@@ -80,7 +80,7 @@ const PRESETS={
  'clear-sky':{
   name:'맑은 하늘',
   note:'하늘색 바탕에 분홍 포인트, 둥근 모서리와 부드러운 그림자.',
-  keywords:['일상','힐링','데이트','연애','학원','개그','daily'],
+  keywords:['힐링','데이트','연애','학원','개그','daily'],
   bg:'#eaf6ff',ink:'#1d2b3a',acc:'#db2777',sup:'#bae6fd',
   display:'Jua',deco:'Fredoka',story:'Gowun Batang',ui:'IBM Plex Sans KR',
   texture:'none',edge:'soft',shadow:'soft',radius:20,headCase:'none',track:0
@@ -104,7 +104,7 @@ const PRESETS={
  'desert-dust':{
   name:'모래바람',
   note:'모래빛 바탕에 올리브 패널, 진한 갈색 굵은 선, 빨간 강조. 만화식 그림자.',
-  keywords:['좀비','생존','아포칼립스','감염','바이러스','폐허','서바이벌','zombie','사막'],
+  keywords:['좀비','생존','아포칼립스','감염','바이러스','폐허','서바이벌','zombie'],
   bg:'#e6e0d2',ink:'#241a16',acc:'#c8402f',sup:'#69735a',
   display:'Do Hyeon',deco:'Black Ops One',story:'Gothic A1',ui:'IBM Plex Sans KR',
   texture:'grain',edge:'hard',shadow:'offset',radius:4,headCase:'upper',track:0.04
@@ -140,6 +140,78 @@ const PRESETS={
   bg:'#1f1a2e',ink:'#f2ecff',acc:'#5eead4',sup:'#3a2f55',
   display:'Song Myung',deco:'Cinzel',story:'Gowun Batang',ui:'IBM Plex Sans KR',
   texture:'stars',edge:'soft',shadow:'glow',radius:14,headCase:'none',track:0.01
+ },
+ 'neon-alley':{
+  name:'네온 골목',
+  note:'밤 도시의 짙은 남보라 바탕에 보랏빛 네온 강조. 현대 판타지, 이능력, 도시 괴담에.',
+  keywords:['현대 판타지','현대판타지','어반','도시','이능','헌터','각성','네온'],
+  bg:'#15142b',ink:'#eceaff',acc:'#a78bfa',sup:'#2d2a55',
+  display:'Do Hyeon',deco:'Oswald',story:'Gowun Dodum',ui:'IBM Plex Sans KR',
+  texture:'scan',edge:'soft',shadow:'glow',radius:10,headCase:'none',track:0.02
+ },
+ 'afternoon':{
+  name:'오후 햇살',
+  note:'따뜻한 크림 바탕에 꿀빛 강조. 둥근 모서리와 천 질감. 일상과 생활물에.',
+  keywords:['일상','생활','카페','동네','하루','슬라이스'],
+  bg:'#fff8ec',ink:'#3b2f24',acc:'#a2621c',sup:'#f1dfc0',
+  display:'Jua',deco:'Fredoka',story:'Gowun Dodum',ui:'IBM Plex Sans KR',
+  texture:'linen',edge:'soft',shadow:'soft',radius:18,headCase:'none',track:0
+ },
+ 'old-bookshop':{
+  name:'헌책방',
+  note:'누렇게 바랜 종이 바탕, 짙은 잉크 글자, 적갈색 도장 강조. 이중 테두리와 타자기 장식 글꼴.',
+  keywords:['탐정 조수','탐정조수','조수','사건','수사','의뢰','서재'],
+  bg:'#efe6d2',ink:'#2b2118',acc:'#8b3a2b',sup:'#d8c7a0',
+  display:'Nanum Myeongjo',deco:'Special Elite',story:'Nanum Myeongjo',ui:'IBM Plex Sans KR',
+  texture:'paper',edge:'double',shadow:'offset',radius:4,headCase:'none',track:0.01
+ },
+ 'old-castle':{
+  name:'고성',
+  note:'어두운 돌빛 바탕에 양피지 글자, 금빛 강조. 전통 판타지와 기사, 왕국 이야기에.',
+  keywords:['전통 판타지','하이 판타지','판타지','기사','왕국','용','검','모험'],
+  bg:'#1d1a14',ink:'#f1e7cf',acc:'#c9a54a',sup:'#3d3424',
+  display:'Hahmlet',deco:'Cinzel',story:'Noto Serif KR',ui:'IBM Plex Sans KR',
+  texture:'grain',edge:'double',shadow:'soft',radius:6,headCase:'none',track:0.02
+ },
+ 'tide':{
+  name:'물결',
+  note:'한낮 바다의 맑은 물빛 바탕에 깊은 청록 글자와 파도색 강조. 둥근 모서리.',
+  keywords:['바다','해변','섬','항해','해적','파도','인어'],
+  bg:'#eaf6fb',ink:'#0c3547',acc:'#0e7fae',sup:'#bfe4f1',
+  display:'Sunflower',deco:'Fredoka',story:'Gowun Batang',ui:'IBM Plex Sans KR',
+  texture:'linen',edge:'soft',shadow:'soft',radius:20,headCase:'none',track:0
+ },
+ 'moss':{
+  name:'이끼',
+  note:'이끼 낀 돌빛 바탕에 짙은 초록 글자와 잎색 강조. 종이 질감. 숲과 자연 이야기에.',
+  keywords:['숲','자연','정령','요정','나무','산'],
+  bg:'#e9eee0',ink:'#22301c',acc:'#4f7a2c',sup:'#c9d6b3',
+  display:'Song Myung',deco:'',story:'Gowun Batang',ui:'IBM Plex Sans KR',
+  texture:'paper',edge:'soft',shadow:'soft',radius:12,headCase:'none',track:0.01
+ },
+ 'dune':{
+  name:'모래언덕',
+  note:'볕에 그을린 모래색 바탕에 흙빛 글자, 테라코타 강조. 위아래 줄 테두리.',
+  keywords:['사막','오아시스','유적','대상','모래','황야'],
+  bg:'#f3e3c3',ink:'#3e2a17',acc:'#a85a24',sup:'#e2c08c',
+  display:'Black Han Sans',deco:'Oswald',story:'Gowun Batang',ui:'IBM Plex Sans KR',
+  texture:'grain',edge:'rule',shadow:'none',radius:4,headCase:'none',track:0.02
+ },
+ 'above-clouds':{
+  name:'구름 위',
+  note:'구름 같은 옅은 하늘 바탕에 남색 글자, 맑은 파랑 강조. 빛 번짐과 아주 둥근 모서리.',
+  keywords:['하늘 섬','하늘섬','공중','비공정','구름','하늘'],
+  bg:'#eef4ff',ink:'#1e2a4a',acc:'#3f6fd8',sup:'#d6e4ff',
+  display:'Gugi',deco:'Cinzel',story:'Gowun Batang',ui:'IBM Plex Sans KR',
+  texture:'none',edge:'soft',shadow:'glow',radius:22,headCase:'none',track:0.01
+ },
+ 'brass':{
+  name:'황동',
+  note:'그을린 가죽색 바탕에 바랜 종이 글자, 황동 강조. 신문 질감과 굵은 선, 만화식 그림자.',
+  keywords:['스팀펑크','증기','기관','톱니','비행선','발명'],
+  bg:'#231a12',ink:'#f0dfc0',acc:'#c98b3a',sup:'#4a3320',
+  display:'Do Hyeon',deco:'Special Elite',story:'Nanum Myeongjo',ui:'IBM Plex Sans KR',
+  texture:'news',edge:'hard',shadow:'offset',radius:3,headCase:'none',track:0.02
  }
 };
 /* 예전 테마 id → 새 id (이미 저장된 테마와 시나리오 파일을 그대로 읽기 위해) */
@@ -164,7 +236,8 @@ const pick=(v,list,d)=>Object.prototype.hasOwnProperty.call(list,v)?v:d;
 /* 시나리오에 맞는 장르 테마 id */
 function presetFor(sc){
  if(!sc)return 'winter-night';
- if(sc.themePreset&&pid(sc.themePreset))return pid(sc.themePreset);
+ const tp=sc.themePreset||(sc.theme&&typeof sc.theme==='object'&&sc.theme.preset);
+ if(tp&&pid(tp))return pid(tp);
  if(SCENARIO_PRESET[sc.id])return SCENARIO_PRESET[sc.id];
  const text=[sc.genre,sc.title,sc.tagline].join(' ').toLowerCase();
  let best=null,score=0;
@@ -193,7 +266,7 @@ function resolve(sc,override){
  const id=(override&&pid(override.preset))||presetFor(sc);
  const base=PRESETS[id];
  let t=clean(base,base);
- if(sc&&sc.theme&&(!SCENARIO_PRESET[sc.id]||sc.themePreset))t=clean(Object.assign({},t,sc.theme),t);
+ if(sc&&sc.theme&&(!SCENARIO_PRESET[sc.id]||sc.themePreset||sc.theme.preset))t=clean(Object.assign({},t,sc.theme),t);
  if(override)t=clean(Object.assign({},t,override),t);
  t.preset=id;
  return t;
