@@ -834,9 +834,7 @@ function lobby(){stopAud();
  const all=mySessions();
  const tab=S.lobTab||'new';
  app.innerHTML=`<div class="lob">
- <nav class="lnav"><a class="lbrand" href="#" id="lTop"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><g fill="#3b6ea8" transform="translate(0 2) scale(.62)"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></g><g fill="#1d1a2e" transform="translate(9 7) scale(.62)"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></g></svg><span>간편 세션 토스터</span></a>
- <div class="llinks"><a href="#start" data-go="start">시작하기</a><a href="#saved" data-go="saved">저장된 세션</a></div>
- <a class="lpill" href="editor.html">시나리오 편집기</a></nav>
+ <nav class="lnav"><a class="lbrand" href="#" id="lTop"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><g fill="#3b6ea8" transform="translate(0 2) scale(.62)"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></g><g fill="#1d1a2e" transform="translate(9 7) scale(.62)"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></g></svg><span>간편 세션 토스터</span></a></nav>
  <section class="lhero" id="start">
  <div class="lcopy"><div class="lkick"><span class="ldash"></span><i>롤플레잉 세션</i>${STAR('#3b6ea8',16)}</div>
  <h1 class="lh1"><span class="lout">함께하는</span><span>한 편의 이야기<em>.</em></span></h1>
@@ -857,7 +855,7 @@ function lobby(){stopAud();
  </div></section>
  <section class="lsec" id="saved"><div class="lhead"><h2><span class="lout">이 기기에</span> 저장된 세션</h2><span class="ll"></span></div>
  ${all.length?`<div class="lgrid">${all.map(x=>`<div class="lsv">${ticket(x)}<div class="lsvb"><button class="btn sm" data-tk="${esc(x.mode)}:${esc(x.code)}">이어가기</button><button class="btn sm ghost" data-del="${esc(x.mode)}:${esc(x.code)}">삭제</button></div></div>`).join('')}</div>`:`<p class="lempty">아직 이 기기에 저장된 세션이 없습니다. 다른 기기에서 저장한 세션 파일은 위의 ‘이어가기’로 올리세요.</p>`}</section>
- <footer class="lfoot">${STAR('#3b6ea8',14)}<span class="f">간편 세션 토스터</span><a href="editor.html">시나리오 편집기</a></footer></div>`;
+ <footer class="lfoot">${STAR('#3b6ea8',14)}<span class="f">간편 세션 토스터</span></footer></div>`;
  const go=id=>$('#'+id)?.scrollIntoView?.({behavior:'smooth'});
  const setTab=t=>{S.lobTab=t;$$('.ltog [data-st]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.st===t)));$$('.lpane').forEach(x=>x.hidden=x.dataset.pane!==t)};
  $$('.ltog [data-st]').forEach(b=>b.onclick=()=>{setTab(b.dataset.st);if(b.dataset.st==='join')setTimeout(()=>$('#code')?.focus({preventScroll:true}),50)});

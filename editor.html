@@ -136,7 +136,7 @@ details.sub{margin:8px 0}details.sub>summary{cursor:pointer;font-size:13px;color
 <body>
 <header class="top"><span class="brand"><a href="index.html" style="color:inherit;text-decoration:none">간편 세션 토스터</a> <span>시나리오 편집기</span></span><span class="pcnote">PC 화면 권장</span><button class="btn sm mtabs" id="bNav" aria-pressed="false">목록</button>
 <span id="stat">불러오는 중</span>
-<button class="btn sm" id="bOpen">불러오기</button><button class="btn sm ghost" id="bUndo" title="되돌리기 (Ctrl+Z)">되돌리기</button><button class="btn sm ghost" id="bRedo" title="다시 하기 (Ctrl+Shift+Z)">다시 하기</button><button class="btn sm ghost" id="bPv" aria-pressed="false">미리보기</button><button class="btn sm pri" id="bSave">파일로 저장</button><a class="btn sm ghost" href="index.html">홈으로</a></header>
+<button class="btn sm" id="bOpen">시나리오 불러오기</button><button class="btn sm ghost" id="bUndo" title="되돌리기 (Ctrl+Z)">되돌리기</button><button class="btn sm ghost" id="bRedo" title="다시 하기 (Ctrl+Shift+Z)">다시 하기</button><button class="btn sm ghost" id="bPv" aria-pressed="false">미리보기</button><button class="btn sm pri" id="bSave">파일로 저장</button><a class="btn sm ghost" href="index.html">홈으로</a></header>
 <div class="lay"><nav class="tree" id="tree" aria-label="시나리오 구조"></nav><main class="ed" id="ed"><p class="mut">시나리오를 불러오는 중입니다.</p></main><aside class="pv" id="pv" aria-label="미리보기"></aside></div>
 <script>
 {
@@ -144,7 +144,6 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const FILES=['sf-guardians','arcana-academy','locked-manor','night-shift','dead-zone','crimson-pact','ashen-crown','sunny-days'];
 const WXS=[['','없음']].concat(((window.SsangWeather&&SsangWeather.list)||[]).filter(x=>x.id!=='none').map(x=>[x.id,x.name]));
 const ART_KW=[['sf',['sf','우주','군부','함대','로봇','사이버','기갑']],['vampire',['뱀파이어','흡혈','고딕']],['zombie',['좀비','생존','아포칼립스']],['horror',['괴담','호러','공포','귀신']],['mystery',['추리','미스터리','탐정','수사']],['magic',['마법','판타지','아카데미','이능']],['daily',['일상','힐링','연애','데이트']]];
 const artOf=g=>{g=String(g||'').toLowerCase();for(const[k,w]of ART_KW)if(w.some(x=>g.includes(x)))return k;return'default'};
@@ -504,27 +503,19 @@ function playScene(){const s=E.sel;if(s.t!=='scene')return;const sc=E.sc.chapter
 
 function renderAll(){if(!E.sc)return;syncSK(E.sc);fixSel();rTree();renderEd();rPv();statUI()}
 
-/* ---------- open dialog ---------- */
-function openModal(){modal(`<h3>시나리오 불러오기</h3>
- <div class="row"><button class="btn pri" id="oF">시나리오 파일 열기</button><span class="small mut">편집기에서 저장한 .json 파일</span></div>
- <label>샘플을 복사해서 시작</label><div class="row">${FILES.map(f=>`<button class="btn sm" data-sp="${f}">${esc(E.base[f]?.title||f)}</button>`).join('')}</div>
- <div class="row" style="margin-top:14px"><button class="btn" id="oNew">빈 시나리오로 시작</button><button class="btn ghost" id="oJ">JSON 붙여 넣기</button><button class="btn ghost" id="oX">지금 시나리오 JSON 복사</button></div>`,(m,cl)=>{
- const guard=f=>()=>{if(E.dirty)ask('저장하지 않은 변경이 있습니다. 버리고 열까요?','버리고 열기',()=>{cl();f()});else{cl();f()}};
- $('#oF',m).onclick=guard(()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.style.display='none';document.body.append(i);i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.chapters))throw 0;load(o,null);toast('‘'+(o.title||'시나리오')+'’을(를) 열었습니다.')}catch(e){toast('시나리오 파일을 읽지 못했습니다.')}};i.click()});
- $$('[data-sp]',m).forEach(b=>b.onclick=guard(()=>{const sc=clone(E.base[b.dataset.sp]);if(!sc){toast('샘플을 불러오지 못했습니다.');return}sc.title=sc.title+' (내 버전)';sc.id='';load(sc,null);E.dirty=true;statUI()}));
- $('#oNew',m).onclick=guard(()=>{load(blank(),null);E.dirty=true;statUI()});
- $('#oX',m).onclick=()=>copy(JSON.stringify(E.sc,null,1),'시나리오 JSON을');
- $('#oJ',m).onclick=()=>{cl();modal(`<h3>JSON 붙여 넣기</h3><textarea id="jt" rows="10" style="font-family:monospace;font-size:13px"></textarea><p class="small" id="je" style="color:var(--bad)"></p><button class="btn pri" id="jo">열기</button>`,(m2,c2)=>{$('#jo',m2).onclick=()=>{try{const o=JSON.parse($('#jt',m2).value);if(!o||!Array.isArray(o.chapters))throw new Error('chapters가 없습니다');c2();load(o,null);E.dirty=true;statUI()}catch(e){$('#je',m2).textContent='읽지 못했습니다: '+e.message}}})}})}
+/* ---------- open file ---------- */
+function openFile(){const pick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.style.display='none';document.body.append(i);i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.chapters))throw 0;load(o,null);toast('‘'+(o.title||'시나리오')+'’을(를) 열었습니다.')}catch(e){toast('시나리오 파일을 읽지 못했습니다. 편집기에서 저장한 .json 파일인지 확인해 주세요.')}};i.click()};
+ if(E.dirty)ask('저장하지 않은 변경이 있습니다. 버리고 다른 시나리오를 열까요?','버리고 열기',pick);else pick()}
 
 /* ---------- boot ---------- */
-$('#bOpen').onclick=openModal;$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;$('#bSave').onclick=save;
+$('#bOpen').onclick=openFile;$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;$('#bSave').onclick=save;
 $('#bPv').onclick=()=>{const on=!document.body.classList.toggle('pvon')?false:true;$('#bPv').setAttribute('aria-pressed',String(on))};
 $('#bNav').onclick=()=>{const on=document.body.classList.toggle('navon');$('#bNav').setAttribute('aria-pressed',String(on))};
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!$('.ov')){e.preventDefault();e.shiftKey?redo():undo()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
 window.addEventListener('beforeunload',e=>{if(E.dirty){e.preventDefault();e.returnValue=''}});
-(async()=>{await Promise.all(FILES.map(async f=>{try{const r=await fetch('scenarios/'+f+'.json');E.base[f]=await r.json()}catch(e){}}));
+(()=>{
  const d=LS.get('ssang:edDraft',null);
- if(d&&d.sc&&Array.isArray(d.sc.chapters)){load(d.sc,d.libId);E.dirty=true;statUI();toast('저장하지 않았던 작업을 이어서 엽니다.')}else{load(blank(),null);E.dirty=false;statUI();setTimeout(openModal,50)}
+ if(d&&d.sc&&Array.isArray(d.sc.chapters)){load(d.sc,d.libId);E.dirty=true;statUI();toast('저장하지 않았던 작업을 이어서 엽니다.')}else{load(blank(),null);E.dirty=false;statUI()}
 })();
 }
 </script>
