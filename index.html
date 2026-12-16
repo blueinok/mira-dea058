@@ -733,10 +733,10 @@ class PeerStore extends LocalStore{
   pr.on('error',e=>{if(pr!==this.peer||this.dead)return;const t=e&&e.type;if(t==='unavailable-id'&&mode==='claim')this.open('join');else if(t==='peer-unavailable'){this.status(this.ok?'reconnecting':'norec');this.retry(2500)}else if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'){this.status('offline');this.retry(5000)}});
   pr.on('disconnected',()=>{if(pr===this.peer&&!this.dead)try{pr.reconnect()}catch(e){}})}
  retry(ms){if(this.dead)return;clearTimeout(this.rt);this.rt=setTimeout(()=>this.open('claim'),Math.min(ms*(1+this.tries++/3),20000))}
- dial(){if(this.dead)return;this.status(this.ok?'reconnecting':'dialing');this.lastPong=Date.now();this.wire(this.peer.connect(PEER_PFX+this.code,{reliable:true}))}
- wire(c){c.on('open',()=>{this.conns.add(c);if(!this.host)try{c.send({o:'hi',seat:this.me(),docs:this.d.docs})}catch(e){}});
+ dial(){if(this.dead)return;this.status(this.ok?'reconnecting':'dialing');this.lastPong=Date.now();this.wire(this.peer.connect(PEER_PFX+this.code,{reliable:true}));clearTimeout(this.dt);this.dt=setTimeout(()=>{if(!this.dead&&!this.host&&!this.live().length)this.status('stuck')},15000)}
+ wire(c){c.on('open',()=>{c._op=1;clearTimeout(this.dt);this.conns.add(c);if(!this.host)try{c.send({o:'hi',seat:this.me(),docs:this.d.docs})}catch(e){}});
   c.on('data',m=>this.recv(m,c));
-  c.on('close',()=>{this.conns.delete(c);this.cseat.delete(c);if(this.dead)return;if(this.host){this.status(this.live().length?'guest':'hosting');this.setPres()}else{this.status('lost');this.setPres();this.retry(1500)}});
+  c.on('close',()=>{this.conns.delete(c);this.cseat.delete(c);if(this.dead)return;if(!this.host&&!c._op){this.status('stuck');this.retry(4000);return}if(this.host){this.status(this.live().length?'guest':'hosting');this.setPres()}else{this.status('lost');this.setPres();this.retry(1500)}});
   c.on('error',()=>{})}
  setPres(){const me=this.me();if(this.host){const l=[me,...this.cseat.values()].filter(x=>typeof x==='string');this.pres=[...new Set(l)];this.cast({o:'pres',seats:this.pres})}else if(!this.live().length)this.pres=me?[me]:[];S.onPres&&S.onPres(this)}
  here(){const me=this.me();if(me===this.lastMe)return;this.lastMe=me;if(this.host||!this.live().length)this.setPres();else this.cast({o:'here',seat:me})}
@@ -771,8 +771,8 @@ class PeerStore extends LocalStore{
 const plainWeb=()=>typeof window.claude?.use!=='function';
 const onlineOK=()=>!!S.db||S.net==='p2p';
 function roomStore(code,make){if(S.db)return new DbStore(S.db);if(make)return new LocalStore(code,'ssang:peer:');return new PeerStore(code)}
-S.onPeer=(x,st)=>{if(st!==S.store)return;const t={hosting:'다른 사람이 들어오기를 기다리는 중입니다. 이 화면을 열어 두세요.',guest:'다른 사람이 들어왔습니다.',joined:'방에 들어왔습니다.',lost:'연결이 끊겼습니다. 다시 잇는 중입니다.',norec:'이 기기에는 아직 이 방의 기록이 없습니다. 기록을 가진 사람이 들어오면 이어집니다. 코드가 맞는지도 확인해 주세요.',reconnecting:'다시 잇는 중입니다.',offline:'연결 서버에 닿지 못했습니다. 다시 시도하는 중입니다.',fail:'이 브라우저에서는 온라인 방을 열 수 없습니다.'}[x];
- let el=$('#peerNote');if(!el){el=document.createElement('p');el.id='peerNote';el.className='peernote';el.setAttribute('role','status');el.hidden=true;document.body.append(el)}S.peerX=x;el.textContent=t||'';el.hidden=!t||x==='joined'||x==='guest'||x==='reconnecting'||x==='hosting';if(t&&(x==='guest'||x==='lost'))toast(t);if($('#ld')&&t&&x!=='joined')$('#ld').textContent=t};
+S.onPeer=(x,st)=>{if(st!==S.store)return;const t={hosting:'다른 사람이 들어오기를 기다리는 중입니다. 이 화면을 열어 두세요.',guest:'다른 사람이 들어왔습니다.',joined:'방에 들어왔습니다.',lost:'연결이 끊겼습니다. 다시 잇는 중입니다.',norec:'이 기기에는 아직 이 방의 기록이 없습니다. 기록을 가진 사람이 들어오면 이어집니다. 코드가 맞는지도 확인해 주세요.',reconnecting:'다시 잇는 중입니다.',offline:'연결 서버에 닿지 못했습니다. 다시 시도하는 중입니다.',fail:'이 브라우저에서는 온라인 방을 열 수 없습니다.',stuck:'방을 연 기기와 직접 연결되지 않습니다. 그 기기에서 방 화면이 열려 있는지 확인해 주세요. 휴대폰 데이터망에서는 연결이 막힐 수 있으니 두 기기를 같은 와이파이에 두고 기다려 주세요. 계속 다시 시도합니다.'}[x];
+ let el=$('#peerNote');if(!el){el=document.createElement('p');el.id='peerNote';el.className='peernote';el.setAttribute('role','status');el.hidden=true;document.body.append(el)}S.peerX=x;el.textContent=t||'';el.hidden=!t||x==='joined'||x==='guest'||x==='reconnecting'||x==='hosting';if(t&&(x==='guest'||x==='lost'||(x==='stuck'&&S.peerX0!=='stuck')))toast(t);S.peerX0=x;if($('#ld')&&t&&x!=='joined')$('#ld').textContent=t};
 const wfail=e=>{console.warn(e);if(e&&e.code==='peer_offline')return toast('연결이 끊겨 저장하지 못했습니다. 다시 이어지면 다시 해 주세요.');toast(e&&e.code==='invalid_argument'?'저장하지 못했습니다. 이 페이지에 참여자 이상 권한이 있어야 쓸 수 있습니다.':e&&e.code==='quota_exceeded'?'저장 공간이 가득 찼습니다. 오래된 방을 정리해 주세요.':'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.')};
 
 /* ---------- game helpers ---------- */
@@ -897,7 +897,7 @@ function lobby(){stopAud();
  $$('[data-del]').forEach(b=>b.onclick=()=>delSess(b.dataset.del));
  rDone();
  $('#fNew').onsubmit=e=>{e.preventDefault();createRoom()};
- $('#fCode').onsubmit=e=>{e.preventDefault();const pc=parseCode($('#code').value);if(!pc)return toast('코드는 6자리 방 코드나 ZBGU6F-A 같은 자리 코드입니다.');if(!onlineOK())return toast('온라인 방에 연결할 수 없습니다.');S.forceSeat=null;enter(pc.code,'online',pc.seat)};
+ $('#fCode').onsubmit=e=>{e.preventDefault();const pc=parseCode($('#code').value);if(!pc)return toast('코드는 6자리 방 코드나 ZBGU6F-A 같은 자리 코드입니다.');if(!onlineOK()){if(S.net==='checking'||S.net==='slow'){toast('연결을 준비하는 중입니다. 준비되면 바로 들어갑니다.');pendingRoute=true;location.hash='r-'+pc.code+(pc.seat?'-'+SL[ALLS.indexOf(pc.seat)]:'');return}return toast('온라인 방에 연결할 수 없습니다.')}S.forceSeat=null;enter(pc.code,'online',pc.seat)};
  netUI();rUp();rCardUp();
 }
 function rCardUp(){const u=$('#cardUp');if(!u)return;const img=S.upCard;
