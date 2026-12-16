@@ -787,6 +787,10 @@ const topStats=s=>[...SK].sort((a,b)=>sv(s,b)-sv(s,a)||SK.indexOf(a)-SK.indexOf(
 const skillsOf=s=>{if(!S.sc?.skills)return[];const t=topStats(s).slice(0,2).map(k=>S.sc.skills[k]);const p=role(s)?.skill;return p?[...t,p]:t};
 const posOk=(x,s)=>!x.pos||S.seats[s]?.pos===x.pos||!SEATS.some(t=>S.seats[t]?.pos===x.pos);
 const posName=id=>S.sc?.positions?.list.find(p=>p.id===id)?.name||'';
+const SL='ABCD';const seatCode=s=>S.code+'-'+(SL[ALLS.indexOf(s)]||'A');
+function parseCode(v){v=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(/^[A-Z0-9]{6}$/.test(v))return{code:v,seat:null};const m=/^([A-Z0-9]{6})([A-D1-4])$/.exec(v);if(!m)return null;const i=SL.includes(m[2])?SL.indexOf(m[2]):+m[2]-1;return{code:m[1],seat:ALLS[i]}}
+function seatPos(s){const P=S.sc?.positions;if(!P||!P.distinct||P.list.length<SEATS.length)return null;const c=S.seats[s];if(c?.pos&&P.list.some(r=>r.id===c.pos))return c.pos;const tk=others(s).map(x=>S.seats[x]?.pos).filter(Boolean);const d=P.list[SEATS.indexOf(s)];if(d&&!tk.includes(d.id))return d.id;return(P.list.find(r=>!tk.includes(r.id))||{}).id||null}
+const seatLabel=s=>seatOrd(s)+' 자리'+(seatPos(s)?' · '+posName(seatPos(s)):'');
 const sceneAt=(st=S.st)=>S.sc?.chapters[st.ci]?.scenes[st.si];
 const skey=(st=S.st)=>st.ci+'-'+st.si;
 const hasF=(f,st)=>{const m=/^#([a-z][a-z0-9_]*)(>=|<)(-?\d+)$/.exec(f);if(m){const v=(st.counters||{})[m[1]]||0;return m[2]==='>='?v>=+m[3]:v<+m[3]}return st.flags.includes(f)};
@@ -824,11 +828,11 @@ function libSub(){try{S.db.collection('library').onSnapshot(s=>{const seen=new S
  for(const sc of[...S.order])if(sc._lib&&!seen.has(sc.id)){delete S.scen[sc.id];S.order=S.order.filter(x=>x!==sc)}
  const g=$('#scPick');if(g&&!S.code){const v=$('#scPick input:checked')?.value;g.innerHTML=S.order.map((x,i)=>scCard(x,'sc',v?x.id===v:i===0)).join('')}},e=>console.warn(e))}catch(e){console.warn(e)}}
 let pendingRoute=false;
-function route(){const h=location.hash.slice(1);const m=/^([rl])-([A-Z0-9]{6})$/.exec(h);
+function route(){const h=location.hash.slice(1);const m=/^([rl])-([A-Z0-9]{6})(?:-([A-D]))?$/.exec(h);
  if(!m){if(S.code)lobby();return}
- const mode=m[1]==='r'?'online':'local',code=m[2];if(S.code===code&&S.mode===mode)return;
+ const mode=m[1]==='r'?'online':'local',code=m[2],fs=m[3]&&mode==='online'?ALLS[SL.indexOf(m[3])]:null;if(S.code===code&&S.mode===mode&&!fs)return;if(fs){saveSeat(code,fs);if(S.code===code&&S.mode===mode){S.forceSeat=fs;S.me=fs;S.view=null;refresh();return}}
  if(mode==='online'&&!onlineOK()){if(S.net==='checking'||S.net==='slow'){pendingRoute=true;return}toast('이 화면에서는 온라인 방을 열 수 없습니다.');return}
- enter(code,mode)}
+ enter(code,mode,fs)}
 window.addEventListener('hashchange',route);
 
 /* ---------- lobby ---------- */
@@ -870,7 +874,7 @@ function lobby(){stopAud();
  <div class="lcta"><button class="lbtn dk" id="goCont">이어가기 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>
  <div class="panel lstart">
  <div class="ltog" role="tablist" aria-label="시작 방법"><button type="button" role="tab" data-st="join" aria-selected="${tab==='join'}">코드로 입장</button><button type="button" role="tab" data-st="new" aria-selected="${tab==='new'}">새 세션 만들기</button></div>
- <div class="lpane" data-pane="join"${tab==='join'?'':' hidden'}><form id="fCode"><label for="code">방 코드</label><div class="lcode"><input id="code" maxlength="6" placeholder="6자리 코드" autocomplete="off"><button class="lbtn co" type="submit">들어가기</button></div></form><p class="mut small" style="margin:12px 0 0">방을 연 사람에게 받은 6자리 코드를 넣으세요.</p></div>
+ <div class="lpane" data-pane="join"${tab==='join'?'':' hidden'}><form id="fCode"><label for="code">방 코드</label><div class="lcode"><input id="code" maxlength="9" placeholder="예: ZBGU6F 또는 ZBGU6F-A" autocomplete="off"><button class="lbtn co" type="submit">들어가기</button></div></form><p class="mut small" style="margin:12px 0 0">방을 연 사람에게 받은 코드를 넣으세요. 뒤에 -A, -B가 붙은 자리 코드로 들어오면 늘 그 자리로 들어가며, 기기를 바꿔도 그 캐릭터를 이어서 합니다.</p></div>
  <form id="fNew" class="lpane lnewf" data-pane="new"${tab==='new'?'':' hidden'}>
  <div class="seg" id="modeSeg" hidden><label><input type="radio" name="mode" value="online"> 온라인</label><label><input type="radio" name="mode" value="local"> 이 기기</label></div><div id="netNote" class="netnote" hidden></div>
  <label>인원</label><div class="seg" id="plSeg">${[1,2,3,4].map(n=>`<label><input type="radio" name="pl" value="${n}"${n===2?' checked':''}> ${n}명</label>`).join('')}</div>
@@ -893,7 +897,7 @@ function lobby(){stopAud();
  $$('[data-del]').forEach(b=>b.onclick=()=>delSess(b.dataset.del));
  rDone();
  $('#fNew').onsubmit=e=>{e.preventDefault();createRoom()};
- $('#fCode').onsubmit=e=>{e.preventDefault();const c=$('#code').value.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c))return toast('방 코드는 6자리입니다.');if(!onlineOK())return toast('온라인 방에 연결할 수 없습니다.');enter(c,'online')};
+ $('#fCode').onsubmit=e=>{e.preventDefault();const pc=parseCode($('#code').value);if(!pc)return toast('코드는 6자리 방 코드나 ZBGU6F-A 같은 자리 코드입니다.');if(!onlineOK())return toast('온라인 방에 연결할 수 없습니다.');S.forceSeat=null;enter(pc.code,'online',pc.seat)};
  netUI();rUp();rCardUp();
 }
 function rCardUp(){const u=$('#cardUp');if(!u)return;const img=S.upCard;
@@ -948,9 +952,9 @@ function presDrop(c){if(!c)return;const p=LS.get('ssang:pres:'+c,{})||{};delete 
 setInterval(presBeat,4000);addEventListener('pagehide',()=>presDrop(S.code));
 function mySeat(code){const t=SS.get('ssang:seat:'+code);if(t)return t;const l=LS.get('ssang:seat:'+code,null);if(l&&presOthers(code).some(v=>v.seat===l))return null;return l}
 function saveSeat(code,seat){SS.set('ssang:seat:'+code,seat);if(seat)LS.set('ssang:seat:'+code,seat);else LS.del('ssang:seat:'+code)}
-function enter(code,mode){
- leave();S.code=code;S.mode=mode;S.scParts=[];S.scKey=null;S.store=mode==='online'?roomStore(code):new LocalStore(code);
- S.me=mode==='local'?'p1':mySeat(code);presBeat();
+function enter(code,mode,seat){
+ const fs=seat||null;leave();S.forceSeat=fs;if(fs&&mode==='online')saveSeat(code,fs);S.code=code;S.mode=mode;S.scParts=[];S.scKey=null;S.store=mode==='online'?roomStore(code):new LocalStore(code);
+ S.me=mode==='local'?'p1':(fs||mySeat(code));presBeat();
  const h=(mode==='online'?'r-':'l-')+code;if(location.hash.slice(1)!==h)location.hash=h;
  app.innerHTML=`<div class="wrap" style="padding-top:40px"><p id="ld">방 ${esc(code)}을 여는 중입니다…</p></div>`;
  let got=false;const tm=setTimeout(()=>{if(!got&&$('#ld'))$('#ld').textContent='방 정보를 아직 받지 못했습니다. 연결을 기다리는 중입니다.'},10000);
@@ -970,7 +974,7 @@ function enter(code,mode){
  S.unsubs.push(S.store.subLog(P()+'/log',l=>{S.log=l.map(privView).filter(Boolean);S.logReady=true;renderLog();rOoc();refresh();vwSync()},err));
  S.unsubs.push(S.store.subLog(P()+'/ooc',l=>{S.ooc=l;rOoc()},err));
 }
-function onMeta(d){S.meta=d;setSeats(d.players||2);{const pn=$('#peerNote');if(pn&&S.peerX==='hosting')pn.hidden=SEATS.length<2}if(S.mode==='online'&&S.me&&!SEATS.includes(S.me)){S.me=null;saveSeat(S.code,null)}let sc=null,key='';
+function onMeta(d){S.meta=d;setSeats(d.players||2);{const pn=$('#peerNote');if(pn&&S.peerX==='hosting')pn.hidden=SEATS.length<2}if(S.mode==='online'&&S.me&&!SEATS.includes(S.me)){if(S.forceSeat===S.me)toast('이 방에는 그 자리가 없습니다. 자리를 골라 주세요.');S.me=null;S.forceSeat=null;saveSeat(S.code,null)}let sc=null,key='';
  const bad=()=>{app.innerHTML=`<div class="wrap" style="padding-top:40px"><h2>시나리오를 불러오지 못했습니다</h2><button class="btn" id="bk">홈으로</button></div>`;$('#bk').onclick=lobby};
  if(d.scen){key='h:'+d.scen.h;if(S.scKey===key)sc=S.sc;else{const ps=(S.scParts||[]).filter(x=>x.h===d.scen.h).sort((a,b)=>a.t-b.t);
   if(ps.length<d.scen.n){if(!S.sc)app.innerHTML=`<div class="wrap" style="padding-top:40px"><p id="ld">시나리오를 받는 중입니다… (${ps.length}/${d.scen.n})</p></div>`;return}
@@ -993,7 +997,7 @@ function draw(){
  rTop();rParty();stick(rStage);rNpcs();rClues();rOoc();maybeResolve();ensurePosted();vwSync();rDeco();noteSess();
 }
 function seatPicker(){S.view='seat';
- app.innerHTML=`<div class="wrap" style="padding:40px 20px;max-width:760px"><button class="btn ghost" id="bk">⌂ 홈</button><h2 style="margin-top:14px">어느 자리로 들어갈까요?</h2><p class="mut">${esc(S.meta.title)} · ${esc(S.sc.title)} · 방 코드 <b>${esc(S.code)}</b></p><div class="grid2">${SEATS.map(s=>{const c=S.seats[s];return`<div class="panel"><h3>${seatOrd(s)} 자리</h3><p class="mut">${c?.name?`${esc(c.name)} — 이미 캐릭터가 있습니다. 같은 사람이 다른 기기에서 이어서 할 때 고르세요.`:'비어 있습니다.'}</p><button class="btn${c?.name?'':' pri'}" data-seat="${s}">이 자리로 들어가기</button></div>`}).join('')}</div></div>`;
+ app.innerHTML=`<div class="wrap" style="padding:40px 20px;max-width:760px"><button class="btn ghost" id="bk">⌂ 홈</button><h2 style="margin-top:14px">어느 자리로 들어갈까요?</h2><p class="mut">${esc(S.meta.title)} · ${esc(S.sc.title)} · 방 코드 <b>${esc(S.code)}</b></p><div class="grid2">${SEATS.map(s=>{const c=S.seats[s];return`<div class="panel"><h3>${esc(seatLabel(s))}</h3><p class="mut small">자리 코드 <b>${esc(seatCode(s))}</b></p><p class="mut">${c?.name?`${esc(c.name)} — 이미 캐릭터가 있습니다. 같은 사람이 다른 기기에서 이어서 할 때 고르세요.`:'비어 있습니다.'}</p><button class="btn${c?.name?'':' pri'}" data-seat="${s}">이 자리로 들어가기</button></div>`}).join('')}</div></div>`;
  $('#bk').onclick=lobby;$$('[data-seat]').forEach(b=>b.onclick=()=>{S.me=b.dataset.seat;saveSeat(S.code,S.me);presBeat();S.view=null;refresh()})}
 
 /* ---------- creator ---------- */
@@ -1013,7 +1017,7 @@ function creator(seat){S.view='create';S.crSeat=seat;S.editing=S.editing?seat:nu
  <label for="cSecret">비밀 (선택)</label><textarea id="cSecret" rows="2" maxlength="300" placeholder="프로필에서 흐리게 가려집니다. 같은 방 사람은 눌러서 볼 수 있으니 약속으로 지켜 주세요.">${esc(c.secret||'')}</textarea>
  <label>캐릭터 이미지 (선택)</label><div class="row"><button type="button" class="btn sm" id="cImg">이미지 고르기</button><button type="button" class="btn sm ghost" id="cImgX"${img?'':' hidden'}>이미지 빼기</button><span class="mut small">정사각형으로 잘려 프로필과 로그에 보입니다.</span></div>
  <label>테마 색</label><div class="sw" id="sw">${COLORS.map(x=>`<button type="button" style="background:${x}" data-c="${x}" aria-label="색 ${x}" aria-pressed="${x===color}"></button>`).join('')}<input type="color" id="cCol" value="${color}" style="width:52px;height:40px;padding:2px" aria-label="직접 고르기"></div>
- ${sc.positions?`<label>${esc(sc.positions.label)} *</label><div class="roles">${sc.positions.list.map(r=>{const tk=sc.positions.distinct&&oth.filter(o=>o.pos===r.id).length>=Math.ceil(SEATS.length/sc.positions.list.length);return`<label class="role"><input type="radio" name="role" value="${esc(r.id)}"${c.pos===r.id?' checked':''}${tk?' disabled':''}><b>${esc(r.name)}</b> <span class="mut small">${Object.entries(r.bonus).map(([k,v])=>`${esc(sc.stats[k])} ${sgn(v)}`).join(', ')}${tk?' · 다른 사람이 골랐습니다':''}</span><small>${esc(r.desc)}</small>${r.skill?`<small>전투 기술 · ${esc(r.skill.name)}: ${esc(r.skill.desc)}</small>`:''}</label>`}).join('')}</div>`:''}
+ ${sc.positions?`<label>${esc(sc.positions.label)} *</label><div class="roles">${sc.positions.list.map(r=>{const tk=sc.positions.distinct&&oth.filter(o=>o.pos===r.id).length>=Math.ceil(SEATS.length/sc.positions.list.length);const fx=seatPos(seat),lk=fx&&fx!==r.id,ck=fx?fx===r.id:c.pos===r.id;return`<label class="role"><input type="radio" name="role" value="${esc(r.id)}"${ck?' checked':''}${tk||lk?' disabled':''}><b>${esc(r.name)}</b> <span class="mut small">${Object.entries(r.bonus).map(([k,v])=>`${esc(sc.stats[k])} ${sgn(v)}`).join(', ')}${lk?' · 다른 자리의 '+esc(sc.positions.label)+'입니다':tk?' · 다른 사람이 골랐습니다':''}</span><small>${esc(r.desc)}</small>${r.skill?`<small>전투 기술 · ${esc(r.skill.name)}: ${esc(r.skill.desc)}</small>`:''}</label>`}).join('')}</div>`:''}
  <label>능력치 <span class="mut small" id="pts"></span></label><div id="stats"></div>
  <div class="row" style="margin-top:20px"><button class="btn pri" type="submit">저장</button>${S.editing?'<button class="btn" type="button" id="cc">취소</button>':''}</div>
  </div><aside class="prev panel" id="pv"></aside></form>`;
@@ -1604,7 +1608,7 @@ function vwSync(force){const v=S.vw;if(!v)return;const L=vwList();if(L.length!==
 function menu(){const on=S.mode==='online';modal(`<h3>설정</h3><div class="list">
  <div class="li"><span>로그로 내보내기<br><span class="mut small">지금까지의 세션 로그를 파일로 내려받습니다.</span></span><button class="btn sm" id="mLog">내보내기</button></div>
  <div class="li"><span>한 문단씩 보기<br><span class="mut small">로그를 한 문단씩 크게 넘겨 봅니다.</span></span><button class="btn sm" id="mView">열기</button></div>
- ${on?`<div class="li"><span>방 코드 <b>${esc(S.code)}</b><br><span class="mut small">함께할 사람은 홈의 ‘코드로 입장’에 이 코드를 넣습니다.${S.db?'':' 기록은 함께하는 사람들의 기기에 각각 남고, 먼저 들어온 사람이 방을 엽니다.'}</span></span><button class="btn sm" id="mCode">복사</button></div>`:''}
+ ${on?`<div class="li"><span>방 코드 <b>${esc(S.code)}</b><br><span class="mut small">함께할 사람은 홈의 ‘코드로 입장’에 이 코드를 넣습니다.${S.db?'':' 기록은 함께하는 사람들의 기기에 각각 남고, 먼저 들어온 사람이 방을 엽니다.'}</span></span><button class="btn sm" id="mCode">복사</button></div>${SEATS.map(x=>`<div class="li"><span>${esc(seatLabel(x))}${x===S.me?' (나)':''} <b>${esc(seatCode(x))}</b><br><span class="mut small">이 코드로 들어오면 늘 이 자리로 들어갑니다. 기기를 바꿀 때 쓰세요.</span></span><button class="btn sm" data-sc="${x}">복사</button></div>`).join('')}`:''}
  <div class="li"><span>세션 저장<br><span class="mut small">세션 전체를 파일로 내려받습니다. 다른 기기에서 홈의 ‘이어가기’로 올리면 이어집니다.</span></span><button class="btn sm pri" id="mSave">파일로 저장</button></div>
  <div class="li"><span>인원<br><span class="mut small">늘리면 새 자리에서 캐릭터를 만듭니다. 줄이면 뒤쪽 자리의 캐릭터가 이야기에서 빠집니다.</span></span><select id="mPl" aria-label="인원">${[1,2,3,4].map(n=>`<option value="${n}"${n===SEATS.length?' selected':''}>${n}명</option>`).join('')}</select></div>
  <div class="li"><span>배경 그림<br><span class="mut small">보통은 시나리오 편집기에서 장마다 넣습니다. 이 방에서만 바꿀 때 씁니다.</span></span><button class="btn sm" id="mBg">바꾸기</button></div>
@@ -1614,7 +1618,7 @@ function menu(){const on=S.mode==='online';modal(`<h3>설정</h3><div class="lis
  <div class="li"><span>시나리오 바꾸기 (AU)<br><span class="mut small">캐릭터 프로필은 두고 처음부터 다른 시나리오로 시작합니다.</span></span><button class="btn sm" id="mSwap">바꾸기</button></div>
  <div class="li"><span>세션 끝내기<br><span class="mut small">로그를 html 백업 파일로 내려받고, 홈의 ‘완료된 세션’으로 옮깁니다.</span></span><button class="btn sm" id="mEnd">끝내기</button></div></div>`,(m,close)=>{
  $('#mEnd',m).onclick=()=>{close();endSession()};
- $('#mCode',m)&&($('#mCode',m).onclick=()=>copy(S.code,'방 코드를'));$('#mFx',m).onchange=e=>{window.SsangFx&&SsangFx.setOff(!e.target.checked);if(e.target.checked)playFx('shake')};
+ $('#mCode',m)&&($('#mCode',m).onclick=()=>copy(S.code,'방 코드를'));$$('[data-sc]',m).forEach(b=>b.onclick=()=>copy(seatCode(b.dataset.sc),seatLabel(b.dataset.sc)+' 코드를'));$('#mFx',m).onchange=e=>{window.SsangFx&&SsangFx.setOff(!e.target.checked);if(e.target.checked)playFx('shake')};
  $('#mLog',m).onclick=()=>{close();dlLog()};$('#mView',m).onclick=()=>{close();viewMode()};$('#mSave',m).onclick=saveBackup;$('#mBg',m).onclick=()=>{close();bgModal(S.st?.ci||0)};$('#mLook',m).onclick=()=>{close();lookModal()};
  $('#mPl',m).onchange=async e=>{const n=+e.target.value;try{await S.store.upd(P(),{players:n});setSeats(n);await mutate(st=>{let ch=false;SEATS.forEach(x=>{if(st.hp&&st.hp[x]==null){st.hp[x]=maxHp(x);ch=true}});if(!ch)return false});close();toast(n+'명으로 바꿨습니다.');refresh()}catch(err){wfail(err)}};
  $('#mSwap',m).onclick=()=>{close();swapModal()};
