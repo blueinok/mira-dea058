@@ -660,7 +660,7 @@ function norm0(o){
    s.choices=(Array.isArray(s.choices)?s.choices:[]).filter(Boolean).slice(0,6).map(ch=>act(ch,'text'));
    s.requires=arr(s.requires);s.unless=arr(s.unless);s.need=clamp(Math.round(+s.need||0),0,8);
    if(s.raid&&!sc.raids[s.raid])e.push(`장면 "${s.title}"의 레이드 "${s.raid}"가 raids에 없습니다.`)})});
- sc._clues=new Set();sc._cm=new Map();(sc.chapters||[]).forEach(c=>(c.scenes||[]).forEach(s=>[...(s.look||[]),...(s.choices||[])].forEach(a=>[a.success,a.fail].forEach(o=>{const q=o?.effects?.clue;if(q&&q.id){q.id=String(q.id);q.name=String(q.name||q.id);q.text=String(q.text||'');if(q.tag!=='item')delete q.tag;if(q.npc!=null){q.npc=String(q.npc);if(!sc.npcs.some(n=>n.id===q.npc))delete q.npc}if(!sc._cm.has(q.id))sc._cm.set(q.id,{tag:q.tag||'',npc:q.npc||''});sc._clues.add(q.id)}}))));
+ sc._clues=new Set();sc._cm=new Map();(sc.chapters||[]).forEach(c=>(c.scenes||[]).forEach(s=>[...(s.look||[]),...(s.choices||[])].forEach(a=>[a.success,a.fail].forEach(o=>{const q=o?.effects?.clue;if(q&&q.id){q.id=String(q.id);q.name=String(q.name||q.id);q.text=String(q.text||'');if(q.tag!=='item')delete q.tag;if(q.npc!=null){q.npc=String(q.npc);if(!sc.npcs.some(n=>n.id===q.npc))delete q.npc}if(!sc._cm.has(q.id))sc._cm.set(q.id,{tag:q.tag||'',npc:q.npc||'',name:q.name,text:q.text});sc._clues.add(q.id)}}))));
  sc.endings=Array.isArray(sc.endings)&&sc.endings.length?sc.endings:[{title:'끝',text:'이야기는 여기서 한 막을 내린다.'}];
  return e.length?{err:e}:{sc};
 }
@@ -729,6 +729,7 @@ const PEER_PFX='ssang-session-v2-';
 const PEER_OPT={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
 const docVer=v=>v&&typeof v==='object'?(+v.rev||+v.updated||+v.t||0):0;
 function mergeDocs(a,b,pre){const ch=[];for(const[p,v]of Object.entries(b||{})){if(pre&&!p.startsWith(pre))continue;const c=a[p];if(c===undefined||(v!=null&&docVer(v)>docVer(c))){a[p]=clone(v);ch.push(p)}}return ch}
+const privOf=p=>{const m=/\/plog_(p[1-4])\//.exec(p);return m?m[1]:null};
 class PeerStore extends LocalStore{
  constructor(code){super(code,'ssang:peer:');this.code=code;this.host=false;this.conns=new Set();this.cseat=new Map();this.pres=[];this.wait=[];this.tries=0;this.dead=false;this.pend=new Map();this.lastPong=Date.now();
   const g=LS.get('ssang:peerg:'+code,null);if(g&&g.docs){mergeDocs(this.d.docs,g.docs);LS.del('ssang:peerg:'+code);this.persist()}
@@ -757,10 +758,10 @@ class PeerStore extends LocalStore{
  beat(){if(this.dead)return;if(this.host){this.cast({o:'pres',seats:this.pres});return}const c=this.live()[0];if(c){try{c.send({o:'ping'})}catch(e){}if(Date.now()-this.lastPong>25000){this.lastPong=Date.now();try{c.close()}catch(e){}}}}
  recv(m,c){if(!m||typeof m!=='object')return;const pre='rooms/'+this.code;
   if(m.o==='ping'){try{c.send({o:'pong'})}catch(e){}return}if(m.o==='pong'){this.lastPong=Date.now();return}
-  if(m.o==='here'){if(this.host){this.cseat.set(c,typeof m.seat==='string'?m.seat.slice(0,4):null);this.setPres()}return}
+  if(m.o==='here'){if(this.host){const w=typeof m.seat==='string'?m.seat.slice(0,4):null;this.cseat.set(c,w);for(const[p,v]of Object.entries(this.d.docs))if(w&&privOf(p)===w)try{c.send({o:'set',p,v})}catch(e){}this.setPres()}return}
   if(m.o==='pres'){if(!this.host){this.lastPong=Date.now();this.pres=Array.isArray(m.seats)?m.seats.filter(x=>typeof x==='string').slice(0,8):[];S.onPres&&S.onPres(this)}return}
   if(this.host&&m.o==='hi'){const ch=mergeDocs(this.d.docs,m.docs&&typeof m.docs==='object'?m.docs:{},pre);if(ch.length)this.persist();const first=!this.ok;this.ok=this.has();this.cseat.set(c,typeof m.seat==='string'?m.seat.slice(0,4):null);
-   try{c.send({o:'snap',docs:this.d.docs})}catch(e){}for(const p of ch)for(const x of this.live())if(x!==c)try{x.send({o:'set',p,v:this.d.docs[p]})}catch(e){}
+   try{c.send({o:'snap',docs:this.filt(this.d.docs,this.cseat.get(c))})}catch(e){}for(const p of ch)for(const x of this.live())if(x!==c&&(!privOf(p)||privOf(p)===this.cseat.get(x)))try{x.send({o:'set',p,v:this.d.docs[p]})}catch(e){}
    if(this.ok&&first){this.wait.splice(0).forEach(f=>f())}if(ch.length)this.emit();this.status('guest');this.setPres();return}
   if(this.host&&m.o==='tx'&&typeof m.p==='string'&&m.p.startsWith(pre)&&m.v&&typeof m.v==='object'){const cur=this.d.docs[m.p];if(!cur||(cur.rev||0)!==m.base){try{c.send({o:'txr',id:m.id,ok:false,v:cur||null})}catch(e){}return}super.set(m.p,m.v);this.cast({o:'set',p:m.p,v:clone(m.v)});try{c.send({o:'txr',id:m.id,ok:true})}catch(e){}return}
   if(!this.host&&m.o==='txr'){const f=this.pend.get(m.id);if(f){this.pend.delete(m.id);f(m)}return}
@@ -768,7 +769,8 @@ class PeerStore extends LocalStore{
   if(m.o==='snap'){const docs={};for(const[p,v]of Object.entries(m.docs||{}))if(p.startsWith(pre))docs[p]=v;this.d.docs=docs;this.persist();const first=!this.ok;this.ok=this.has();this.status('joined');if(this.ok&&first)this.wait.splice(0).forEach(f=>f());this.emit();return}
   if(typeof m.p!=='string'||!m.p.startsWith(pre))return;
   if(m.o==='set')super.set(m.p,m.v);else if(m.o==='upd')super.upd(m.p,m.v)}
- cast(m){for(const c of this.live())try{c.send(m)}catch(e){}}
+ cast(m){const o=this.host&&m&&typeof m.p==='string'?privOf(m.p):null;for(const c of this.live()){if(o&&this.cseat.get(c)!==o)continue;try{c.send(m)}catch(e){}}}
+ filt(docs,seat){const o={};for(const[p,v]of Object.entries(docs)){const w=privOf(p);if(!w||w===seat)o[p]=v}return o}
  ready(){return this.ok?Promise.resolve():new Promise(r=>this.wait.push(r))}
  async tx(p,fn){if(this.host){const cur=this.d.docs[p];if(!cur)return null;const st=clone(cur);if(fn(st)===false)return false;st.rev=Math.max(Date.now(),(cur.rev||0)+1);await this.set(p,st);return st}
   for(let i=0;i<5;i++){await this.ready();const c=this.live()[0];if(!c)throw{code:'peer_offline'};const cur=this.d.docs[p];if(!cur)return null;const st=clone(cur);if(fn(st)===false)return false;st.rev=Math.max(Date.now(),(cur.rev||0)+1);
@@ -815,8 +817,8 @@ function applyFx(st,fx,actor,own){const n=[];if(!fx)return n;
  if(fx.bond){st.bond=clamp(st.bond+fx.bond,0,10);n.push(`${S.sc.bond} ${sgn(fx.bond)}`)}
  if(fx.hp){const t=actor?[actor]:SEATS;t.forEach(s=>st.hp[s]=clamp((st.hp[s]??maxHp(s))+fx.hp,1,maxHp(s)));n.push(`${actor?nm(actor)+' ':''}${S.sc.resource} ${sgn(fx.hp)}`)}
  if(fx.hpAll){SEATS.forEach(s=>st.hp[s]=clamp((st.hp[s]??maxHp(s))+fx.hpAll,1,maxHp(s)));n.push(`${SEATS.length>1?'모두 ':''}${S.sc.resource} ${sgn(fx.hpAll)}`)}
- if(fx.clue&&fx.clue.id){st.clues=st.clues||[];const ex=st.clues.find(c=>c.id===fx.clue.id);if(!ex)st.clues.push(Object.assign({id:fx.clue.id,name:fx.clue.name,text:fx.clue.text,ci:st.ci,sk:skey(st)},own?{own}:{}));else if(ex.own&&ex.own!==own)delete ex.own;if(!st.flags.includes(fx.clue.id))st.flags.push(fx.clue.id)}
- for(const f of fx.set||[])if(!st.flags.includes(f))st.flags.push(f);
+ if(fx.clue&&fx.clue.id){st.clues=st.clues||[];const ex=st.clues.find(c=>c.id===fx.clue.id);if(!ex)st.clues.push(Object.assign({id:fx.clue.id,ci:st.ci,sk:skey(st)},own?{own}:{name:fx.clue.name,text:fx.clue.text}));else if(ex.own&&ex.own!==own){delete ex.own;ex.name=fx.clue.name;ex.text=fx.clue.text}if(!st.flags.includes(fx.clue.id))st.flags.push(fx.clue.id)}
+ (st.clues||[]).forEach(c=>{if(c.own){delete c.name;delete c.text}});for(const f of fx.set||[])if(!st.flags.includes(f))st.flags.push(f);
  st.flags=st.flags.filter(f=>!(fx.unset||[]).includes(f));
  for(const[k,v]of Object.entries(fx.add||{})){st.counters[k]=(st.counters[k]||0)+v;n.push(`${S.sc.counters[k]||k} ${sgn(v)}`)}
  return n}
@@ -987,7 +989,7 @@ function enter(code,mode,seat){
  S.card='';S.unsubs.push(S.store.sub(P()+'/card',d=>{const i=d&&okImg(d.img)?d.img:'';S.card=i;if(!S.code)return;const c=LS.get('ssang:cards',{})[S.code]||'';if(c!==i)cardCache(S.code,i)},err));
  S.unsubs.push(S.store.sub(P()+'/bgm',d=>{S.bgm=d&&(d.aid||d.yt||d.list)?d:null;bgmApply();rDeco()},err));
  S.look=null;S.unsubs.push(S.store.sub(P()+'/look',d=>{S.look=d&&typeof d==='object'?d:null;lookApply()},err));
- S.unsubs.push(S.store.subLog(P()+'/log',l=>{S.log=l.map(privView).filter(Boolean);S.logReady=true;renderLog();rOoc();refresh();vwSync()},err));
+ S.logRaw=[];S.plog={};for(const s of ALLS)S.unsubs.push(S.store.subLog(P()+'/plog_'+s,l=>{S.plog[s]=l;if(S.logReady)logMerge()},err));S.unsubs.push(S.store.subLog(P()+'/log',l=>{S.logRaw=l;S.logReady=true;logMerge()},err));
  S.unsubs.push(S.store.subLog(P()+'/ooc',l=>{S.ooc=l;rOoc()},err));
 }
 function onMeta(d){S.meta=d;setSeats(d.players||2);{const pn=$('#peerNote');if(pn&&S.peerX==='hosting')pn.hidden=SEATS.length<2}if(S.mode==='online'&&S.me&&!SEATS.includes(S.me)){if(S.forceSeat===S.me)toast('이 방에는 그 자리가 없습니다. 자리를 골라 주세요.');S.me=null;S.forceSeat=null;saveSeat(S.code,null)}let sc=null,key='';
@@ -1150,7 +1152,7 @@ function rNpcs(){const el=$('#npcs');if(!el)return;const ap=appeared();const sn=
  el.innerHTML=cur.length||rest.length?`<section class="npl ssang-card"><div class="hd"><b>인물</b><span>${rest.length?`이 장면 ${cur.length} · 전체 ${cur.length+rest.length}명`:cur.length+'명'}</span></div>${cur.length?cur.map(id=>row(id)).join(''):'<p class="mut small" style="margin:0">이 장면에 나오는 인물이 없습니다.</p>'}${rest.length?`<button class="btn sm ghost more2" data-more="npc">${S.npcMore?'접기':`다른 인물 더보기 (${rest.length})`}</button>`+(S.npcMore?rest.map(id=>row(id,1)).join(''):''):''}</section>`:'';
  $$('[data-npc]',el).forEach(b=>b.onclick=()=>npcModal(b.dataset.npc));$$('[data-more]',el).forEach(b=>b.onclick=()=>{S.npcMore=!S.npcMore;rNpcs()});rSpk()}
 function npcClues(id){const l=(S.st?.started?(S.st.clues||[]):[]).filter(c=>!privHide(c.own)&&clueMeta(c).npc===id);if(!l.length)return'';
- return`<div class="ncl"><b>관련 단서</b><ul>${l.map(c=>`<li>${clueTags(c,1)}<b>${esc(fill(c.name))}</b>${c.text?`<p>${esc(fill(c.text))}</p>`:''}${c.own?`<small class="ownl">${esc(ownLab(c.own))}</small>`:''}</li>`).join('')}</ul></div>`}
+ return`<div class="ncl"><b>관련 단서</b><ul>${l.map(c=>`<li>${clueTags(c,1)}<b>${esc(fill(cN(c)))}</b>${cT(c)?`<p>${esc(fill(cT(c)))}</p>`:''}${c.own?`<small class="ownl">${esc(ownLab(c.own))}</small>`:''}</li>`).join('')}</ul></div>`}
 function npcModal(id){const n=npcOf(id);if(!n)return;
  modal(`<div class="row">${av(n.color,n.name,96,nkey(id))}<div><h3 style="margin:0">${esc(n.name)}</h3><span class="mut">${esc(n.role||'')}</span></div></div>${n.desc?`<p style="margin-top:14px">${esc(fill(n.desc))}</p>`:''}${n.look?`<p><b>외형</b><br>${esc(n.look)}</p>`:''}
  <div class="row" style="margin-top:12px"><button class="btn" id="niU">이미지 넣기</button>${S.npcImg?.[id]?'<button class="btn ghost" id="niD">이미지 빼기</button>':''}</div><p class="mut small">넣은 이미지는 이 방의 모두에게 보입니다.</p>${npcClues(id)}`,(m,close)=>{
@@ -1225,7 +1227,8 @@ const playFx=k=>window.SsangFx&&SsangFx.play(k);const fxOk=k=>!!(window.SsangFx&
 function segs(t){const out=[];String(t||'').split(/\s+\/\/\s+/).forEach(p=>{p=p.trim();if(!p)return;if(p==='@rp'){out.push({k:'rp'});return}const fm=/^@fx:([a-z]+)$/.exec(p);if(fm){if(fxOk(fm[1]))out.push({k:'fx',text:'',x:{fx:fm[1]}});return}const m=/^([a-z][a-z0-9_]*):\s([\s\S]*)$/.exec(p);if(m&&npcOf(m[1]))out.push(npcItem(m[1],m[2]));else out.push({k:'story',text:fill(p)})});return out}
 /* post scene narration into the log once (deterministic ids, safe if both clients do it) */
 function rpFold(items){const o=[];for(const it of items){if(it.k==='rp'){for(let j=o.length-1;j>=0;j--)if(o[j].k!=='fx'){o[j]={...o[j],x:{...(o[j].x||{}),rp:1}};break}continue}o.push(it)}return o}
-function postEntries(base,items,sc){if(sc&&S.store instanceof PeerStore&&!S.store.host)return;items=rpFold(items);const t=logT(items.length);items.forEach((it,i)=>{const id=base+'-'+i;S.posted.add(id);if(S.log.some(e=>e.id===id))return;const e={t:t+i,k:it.k,seat:'p1',name:it.name||'',color:it.color||'#888888',text:String(it.text||'').slice(0,6000),...(it.x||{})};S.store.add(P()+'/log',id,e).catch(wfail)})}
+function postEntries(base,items,sc){if(sc&&S.store instanceof PeerStore&&!S.store.host)return;items=rpFold(items);const t=logT(items.length);items.forEach((it,i)=>{const id=base+'-'+i;S.posted.add(id);if(S.log.some(e=>e.id===id))return;const e={t:t+i,k:it.k,seat:'p1',name:it.name||'',color:it.color||'#888888',text:String(it.text||'').slice(0,6000),...(it.x||{})};if(e.own&&ALLS.includes(e.own)){S.store.add(P()+'/plog_'+e.own,id,e).catch(wfail);if(e.k==='clue')S.store.add(P()+'/log',id,lockOf(e)).catch(wfail);return}S.store.add(P()+'/log',id,e).catch(wfail)})}
+const lockOf=e=>({t:e.t,k:'clue',seat:e.seat||'p1',name:'',color:e.color||'#888888',text:'',own:e.own,lock:true});
 function ensurePosted(){const st=S.st;if(!S.logReady||!st?.started)return;
  if(st.ended!=null){const id=`sc-${st.run||'a'}-end${st.ended}`;if(S.posted.has(id+'-0')||S.log.some(e=>e.id===id+'-0'))return;const en=S.sc.endings[st.ended]||S.sc.endings.at(-1);postEntries(id,[{k:'scene',text:'엔딩',x:{title:fill(en.title),label:'엔딩'}},...segs(en.text)],1);return}
  const base=`sc-${st.run||'a'}-${skey()}`;if(S.posted.has(base+'-0')||S.log.some(e=>e.id===base+'-0'))return;const sn=sceneAt();if(!sn)return;
@@ -1430,14 +1433,15 @@ function logText(){return`[${S.meta?.title}] ${S.sc?.title}\n`+S.log.map(e=>{con
 
 /* 혼자 조사해 얻은 단서와 그 결과 문단은 찾은 사람에게만 보인다. 상대에게는 단서가 생겼다는 표시만 남는다. */
 const privHide=o=>!!o&&S.mode!=='local'&&!!S.me&&o!==S.me;
+function logMerge(){const m=new Map();for(const e of S.logRaw||[])m.set(e.id,e);for(const s of ALLS)for(const e of(S.plog||{})[s]||[])m.set(e.id,e);S.log=[...m.values()].sort((a,b)=>a.t-b.t).map(privView).filter(Boolean);renderLog();rOoc();refresh();vwSync()}
 function privView(e){if(!e||!e.own||!privHide(e.own))return e;if(e.k==='clue')return Object.assign({},e,{text:'',title:'',lock:true});return null}
 const ownLab=o=>S.mode==='local'?`${nm(o)}만 아는 단서`:'나만 아는 단서';
 function rClues(){const el=$('#clues');if(!el)return;const l=(S.st?.started?(S.st.clues||[]):[]).filter(c=>!privHide(c.own));const sn=S.st?.started&&S.st.ended==null?sceneAt():null;const k=sn?skey():'';
  let cur=l,rest=[];if(sn){const need=new Set([...(sn.look||[]),...(sn.choices||[])].flatMap(a=>a.requires||[]));const np=new Set((sn.body||[]).map(b=>b.npc).filter(Boolean));const rel=c=>c.sk===k||need.has(c.id)||np.has(clueMeta(c).npc);cur=l.filter(rel);rest=l.filter(c=>!rel(c))}
  const sig=l.map(c=>c.id+(c.own||'')).join(',')+'|'+(S.me||'')+'|'+k+'|'+(S.clueMore?1:0);if(el.dataset.sig===sig)return;el.dataset.sig=sig;
- const li=(c,d)=>`<li${c.own||d?` class="${c.own?'own':''}${d?' dim':''}"`:''}>${c.own?`<small class="ownl">${esc(ownLab(c.own))} · 롤플레잉으로 알려 줄 수 있어요</small>`:''}${clueTags(c)}<b>${esc(fill(c.name))}</b>${c.text?`<p>${esc(fill(c.text))}</p>`:''}</li>`;
+ const li=(c,d)=>`<li${c.own||d?` class="${c.own?'own':''}${d?' dim':''}"`:''}>${c.own?`<small class="ownl">${esc(ownLab(c.own))} · 롤플레잉으로 알려 줄 수 있어요</small>`:''}${clueTags(c)}<b>${esc(fill(cN(c)))}</b>${cT(c)?`<p>${esc(fill(cT(c)))}</p>`:''}</li>`;
  el.innerHTML=`<div class="hd"><b>단서 수첩</b><span>${l.length?(rest.length?`이 장면 ${cur.length} · 전체 ${l.length}개`:l.length+'개'):'아직 없음'}</span></div>`+(l.length?(cur.length?`<ol>${cur.map(c=>li(c)).join('')}</ol>`:`<p class="mut small" style="margin:0">이 장면과 관련된 단서는 아직 없습니다.</p>`)+(rest.length?`<button class="btn sm ghost more2" data-more="clue">${S.clueMore?'접기':`다른 단서 더보기 (${rest.length})`}</button>`+(S.clueMore?`<ol>${rest.map(c=>li(c,1)).join('')}</ol>`:''):''):`<p class="mut small" style="margin:0">조사에서 찾은 단서가 여기에 모입니다. 결정을 내릴 때 단서가 있어야 열리는 선택지도 있습니다.</p>`);$$('[data-cnpc]',el).forEach(b=>b.onclick=()=>npcModal(b.dataset.cnpc));$$('[data-more]',el).forEach(b=>b.onclick=()=>{S.clueMore=!S.clueMore;rClues()})}
-const clueMeta=c=>S.sc?._cm?.get(c.id)||{};
+const clueMeta=c=>S.sc?._cm?.get(c.id)||{};const cN=c=>c.name??clueMeta(c).name??c.id,cT=c=>c.text??clueMeta(c).text??'';
 function clueTags(c,noNpc){const m=clueMeta(c),n=!noNpc&&m.npc?npcOf(m.npc):null;return(m.tag==='item'?'<small class="ctag">소지품</small>':'')+(n?`<button class="ctag np" data-cnpc="${esc(m.npc)}" style="--c:${hex(n.color,'#888888')}">${esc(n.name)}</button>`:'')}
 /* ---------- view mode (one paragraph at a time) ---------- */
 const VK={story:'',npc:'',ic:'',nar:'',gm:'진행자',act:'',dice:'판정',chap:'새 장',scene:'장면',clue:'단서',raid:'전투',sys:''};
@@ -1649,7 +1653,9 @@ function menu(){const on=S.mode==='online';modal(`<h3>설정</h3><div class="lis
  $('#mCard',m).onclick=()=>{close();pickTicket(img=>S.store.set(P()+'/card',{t:Date.now(),img}).then(()=>toast('티켓 이미지를 바꿨습니다.')).catch(wfail))};
  $('#mCardX',m)&&($('#mCardX',m).onclick=()=>{close();S.store.set(P()+'/card',{t:Date.now(),img:''}).then(()=>toast('티켓 이미지를 뺐습니다.')).catch(wfail)})})}
 const BK_FMT='session-toaster-save';
-function backupData(){return{format:BK_FMT,v:1,saved:Date.now(),meta:S.meta,sc:stripSc(S.sc),seats:S.seats,state:S.st,log:S.log,npc:S.npcImg,ooc:S.ooc,card:S.card||'',bg:S.bgImg||{}}}
+function bkPriv(){const mine=ALLS.filter(x=>!privHide(x));const st=S.st?clone(S.st):S.st;if(st?.clues)st.clues=st.clues.map(c=>c.own&&!mine.includes(c.own)?{id:c.id,ci:c.ci,sk:c.sk,own:c.own}:c);
+ return{state:st,log:(S.logRaw||S.log||[]).map(privView).filter(Boolean),plog:Object.fromEntries(mine.map(x=>[x,(S.plog||{})[x]||[]]))}}
+function backupData(){return{format:BK_FMT,v:1,saved:Date.now(),meta:S.meta,sc:stripSc(S.sc),seats:S.seats,...bkPriv(),npc:S.npcImg,ooc:S.ooc,card:S.card||'',bg:S.bgImg||{}}}
 function saveBackup(){const d=backupData(),dt=new Date(),p=n=>String(n).padStart(2,'0');const name=((S.meta?.title||S.sc?.title||'session').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,40)||'session')+`-저장-${dt.getFullYear()}${p(dt.getMonth()+1)}${p(dt.getDate())}-${p(dt.getHours())}${p(dt.getMinutes())}.json`;
  try{const u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);toast('세션을 파일로 저장했습니다.')}catch(e){copy(exportCode(),'저장 코드를')}}
 function readBackup(t){t=String(t||'').trim();let d=null;try{d=t.startsWith('SSANG1:')?JSON.parse(b64d(t.slice(7))):JSON.parse(t)}catch(e){return null}return d&&d.meta&&d.state?d:null}
@@ -1662,13 +1668,14 @@ function contModal(){const all=mySessions();modal(`<h3>이어가기</h3><p class
 function delSess(tk){const[m,c]=String(tk).split(':');const x=mySessions().find(v=>v.code===c&&v.mode===m);
  modal(`<h3>이 세션을 지울까요?</h3><p><b>${esc(x?.title||'제목 없는 세션')}</b>을(를) 이 기기에서 지웁니다. 되돌릴 수 없습니다.</p><p class="mut small">세션 안의 설정에서 ‘세션 저장’으로 파일을 받아 두었다면 그 파일로 다시 이어갈 수 있습니다.${m==='online'?' 다른 사람의 기기에 남은 기록은 지워지지 않습니다.':''}</p><div class="row"><button class="btn pri" id="dGo">지우기</button></div>`,(mm,cl)=>{$('#dGo',mm).onclick=()=>{
   dropSess(m,c);cl();toast('세션을 지웠습니다.');lobby()}})}
-function exportCode(){const docs={meta:S.meta,sc:stripSc(S.sc),seats:S.seats,state:S.st,log:S.log,npc:S.npcImg,ooc:S.ooc};return'SSANG1:'+b64e(JSON.stringify(docs))}
+function exportCode(){const docs={meta:S.meta,sc:stripSc(S.sc),seats:S.seats,...bkPriv(),npc:S.npcImg,ooc:S.ooc};return'SSANG1:'+b64e(JSON.stringify(docs))}
 async function importSave(where,d0){let d=d0;if(!d){const raw=($('#imp')?.value||'').trim();if(!raw)return toast('저장 코드를 붙여 넣어 주세요.');d=readBackup(raw);if(!d)return toast('저장 코드를 읽지 못했습니다.')}
  if(!d?.meta||!d?.state)return toast('저장 코드 형식이 맞지 않습니다.');if(where==='online'&&!onlineOK())return toast('온라인 방에 연결할 수 없습니다.');
  const code=newCode();const store=where==='online'?roomStore(code,true):new LocalStore(code);const meta={...d.meta,code,updated:Date.now()};
  try{if(d.sc){const n=norm(d.sc);if(n.sc){delete meta.custom;meta.customTitle=n.sc.title;meta.scen=await putScen(store,'rooms/'+code,n.sc)}}await store.set('rooms/'+code,meta);if(okImg(d.card))await store.set(`rooms/${code}/card`,{t:Date.now(),img:d.card});for(const[k,v]of Object.entries(d.bg||{}))if(okImg(v)&&/^\d+$/.test(k))await store.set(`rooms/${code}/bg/${k}`,{t:Date.now(),img:v});for(const s of ALLS)if(d.seats?.[s])await store.set(`rooms/${code}/seats/${s}`,d.seats[s]);await store.set(`rooms/${code}/state/main`,d.state);for(const[k,v]of Object.entries(d.npc||{}))if(typeof v==='string'&&v.startsWith('data:image/'))await store.set(`rooms/${code}/npc/${String(k).replace(/[^A-Za-z0-9_-]/g,'')}`,{t:Date.now(),img:v});
   for(const e of(d.ooc||[]).slice(-200)){const{id,...rest}=e;await store.add(`rooms/${code}/ooc`,String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2),rest)}
-  for(const e of(d.log||[]).slice(-400)){const{id,...rest}=e;await store.add(`rooms/${code}/log`,String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2),rest)}}catch(e){return wfail(e)}
+  for(const e of(d.log||[]).slice(-400)){const{id,...rest}=e;const k=String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2);if(rest.own&&!rest.lock&&ALLS.includes(rest.own)){await store.add(`rooms/${code}/plog_${rest.own}`,k,rest);if(rest.k==='clue')await store.add(`rooms/${code}/log`,k,lockOf(rest));continue}await store.add(`rooms/${code}/log`,k,rest)}
+  for(const[w,l]of Object.entries(d.plog||{}))if(ALLS.includes(w)&&Array.isArray(l))for(const e of l.slice(-400)){const{id,...rest}=e;await store.add(`rooms/${code}/plog_${w}`,String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2),rest)}}catch(e){return wfail(e)}
  if(where==='local'){const l=LS.get('ssang:locals',[]);l.push({code,title:meta.title,scenarioId:meta.scenarioId,scTitle:meta.customTitle,updated:Date.now(),names:meta.names||[]});LS.set('ssang:locals',l)}else{LS.set('ssang:seat:'+code,'p1');myRoom(code,meta.title,meta.customTitle)}
  toast(where==='online'?'이어 갈 준비가 됐습니다. 새 방 코드 '+code:'이어 갈 준비가 됐습니다.');enter(code,where)}
 function swapModal(){let picked=null;modal(`<h3>시나리오 바꾸기 (AU)</h3><p class="mut small">진행 상황은 처음으로 돌아가고, 캐릭터들의 프로필과 능력치는 유지됩니다. 새 시나리오에 포지션이 있으면 다시 고릅니다. 로그는 그대로 남습니다.</p><div id="swp"></div><div class="row" style="margin-top:14px"><button class="btn" id="swF">시나리오 파일 올리기</button><button class="btn pri" id="swGo" disabled>이 시나리오로 시작</button><a class="btn ghost" href="editor.html">편집기 열기</a></div>`,(m,close)=>{
