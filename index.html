@@ -548,6 +548,11 @@ button.tkw:hover{transform:translate(-2px,-2px)}
 
 
 
+@media(min-width:981px){
+.play{grid-template-columns:clamp(300px,22vw,420px) minmax(0,1fr) clamp(320px,24.5vw,470px)}
+.pcb.big{display:flex;gap:8px;padding:8px;align-items:flex-start}.pcb.big .pimg{width:52px;height:52px;aspect-ratio:auto;border-radius:12px;flex:none;font-size:22px}.pcb.big .bd{padding:0;flex:1;min-width:0}
+.rside{overflow:hidden;padding-bottom:0}.rside>#clues{flex:1 1 0;min-height:0;overflow-y:auto}.rside>#oocP{flex:1 1 0;min-height:0}.rside .ooclist{flex:1;min-height:0;max-height:none}
+}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="세션 토스터">
 </head>
@@ -965,7 +970,7 @@ function enter(code,mode,seat){
  S.unsubs.push(S.store.subLog(P()+'/npc',l=>{S.npcImg={};l.forEach(x=>{if(x.img)S.npcImg[x.id]=x.img});updateAvCss();renderLog(true);refresh()},err));
  S.unsubs.push(S.store.sub(P()+'/state/main',d=>{S.st=d;checkModal();refresh();wxApply();ambApply();if(plainWeb())ytApply()},err));
  for(const s of ALLS)S.unsubs.push(S.store.sub(P()+'/acts/'+s,d=>{S.acts[s]=d;refresh()},err));
- S.twQ=[];S.twP={};S.twSeen=null;S.twHold=null;S.bgImg={};S.bgm=null;S.fbgK=null;
+ S.twQ=[];S.twP={};S.twSeen=null;S.twHold=null;S.readTo=null;S.unsubs.push(S.store.sub(P()+'/read',d=>readSync(d),err));S.bgImg={};S.bgm=null;S.fbgK=null;
  S.unsubs.push(S.store.subLog(P()+'/bg',l=>{S.bgImg={};l.forEach(x=>{if(x.img)S.bgImg[x.id]=x.img});vwSync(true);rDeco()},err));
  S.unsubs.push(S.store.subLog(P()+'/scen',l=>{S.scParts=l;if(S.meta)onMeta(S.meta)},err));
  S.card='';S.unsubs.push(S.store.sub(P()+'/card',d=>{const i=d&&okImg(d.img)?d.img:'';S.card=i;if(!S.code)return;const c=LS.get('ssang:cards',{})[S.code]||'';if(c!==i)cardCache(S.code,i)},err));
@@ -1044,13 +1049,13 @@ const DIE=`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="c
 function shell(){S.view='play';setTimeout(()=>{if(plainWeb())ytApply()},0);S.logShow=300;S.tab=S.tab||'log';
  app.innerHTML=`<div class="room"><header class="rtop"><button class="btn ghost sm hm" id="bk" aria-label="홈으로 나가기">⌂ 홈</button><div class="rtitle"><b id="rtT"></b><span class="sub" id="rtS"></span><span class="msum" id="rtM"></span></div><div class="hchips" id="hchips"></div><div class="pres" id="pres" hidden></div><div class="rtools"><label class="spd"><span class="spdl">글자 속도</span><select id="spd" aria-label="글자가 나타나는 속도">${Object.entries(SPEEDS).map(([k,v])=>`<option value="${k}"${k===S.speed?' selected':''}>${v[0]}</option>`).join('')}</select></label><span class="bgmnow" id="bgmNow"></span><button class="btn sm" id="bMenu">설정</button><button class="btn ghost sm mus" id="bMus" aria-label="배경음악" aria-expanded="false" title="배경음악">♪</button></div></header>
  <main class="play" id="play" data-tab="${S.tab}">
- <aside class="lside" aria-label="플레이어 캐릭터"><span class="cap">플레이어 캐릭터</span><div id="party" style="display:flex;flex-direction:column;gap:14px"></div><button class="dash" id="bImg">캐릭터 이미지 바꾸기</button></aside>
+ <aside class="lside" aria-label="플레이어 캐릭터"><span class="cap">플레이어 캐릭터</span><div id="party" style="display:flex;flex-direction:column;gap:14px"></div><button class="dash" id="bImg">캐릭터 이미지 바꾸기</button><div id="npcs" style="display:flex;flex-direction:column;gap:12px"></div></aside>
  <section class="feed ssang-card" aria-label="세션 로그">
   <div class="scr" id="scr"><div id="log" aria-live="polite"></div></div><div class="stage" id="stage"></div>
   <form class="comp" id="comp"><div class="ctabs" role="tablist"><button type="button" class="ctab" role="tab" data-ct="say" aria-selected="true">대사 · 행동</button><button type="button" class="ctab" role="tab" data-ct="roll" aria-selected="false">판정 굴리기</button><select id="spk" aria-label="누구로 쓸까요"></select></div>
   <div id="ctSay"><div class="crow"><textarea id="msg" rows="2" maxlength="3000" aria-label="롤플레잉 입력" placeholder="대사는 그냥, 행동은 *별표*나 (괄호) 안에 적어 주세요."></textarea><button class="btn pri" type="submit">보내기</button></div><span class="mut small" id="hint"></span></div>
   <div id="ctRoll" class="croll" hidden><button type="button" class="btn sm" data-dice="6">d6</button><button type="button" class="btn sm" data-dice="20">d20</button><button type="button" class="btn sm" data-dice="100">d100</button><span class="mut small">결과는 세션 로그에 남습니다.</span></div></form></section>
- <aside class="rside"><div id="npcs" style="display:flex;flex-direction:column;gap:12px"></div><section class="clues ssang-card" id="clues"></section>
+ <aside class="rside"><section class="clues ssang-card" id="clues"></section>
   <section class="oocp ssang-card" id="oocP"><div class="hd"><b>오너 대화</b><span>세션 로그에는 남지 않아요</span></div><div class="ooclist" id="oocL"></div><form class="oocf" id="oocF"><input id="oocM" maxlength="600" placeholder="캐릭터 밖에서 하는 말" aria-label="오너 대화 입력" autocomplete="off" enterkeyhint="send"><button class="btn sm" type="button" id="oocB" aria-label="오너 대화 보내기">보내기</button></form></section></aside>
  </main>
  <nav class="mnav" role="tablist" aria-label="화면 바꾸기"><button role="tab" data-tab="log">세션 로그</button><button role="tab" data-tab="char">캐릭터</button><button role="tab" data-tab="ooc">오너 대화<i id="oocN" hidden></i></button></nav></div>`;
@@ -1344,7 +1349,7 @@ function twMs(){return(SPEEDS[S.speed]||SPEEDS.normal)[1]}
 function renderLog(keep){const el=$('#log'),sc=$('#scr');if(!el||!sc)return;const near=sc.scrollHeight-sc.scrollTop-sc.clientHeight<140;const top=sc.scrollTop,h0=sc.scrollHeight;
  const n=S.logShow||300,all=S.log.filter(e=>e.k!=='ooc'),list=all.slice(-n);
  if(!S.twSeen){if(S.logReady)S.twSeen=new Set(all.map(e=>e.id))}else{let q=false;for(const e of all)if(!S.twSeen.has(e.id)){S.twSeen.add(e.id);if(e.k==='fx'){if(twMs()){S.twQ.push(e.id);S.twP[e.id]=0;q=true}else playFx(e.fx)}else if(twMs()&&TWK.has(e.k)&&e.text){S.twQ.push(e.id);S.twP[e.id]=0;q=true}}if(q)twRun()}
- S.twQ=S.twQ.filter(id=>all.some(e=>e.id===id));const head=S.twQ[0];let cut=false;
+ S.twQ=S.twQ.filter(id=>all.some(e=>e.id===id));if(S.readTo&&S.twQ.includes(S.readTo)){setTimeout(readApply,0)}const head=S.twQ[0];let cut=false;
  el.innerHTML=all.length?(all.length>n?`<button class="btn sm ghost more" id="more">이전 기록 더 보기</button>`:'')+list.map(e=>{if(cut)return'';let x=e;if(e.id===head){cut=true;x={...e,text:twText(e)}}return logHTML(x).replace('<div class="m','<div data-id="'+esc(e.id)+'" class="m'+(e.id===head?(S.twHold===e.id?' hold'+(e.rp?' rp':''):' tw'):''))}).join(''):'<p class="mut small">아직 기록이 없습니다. 이야기를 시작하면 장면 묘사가 여기에 이어집니다.</p>';
  stWait();if(keep===true&&!near)sc.scrollTop=top+(sc.scrollHeight-h0);else if(near||!sc.dataset.init){sc.scrollTop=sc.scrollHeight;sc.dataset.init=1}}
 function twText(e){const p=S.twP[e.id]||0;if(e.k!=='npc')return[...e.text].slice(0,p).join('');const[d,x]=npcSplit(e.text);return(d?`(${d}) `:'')+[...x].slice(0,p).join('')}
@@ -1354,9 +1359,13 @@ let twT=0;function twRun(){if(twT||S.twHold)return;const tick=()=>{twT=0;const i
  if(done&&e.k!=='fx'&&(S.twQ.length>1||e.rp)){S.twP[id]=twLen(e);S.twHold=id;stick(()=>renderLog());vwSync();return}
  if(done){S.twQ.shift();delete S.twP[id];stick(()=>renderLog());vwSync()}else{const p=$(`#log [data-id="${CSS.escape(id)}"] p`);if(p){stick(()=>{p.textContent=twText(e)})}else{stick(()=>renderLog())}}
  if(S.twQ.length)twT=setTimeout(tick,done&&e.k==='fx'?Math.max(ms,Math.min(1400,window.SsangFx?SsangFx.dur(e.fx):0)):ms)};twT=setTimeout(tick,twMs()||1)}
+const DEVK=Math.random().toString(36).slice(2,10);
+function readPush(id){if(S.mode!=='online'||!S.store||!id)return;S.store.set(P()+'/read',{t:Date.now(),id,dev:DEVK}).catch(()=>{})}
+function readSync(d){if(!d||d.dev===DEVK||typeof d.id!=='string')return;S.readTo=d.id;readApply()}
+function readApply(){const id=S.readTo;if(!id)return;const i=S.twQ.indexOf(id);if(i<0){if(S.twSeen&&S.twSeen.has(id))S.readTo=null;return}S.readTo=null;if(twT){clearTimeout(twT);twT=0}const gone=S.twQ.splice(0,i+1);for(const x of gone)delete S.twP[x];if(gone.includes(S.twHold))S.twHold=null;stick(()=>renderLog());vwSync();twRun()}
 function twNext(){if(twT){clearTimeout(twT);twT=0}
- if(S.twHold){const id=S.twHold;S.twHold=null;S.twQ=S.twQ.filter(x=>x!==id);delete S.twP[id]}
- else{const id=S.twQ[0];if(!id)return;const e=S.log.find(x=>x.id===id);if(e&&e.k!=='fx'&&(S.twQ.length>1||e.rp)){S.twP[id]=twLen(e);S.twHold=id;stick(()=>renderLog());vwSync();return}S.twQ.shift();delete S.twP[id];if(e&&e.k==='fx')playFx(e.fx)}
+ if(S.twHold){const id=S.twHold;S.twHold=null;readPush(id);S.twQ=S.twQ.filter(x=>x!==id);delete S.twP[id]}
+ else{const id=S.twQ[0];if(!id)return;const e=S.log.find(x=>x.id===id);if(e&&e.k!=='fx'&&(S.twQ.length>1||e.rp)){S.twP[id]=twLen(e);S.twHold=id;stick(()=>renderLog());vwSync();return}S.twQ.shift();delete S.twP[id];readPush(id);if(e&&e.k==='fx')playFx(e.fx)}
  stick(()=>renderLog());vwSync();twRun()}
 function twFinish(){if(twT){clearTimeout(twT);twT=0}S.twHold=null;S.twQ=[];S.twP={};stick(()=>renderLog());vwSync()}
 function stWait(){const el=$('#stage');if(!el)return;const on=S.twQ.length>0&&!!S.st?.started&&S.st.ended==null;if(el.classList.contains('wait')!==on){el.classList.toggle('wait',on);if(!on){const sc=$('#scr');if(sc&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<400)sc.scrollTop=sc.scrollHeight}}}
