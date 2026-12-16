@@ -720,7 +720,7 @@ class PeerStore extends LocalStore{
   const g=LS.get('ssang:peerg:'+code,null);if(g&&g.docs){mergeDocs(this.d.docs,g.docs);LS.del('ssang:peerg:'+code);this.persist()}
   this.ok=this.has();
   this.hb=setInterval(()=>this.beat(),12000);
-  this.vis=()=>{if(document.hidden||this.dead)return;const p=this.peer;if(!p||p.destroyed){this.open();return}if(p.disconnected)try{p.reconnect()}catch(e){}if(!this.host&&![...this.conns].some(x=>x.open)&&p.open)this.dial()};
+  this.vis=()=>{if(document.hidden||this.dead)return;const p=this.peer;if(!p||p.destroyed){this.open();return}if(p.disconnected)try{p.reconnect()}catch(e){}if(!this.host&&![...this.conns].some(x=>x.open)&&p.open)this.dial();else if(!this.host){const c=this.live()[0];if(c){const t0=Date.now();try{c.send({o:'ping'})}catch(e){}setTimeout(()=>{if(!this.dead&&this.lastPong<t0&&c.open)try{c.close()}catch(e){}},8000)}}};
   document.addEventListener('visibilitychange',this.vis);this.open()}
  has(){return!!this.d.docs['rooms/'+this.code]}
  me(){return typeof S!=='undefined'&&S.store===this?S.me||null:null}
@@ -733,14 +733,14 @@ class PeerStore extends LocalStore{
   pr.on('error',e=>{if(pr!==this.peer||this.dead)return;const t=e&&e.type;if(t==='unavailable-id'&&mode==='claim')this.open('join');else if(t==='peer-unavailable'){this.status(this.ok?'reconnecting':'norec');this.retry(2500)}else if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'){this.status('offline');this.retry(5000)}});
   pr.on('disconnected',()=>{if(pr===this.peer&&!this.dead)try{pr.reconnect()}catch(e){}})}
  retry(ms){if(this.dead)return;clearTimeout(this.rt);this.rt=setTimeout(()=>this.open('claim'),Math.min(ms*(1+this.tries++/3),20000))}
- dial(){if(this.dead)return;this.status(this.ok?'reconnecting':'dialing');this.lastPong=Date.now();this.wire(this.peer.connect(PEER_PFX+this.code,{reliable:true}));clearTimeout(this.dt);this.dt=setTimeout(()=>{if(!this.dead&&!this.host&&!this.live().length)this.status('stuck')},15000)}
+ dial(){if(this.dead)return;this.status(this.ok?'reconnecting':'dialing');this.lastPong=Date.now();this.wire(this.peer.connect(PEER_PFX+this.code,{reliable:true}));clearTimeout(this.dt);this.dt=setTimeout(()=>{if(!this.dead&&!this.host&&!this.live().length){this.status('stuck');this.retry(3000)}},15000)}
  wire(c){c.on('open',()=>{c._op=1;clearTimeout(this.dt);this.conns.add(c);if(!this.host)try{c.send({o:'hi',seat:this.me(),docs:this.d.docs})}catch(e){}});
   c.on('data',m=>this.recv(m,c));
   c.on('close',()=>{this.conns.delete(c);this.cseat.delete(c);if(this.dead)return;if(!this.host&&!c._op){this.status('stuck');this.retry(4000);return}if(this.host){this.status(this.live().length?'guest':'hosting');this.setPres()}else{this.status('lost');this.setPres();this.retry(1500)}});
   c.on('error',()=>{})}
  setPres(){const me=this.me();if(this.host){const l=[me,...this.cseat.values()].filter(x=>typeof x==='string');this.pres=[...new Set(l)];this.cast({o:'pres',seats:this.pres})}else if(!this.live().length)this.pres=me?[me]:[];S.onPres&&S.onPres(this)}
  here(){const me=this.me();if(me===this.lastMe)return;this.lastMe=me;if(this.host||!this.live().length)this.setPres();else this.cast({o:'here',seat:me})}
- beat(){if(this.dead)return;if(this.host){this.cast({o:'pres',seats:this.pres});return}const c=this.live()[0];if(c){try{c.send({o:'ping'})}catch(e){}if(Date.now()-this.lastPong>35000){this.lastPong=Date.now();try{c.close()}catch(e){}}}}
+ beat(){if(this.dead)return;if(this.host){this.cast({o:'pres',seats:this.pres});return}const c=this.live()[0];if(c){try{c.send({o:'ping'})}catch(e){}if(Date.now()-this.lastPong>25000){this.lastPong=Date.now();try{c.close()}catch(e){}}}}
  recv(m,c){if(!m||typeof m!=='object')return;const pre='rooms/'+this.code;
   if(m.o==='ping'){try{c.send({o:'pong'})}catch(e){}return}if(m.o==='pong'){this.lastPong=Date.now();return}
   if(m.o==='here'){if(this.host){this.cseat.set(c,typeof m.seat==='string'?m.seat.slice(0,4):null);this.setPres()}return}
@@ -766,7 +766,7 @@ class PeerStore extends LocalStore{
  async upd(p,v){if(!this.host){await this.ready();if(!this.live().length)throw{code:'peer_offline'}}await super.upd(p,v);this.cast({o:'upd',p,v:clone(v)})}
  sub(p,cb,err){let off=null,live=true;const go=()=>{if(live)off=super.sub(p,cb)};this.ok?go():this.wait.push(go);return()=>{live=false;off&&off()}}
  subLog(c,cb,err){let off=null,live=true;const go=()=>{if(live)off=super.subLog(c,cb)};this.ok?go():this.wait.push(go);return()=>{live=false;off&&off()}}
- close(){if(this.dead)return;this.dead=true;clearTimeout(this.rt);clearInterval(this.hb);document.removeEventListener('visibilitychange',this.vis);for(const c of this.conns)try{c.close()}catch(e){}try{this.peer&&this.peer.destroy()}catch(e){}}
+ close(){if(this.dead)return;this.dead=true;clearTimeout(this.rt);clearTimeout(this.dt);clearInterval(this.hb);document.removeEventListener('visibilitychange',this.vis);for(const c of this.conns)try{c.close()}catch(e){}try{this.peer&&this.peer.destroy()}catch(e){}}
 }
 const plainWeb=()=>typeof window.claude?.use!=='function';
 const onlineOK=()=>!!S.db||S.net==='p2p';
@@ -949,7 +949,7 @@ const SS={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},se
 function presOthers(code){const p=LS.get('ssang:pres:'+code,{})||{},now=Date.now();return Object.entries(p).filter(([t,v])=>t!==TAB&&v&&now-(v.t||0)<10000).map(([,v])=>v)}
 function presBeat(){const c=S.code;if(!c)return;const p=LS.get('ssang:pres:'+c,{})||{},now=Date.now();for(const[t,v]of Object.entries(p))if(!v||now-(v.t||0)>60000)delete p[t];p[TAB]={t:now,seat:S.me||null,host:!!(S.store&&S.store.host)};LS.set('ssang:pres:'+c,p);S.store&&S.store.here&&S.store.here()}
 function presDrop(c){if(!c)return;const p=LS.get('ssang:pres:'+c,{})||{};delete p[TAB];LS.set('ssang:pres:'+c,p)}
-setInterval(presBeat,4000);addEventListener('pagehide',()=>presDrop(S.code));
+setInterval(presBeat,4000);addEventListener('pagehide',()=>{presDrop(S.code);const st=S.store;if(st&&st.peer&&!st.dead)try{st.peer.destroy()}catch(e){}});addEventListener('pageshow',e=>{const st=S.store;if(e.persisted&&st&&st.vis&&!st.dead)st.vis()});
 function mySeat(code){const t=SS.get('ssang:seat:'+code);if(t)return t;const l=LS.get('ssang:seat:'+code,null);if(l&&presOthers(code).some(v=>v.seat===l))return null;return l}
 function saveSeat(code,seat){SS.set('ssang:seat:'+code,seat);if(seat)LS.set('ssang:seat:'+code,seat);else LS.del('ssang:seat:'+code)}
 function enter(code,mode,seat){
