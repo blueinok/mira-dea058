@@ -712,8 +712,9 @@ class LocalStore{
  async upd(p,v){const m=(a,b)=>{for(const[k,x]of Object.entries(b)){if(x&&typeof x==='object'&&!Array.isArray(x)&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))m(a[k],x);else a[k]=clone(x)}return a};this.d.docs[p]=m(this.d.docs[p]||{},v);this.persist();this.emit()}
  sub(p,cb){let last;const f=()=>{const v=this.d.docs[p]||null;const j=JSON.stringify(v);if(j!==last){last=j;cb(clone(v))}};this.subs.add(f);f();return()=>this.subs.delete(f)}
  subLog(col,cb){let last=-1;const n=col.split('/').length+1;const f=()=>{const l=Object.entries(this.d.docs).filter(([k])=>k.startsWith(col+'/')&&k.split('/').length===n).map(([k,v])=>({id:k.split('/').pop(),...v})).sort((a,b)=>a.t-b.t);const sig=l.length+':'+(l.at(-1)?.id||'');if(sig!==last){last=sig;cb(l)}};this.subs.add(f);f();return()=>this.subs.delete(f)}
- async add(col,id,v){await this.set(col+'/'+id,v)}
+ async add(col,id,v){if(LOGC.test(col)&&this.d.docs[col+'/'+id])return;await this.set(col+'/'+id,v)}
 }
+const LOGC=/\/(log|plog_p[1-4])$/,LOGD=/\/(log|plog_p[1-4])\/[^/]+$/;
 class DbStore{
  constructor(db){this.db=db;this.q={}}
  run(p,fn){const r=(this.q[p]||Promise.resolve()).catch(()=>{}).then(fn);this.q[p]=r;return r}
@@ -729,7 +730,6 @@ const PEER_PFX='ssang-session-v2-';
 const PEER_OPT={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
 const docVer=v=>v&&typeof v==='object'?(+v.rev||+v.updated||+v.t||0):0;
 function mergeDocs(a,b,pre){const ch=[];for(const[p,v]of Object.entries(b||{})){if(pre&&!p.startsWith(pre))continue;const c=a[p];if(c===undefined||(v!=null&&docVer(v)>docVer(c))){a[p]=clone(v);ch.push(p)}}return ch}
-const privOf=p=>{const m=/\/plog_(p[1-4])\//.exec(p);return m?m[1]:null};
 class PeerStore extends LocalStore{
  constructor(code){super(code,'ssang:peer:');this.code=code;this.host=false;this.conns=new Set();this.cseat=new Map();this.pres=[];this.wait=[];this.tries=0;this.dead=false;this.pend=new Map();this.lastPong=Date.now();
   const g=LS.get('ssang:peerg:'+code,null);if(g&&g.docs){mergeDocs(this.d.docs,g.docs);LS.del('ssang:peerg:'+code);this.persist()}
@@ -755,22 +755,21 @@ class PeerStore extends LocalStore{
   c.on('error',()=>{})}
  setPres(){const me=this.me();if(this.host){const l=[me,...this.cseat.values()].filter(x=>typeof x==='string');this.pres=[...new Set(l)];this.cast({o:'pres',seats:this.pres})}else if(!this.live().length)this.pres=me?[me]:[];S.onPres&&S.onPres(this)}
  here(){const me=this.me();if(me===this.lastMe)return;this.lastMe=me;if(this.host||!this.live().length)this.setPres();else this.cast({o:'here',seat:me})}
- beat(){if(this.dead)return;if(this.host){this.cast({o:'pres',seats:this.pres});return}const c=this.live()[0];if(c){try{c.send({o:'ping'})}catch(e){}if(Date.now()-this.lastPong>25000){this.lastPong=Date.now();try{c.close()}catch(e){}}}}
+ beat(){if(this.dead)return;if(this.host){this.cast({o:'pres',seats:this.pres});return}const c=this.live()[0];if(c){try{c.send({o:'ping',n:Object.keys(this.d.docs).length})}catch(e){}if(Date.now()-this.lastPong>25000){this.lastPong=Date.now();try{c.close()}catch(e){}}}}
  recv(m,c){if(!m||typeof m!=='object')return;const pre='rooms/'+this.code;
-  if(m.o==='ping'){try{c.send({o:'pong'})}catch(e){}return}if(m.o==='pong'){this.lastPong=Date.now();return}
-  if(m.o==='here'){if(this.host){const w=typeof m.seat==='string'?m.seat.slice(0,4):null;this.cseat.set(c,w);for(const[p,v]of Object.entries(this.d.docs))if(w&&privOf(p)===w)try{c.send({o:'set',p,v})}catch(e){}this.setPres()}return}
+  if(m.o==='ping'){try{c.send({o:'pong'})}catch(e){}if(this.host&&typeof m.n==='number'&&m.n<Object.keys(this.d.docs).length)try{c.send({o:'snap',docs:this.d.docs})}catch(e){}return}if(m.o==='pong'){this.lastPong=Date.now();return}
+  if(m.o==='here'){if(this.host){this.cseat.set(c,typeof m.seat==='string'?m.seat.slice(0,4):null);this.setPres()}return}
   if(m.o==='pres'){if(!this.host){this.lastPong=Date.now();this.pres=Array.isArray(m.seats)?m.seats.filter(x=>typeof x==='string').slice(0,8):[];S.onPres&&S.onPres(this)}return}
   if(this.host&&m.o==='hi'){const ch=mergeDocs(this.d.docs,m.docs&&typeof m.docs==='object'?m.docs:{},pre);if(ch.length)this.persist();const first=!this.ok;this.ok=this.has();this.cseat.set(c,typeof m.seat==='string'?m.seat.slice(0,4):null);
-   try{c.send({o:'snap',docs:this.filt(this.d.docs,this.cseat.get(c))})}catch(e){}for(const p of ch)for(const x of this.live())if(x!==c&&(!privOf(p)||privOf(p)===this.cseat.get(x)))try{x.send({o:'set',p,v:this.d.docs[p]})}catch(e){}
+   try{c.send({o:'snap',docs:this.d.docs})}catch(e){}for(const p of ch)for(const x of this.live())if(x!==c)try{x.send({o:'set',p,v:this.d.docs[p]})}catch(e){}
    if(this.ok&&first){this.wait.splice(0).forEach(f=>f())}if(ch.length)this.emit();this.status('guest');this.setPres();return}
   if(this.host&&m.o==='tx'&&typeof m.p==='string'&&m.p.startsWith(pre)&&m.v&&typeof m.v==='object'){const cur=this.d.docs[m.p];if(!cur||(cur.rev||0)!==m.base){try{c.send({o:'txr',id:m.id,ok:false,v:cur||null})}catch(e){}return}super.set(m.p,m.v);this.cast({o:'set',p:m.p,v:clone(m.v)});try{c.send({o:'txr',id:m.id,ok:true})}catch(e){}return}
   if(!this.host&&m.o==='txr'){const f=this.pend.get(m.id);if(f){this.pend.delete(m.id);f(m)}return}
-  if(this.host){if((m.o==='set'||m.o==='upd')&&typeof m.p==='string'&&m.p.startsWith(pre)){m.o==='set'?super.set(m.p,m.v):super.upd(m.p,m.v);this.cast(m)}return}
+  if(this.host){if((m.o==='set'||m.o==='upd')&&typeof m.p==='string'&&m.p.startsWith(pre)){if(m.o==='set'&&LOGD.test(m.p)&&this.d.docs[m.p])return;m.o==='set'?super.set(m.p,m.v):super.upd(m.p,m.v);this.cast(m)}return}
   if(m.o==='snap'){const docs={};for(const[p,v]of Object.entries(m.docs||{}))if(p.startsWith(pre))docs[p]=v;this.d.docs=docs;this.persist();const first=!this.ok;this.ok=this.has();this.status('joined');if(this.ok&&first)this.wait.splice(0).forEach(f=>f());this.emit();return}
   if(typeof m.p!=='string'||!m.p.startsWith(pre))return;
   if(m.o==='set')super.set(m.p,m.v);else if(m.o==='upd')super.upd(m.p,m.v)}
- cast(m){const o=this.host&&m&&typeof m.p==='string'?privOf(m.p):null;for(const c of this.live()){if(o&&this.cseat.get(c)!==o)continue;try{c.send(m)}catch(e){}}}
- filt(docs,seat){const o={};for(const[p,v]of Object.entries(docs)){const w=privOf(p);if(!w||w===seat)o[p]=v}return o}
+ cast(m){for(const c of this.live())try{c.send(m)}catch(e){}}
  ready(){return this.ok?Promise.resolve():new Promise(r=>this.wait.push(r))}
  async tx(p,fn){if(this.host){const cur=this.d.docs[p];if(!cur)return null;const st=clone(cur);if(fn(st)===false)return false;st.rev=Math.max(Date.now(),(cur.rev||0)+1);await this.set(p,st);return st}
   for(let i=0;i<5;i++){await this.ready();const c=this.live()[0];if(!c)throw{code:'peer_offline'};const cur=this.d.docs[p];if(!cur)return null;const st=clone(cur);if(fn(st)===false)return false;st.rev=Math.max(Date.now(),(cur.rev||0)+1);
@@ -828,7 +827,7 @@ function insT(){const q=S.twQ;if(!q?.length)return logT();const L=S.log.filter(e
 async function log(k,text,o={}){const seat=o.seat||S.me||'p1';const c=S.seats[seat]||{};const id=o.id||(Date.now().toString(36).padStart(9,'0')+Math.random().toString(36).slice(2,6));
  const e={t:o.t||logT(),k,seat,name:o.name??(k==='sys'||k==='raid'?'':c.name||seat),color:o.color||c.color||'#888888',text:String(text).slice(0,6000),...(o.x||{})};
  try{await S.store.add(P()+'/log',id,e)}catch(err){wfail(err)}}
-async function mutate(fn){try{if(S.store.tx){const st=await S.store.tx(P()+'/state/main',fn);if(st===null){toast('세션 상태를 찾지 못했습니다.');return false}if(!st)return false;S.st=st;refresh();return st}const cur=await S.store.get(P()+'/state/main');if(!cur){toast('세션 상태를 찾지 못했습니다.');return false}const st=clone(cur);if(fn(st)===false)return false;st.rev=Date.now();await S.store.set(P()+'/state/main',st);S.st=st;refresh();return st}catch(e){wfail(e);return false}}
+async function mutate(fn){try{if(S.store.tx){const st=await S.store.tx(P()+'/state/main',fn);if(st===null){toast('세션 상태를 찾지 못했습니다.');return false}if(!st)return false;S.st=st;try{ensurePosted()}catch(e){}refresh();return st}const cur=await S.store.get(P()+'/state/main');if(!cur){toast('세션 상태를 찾지 못했습니다.');return false}const st=clone(cur);if(fn(st)===false)return false;st.rev=Date.now();await S.store.set(P()+'/state/main',st);S.st=st;refresh();return st}catch(e){wfail(e);return false}}
 function touchRoom(extra={}){const m={updated:Date.now(),names:SEATS.map(nm),...extra};if(S.mode==='online')S.store.upd(P(),m).catch(()=>{});else{const l=LS.get('ssang:locals',[]);const i=l.findIndex(x=>x.code===S.code);if(i>=0){Object.assign(l[i],m);LS.set('ssang:locals',l)}}}
 
 /* ---------- capabilities & routing ---------- */
@@ -981,7 +980,7 @@ function enter(code,mode,seat){
   got=true;clearTimeout(tm);onMeta(d)},err));
  for(const s of ALLS)S.unsubs.push(S.store.sub(P()+'/seats/'+s,d=>{S.seats[s]=d;updateAvCss();renderLog(true);refresh()},err));
  S.unsubs.push(S.store.subLog(P()+'/npc',l=>{S.npcImg={};l.forEach(x=>{if(x.img)S.npcImg[x.id]=x.img});updateAvCss();renderLog(true);refresh()},err));
- S.unsubs.push(S.store.sub(P()+'/state/main',d=>{S.st=d;checkModal();refresh();wxApply();ambApply();if(plainWeb())ytApply()},err));
+ S.unsubs.push(S.store.sub(P()+'/state/main',d=>{S.st=d;try{ensurePosted()}catch(e){}checkModal();refresh();wxApply();ambApply();if(plainWeb())ytApply()},err));
  for(const s of ALLS)S.unsubs.push(S.store.sub(P()+'/acts/'+s,d=>{S.acts[s]=d;refresh()},err));
  S.twQ=[];S.twP={};S.twSeen=null;S.twHold=null;S.readTo=null;S.unsubs.push(S.store.sub(P()+'/read',d=>readSync(d),err));S.bgImg={};S.bgm=null;S.fbgK=null;
  S.unsubs.push(S.store.subLog(P()+'/bg',l=>{S.bgImg={};l.forEach(x=>{if(x.img)S.bgImg[x.id]=x.img});vwSync(true);rDeco()},err));
@@ -1227,16 +1226,23 @@ const playFx=k=>window.SsangFx&&SsangFx.play(k);const fxOk=k=>!!(window.SsangFx&
 function segs(t){const out=[];String(t||'').split(/\s+\/\/\s+/).forEach(p=>{p=p.trim();if(!p)return;if(p==='@rp'){out.push({k:'rp'});return}const fm=/^@fx:([a-z]+)$/.exec(p);if(fm){if(fxOk(fm[1]))out.push({k:'fx',text:'',x:{fx:fm[1]}});return}const m=/^([a-z][a-z0-9_]*):\s([\s\S]*)$/.exec(p);if(m&&npcOf(m[1]))out.push(npcItem(m[1],m[2]));else out.push({k:'story',text:fill(p)})});return out}
 /* post scene narration into the log once (deterministic ids, safe if both clients do it) */
 function rpFold(items){const o=[];for(const it of items){if(it.k==='rp'){for(let j=o.length-1;j>=0;j--)if(o[j].k!=='fx'){o[j]={...o[j],x:{...(o[j].x||{}),rp:1}};break}continue}o.push(it)}return o}
-function postEntries(base,items,sc){if(sc&&S.store instanceof PeerStore&&!S.store.host)return;items=rpFold(items);const t=logT(items.length);items.forEach((it,i)=>{const id=base+'-'+i;S.posted.add(id);if(S.log.some(e=>e.id===id))return;const e={t:t+i,k:it.k,seat:'p1',name:it.name||'',color:it.color||'#888888',text:String(it.text||'').slice(0,6000),...(it.x||{})};if(e.own&&ALLS.includes(e.own)){S.store.add(P()+'/plog_'+e.own,id,e).catch(wfail);if(e.k==='clue')S.store.add(P()+'/log',id,lockOf(e)).catch(wfail);return}S.store.add(P()+'/log',id,e).catch(wfail)})}
+function postEntries(base,items,sc,tr){items=rpFold(items);const t=tr?0:logT(items.length);items.forEach((it,i)=>{const id=base+'-'+i;S.posted.add(id);if(S.log.some(e=>e.id===id))return;const e={t:tr?tr[0]+(tr[1]-tr[0])*(i+1)/(items.length+1):t+i,k:it.k,seat:'p1',name:it.name||'',color:it.color||'#888888',text:String(it.text||'').slice(0,6000),...(it.x||{})};if(e.own&&ALLS.includes(e.own)){S.store.add(P()+'/plog_'+e.own,id,e).catch(wfail);if(e.k==='clue')S.store.add(P()+'/log',id,lockOf(e)).catch(wfail);return}S.store.add(P()+'/log',id,e).catch(wfail)})}
 const lockOf=e=>({t:e.t,k:'clue',seat:e.seat||'p1',name:'',color:e.color||'#888888',text:'',own:e.own,lock:true});
-function ensurePosted(){const st=S.st;if(!S.logReady||!st?.started)return;
+function sceneItems(st,ci,si){const sn=S.sc.chapters[ci]?.scenes[si];if(!sn)return null;const ch=S.sc.chapters[ci],first=!ch.scenes.slice(0,si).some(x=>visible(x,st));
+ const items=[];if(first)items.push({k:'chap',text:chLabel(ci),x:{ci,goal:fill(ch.goal||''),rest:ci>0?`잠시 숨을 돌리며 ${S.sc.resource}이(가) 모두 회복되었다.`:''}});
+ items.push({k:'scene',text:sn.title,x:{ci,si,...((sn.bg&&S.sc.bgs?.[sn.bg]&&sn.bg!==scBgKey(ci,si-1))||first?{pic:1}:{}),title:fill(sn.title),label:chLabel(ci),setting:fill(sn.setting||'')}});
+ for(const b of sn.body){if(b.fx){if(fxOk(b.fx))items.push({k:'fx',text:'',x:{fx:b.fx}});if(!b.text)continue}if(b.npc)items.push(npcItem(b.npc,b.text));else items.push(...segs(b.text))}return items}
+function ensurePosted(){const st=S.st;if(!S.logReady||!st?.started||!S.sc)return;
  if(st.ended!=null){const id=`sc-${st.run||'a'}-end${st.ended}`;if(S.posted.has(id+'-0')||S.log.some(e=>e.id===id+'-0'))return;const en=S.sc.endings[st.ended]||S.sc.endings.at(-1);postEntries(id,[{k:'scene',text:'엔딩',x:{title:fill(en.title),label:'엔딩'}},...segs(en.text)],1);return}
- const base=`sc-${st.run||'a'}-${skey()}`;if(S.posted.has(base+'-0')||S.log.some(e=>e.id===base+'-0'))return;const sn=sceneAt();if(!sn)return;
- const ch=S.sc.chapters[st.ci],first=!ch.scenes.slice(0,st.si).some(x=>visible(x,st));
- const items=[];if(first)items.push({k:'chap',text:chLabel(st.ci),x:{ci:st.ci,goal:fill(ch.goal||''),rest:st.ci>0?`잠시 숨을 돌리며 ${S.sc.resource}이(가) 모두 회복되었다.`:''}});
- items.push({k:'scene',text:sn.title,x:{ci:st.ci,si:st.si,...((sn.bg&&S.sc.bgs?.[sn.bg]&&sn.bg!==scBgKey(st.ci,st.si-1))||first?{pic:1}:{}),title:fill(sn.title),label:chLabel(st.ci),setting:fill(sn.setting||'')}});
- for(const b of sn.body){if(b.fx){if(fxOk(b.fx))items.push({k:'fx',text:'',x:{fx:b.fx}});if(!b.text)continue}if(b.npc)items.push(npcItem(b.npc,b.text));else items.push(...segs(b.text))}
+ backfill(st);const base=`sc-${st.run||'a'}-${skey()}`;if(S.posted.has(base+'-0')||S.log.some(e=>e.id===base+'-0'))return;const items=sceneItems(st,st.ci,st.si);if(!items)return;
  postEntries(base,items,1)}
+function backfill(st){const run=st.run||'a',has=id=>S.posted.has(id)||S.log.some(e=>e.id===id);const keys=[];
+ S.sc.chapters.forEach((ch,ci)=>ch.scenes.forEach((sn,si)=>{if(ci<st.ci||(ci===st.ci&&si<st.si))keys.push([ci,si])}));
+ const f=keys.findIndex(([ci,si])=>has(`sc-${run}-${ci}-${si}-0`));if(f<0)return;
+ const re=new RegExp('^(?:sc|lk|ch|dc)-'+run+'-(\\d+)-(\\d+)-');const ord=([a,b])=>a*1000+b;
+ for(const k of keys.slice(f+1)){const [ci,si]=k,id=`sc-${run}-${ci}-${si}`;if(has(id+'-0')||!st.results?.[ci+'-'+si])continue;
+  const i=S.log.findIndex(e=>{const m=re.exec(e.id);return m&&ord([+m[1],+m[2]])>=ord(k)});if(i<0)continue;const hi=S.log[i].t,lo=i>0?S.log[i-1].t:hi-1000;if(!(hi>lo))continue;
+  const items=sceneItems(st,ci,si);if(items)postEntries(id,items,1,[lo,hi])}}
 const HELP_MS=()=>S.helpMs!=null?S.helpMs:5000;
 function actPre(st,k,kind,i,retry){if(skey(st)!==k)return'장면이 이미 바뀌었습니다.';const cur=st.results[k]||{};
  if(kind==='ch'&&cur.choice!=null)return'이미 결정된 장면입니다.';const pv=cur.looks?.[i];if(kind==='lk'&&pv&&!(retry&&!pv.success&&!pv.retry))return'이미 한 행동입니다.';
@@ -1653,8 +1659,7 @@ function menu(){const on=S.mode==='online';modal(`<h3>설정</h3><div class="lis
  $('#mCard',m).onclick=()=>{close();pickTicket(img=>S.store.set(P()+'/card',{t:Date.now(),img}).then(()=>toast('티켓 이미지를 바꿨습니다.')).catch(wfail))};
  $('#mCardX',m)&&($('#mCardX',m).onclick=()=>{close();S.store.set(P()+'/card',{t:Date.now(),img:''}).then(()=>toast('티켓 이미지를 뺐습니다.')).catch(wfail)})})}
 const BK_FMT='session-toaster-save';
-function bkPriv(){const mine=ALLS.filter(x=>!privHide(x));const st=S.st?clone(S.st):S.st;if(st?.clues)st.clues=st.clues.map(c=>c.own&&!mine.includes(c.own)?{id:c.id,ci:c.ci,sk:c.sk,own:c.own}:c);
- return{state:st,log:(S.logRaw||S.log||[]).map(privView).filter(Boolean),plog:Object.fromEntries(mine.map(x=>[x,(S.plog||{})[x]||[]]))}}
+function bkPriv(){return{state:S.st,log:S.logRaw||S.log||[],plog:Object.fromEntries(ALLS.map(x=>[x,(S.plog||{})[x]||[]]))}}
 function backupData(){return{format:BK_FMT,v:1,saved:Date.now(),meta:S.meta,sc:stripSc(S.sc),seats:S.seats,...bkPriv(),npc:S.npcImg,ooc:S.ooc,card:S.card||'',bg:S.bgImg||{}}}
 function saveBackup(){const d=backupData(),dt=new Date(),p=n=>String(n).padStart(2,'0');const name=((S.meta?.title||S.sc?.title||'session').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,40)||'session')+`-저장-${dt.getFullYear()}${p(dt.getMonth()+1)}${p(dt.getDate())}-${p(dt.getHours())}${p(dt.getMinutes())}.json`;
  try{const u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);toast('세션을 파일로 저장했습니다.')}catch(e){copy(exportCode(),'저장 코드를')}}
