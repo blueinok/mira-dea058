@@ -796,7 +796,7 @@ function cloudKeys(code){code=String(code).toUpperCase();if(CK.has(code))return 
  CK.set(code,p);p.catch(()=>CK.delete(code));return p}
 const cloudRoom=k=>S.fb.db.collection('s').doc(k.rid);
 async function cloudProbe(code){const fb=await fbWait();if(!fb)return'off';try{const k=await cloudKeys(code);const d=await cloudRoom(k).get();if(!d.exists)return'none';return d.data().gone?'gone':'live'}catch(e){console.warn(e);return'off'}}
-async function cloudPurge(code){const fb=await fbWait();if(!fb)return false;try{const k=await cloudKeys(code),r=cloudRoom(k);await r.set({gone:true,t:Date.now()});
+async function cloudPurge(code){const fb=await fbWait();if(!fb)return false;try{const k=await cloudKeys(code),r=cloudRoom(k),now=Date.now(),TS=window.firebase&&firebase.firestore&&firebase.firestore.Timestamp;try{if(!TS)throw 0;await r.set({gone:true,t:now,x:TS.fromMillis(now+864e5)})}catch(e){await r.set({gone:true,t:now})}
  for(const c of['d','t']){const l=await r.collection(c).get();let b=fb.db.batch(),n=0;for(const d of l.docs){b.delete(d.ref||r.collection(c).doc(d.id));if(++n>=400){await b.commit();b=fb.db.batch();n=0}}if(n)await b.commit()}LS.del('ssang:cloud:'+code);return true}catch(e){console.warn(e);return false}}
 const isCloud=code=>!!LS.get('ssang:cloud:'+code,0);
 class CloudStore extends LocalStore{
@@ -865,8 +865,8 @@ const topStats=s=>[...SK].sort((a,b)=>sv(s,b)-sv(s,a)||SK.indexOf(a)-SK.indexOf(
 const skillsOf=s=>{if(!S.sc?.skills)return[];const t=topStats(s).slice(0,2).map(k=>S.sc.skills[k]);const p=role(s)?.skill;return p?[...t,p]:t};
 const posOk=(x,s)=>!x.pos||S.seats[s]?.pos===x.pos||!SEATS.some(t=>S.seats[t]?.pos===x.pos);
 const posName=id=>S.sc?.positions?.list.find(p=>p.id===id)?.name||'';
-const SL='ABCD';const seatCode=s=>S.code+'-'+(SL[ALLS.indexOf(s)]||'A');
-function parseCode(v){v=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(/^[A-Z0-9]{6}$/.test(v))return{code:v,seat:null};const m=/^([A-Z0-9]{6})([A-D1-4])$/.exec(v);if(!m)return null;const i=SL.includes(m[2])?SL.indexOf(m[2]):+m[2]-1;return{code:m[1],seat:ALLS[i]}}
+const SL='ABCD';
+function parseCode(v){v=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const m=/^([A-Z0-9]{6})(?:[A-D1-4])?$/.exec(v);return m?{code:m[1],seat:null}:null}
 function seatPos(s){const P=S.sc?.positions;if(!P||!P.distinct||P.list.length<SEATS.length)return null;const c=S.seats[s];if(c?.pos&&P.list.some(r=>r.id===c.pos))return c.pos;const tk=others(s).map(x=>S.seats[x]?.pos).filter(Boolean);const d=P.list[SEATS.indexOf(s)];if(d&&!tk.includes(d.id))return d.id;return(P.list.find(r=>!tk.includes(r.id))||{}).id||null}
 const seatLabel=s=>seatOrd(s)+' 자리'+(seatPos(s)?' · '+posName(seatPos(s)):'');
 const sceneAt=(st=S.st)=>S.sc?.chapters[st.ci]?.scenes[st.si];
@@ -910,7 +910,7 @@ function libSub(){try{S.db.collection('library').onSnapshot(s=>{const seen=new S
 let pendingRoute=false;
 function route(){const h=location.hash.slice(1);const m=/^([rl])-([A-Z0-9]{6})(?:-([A-D]))?$/.exec(h);
  if(!m){if(S.code)lobby();return}
- const mode=m[1]==='r'?'online':'local',code=m[2],fs=m[3]&&mode==='online'?ALLS[SL.indexOf(m[3])]:null;if(S.code===code&&S.mode===mode&&!fs)return;if(fs){saveSeat(code,fs);if(S.code===code&&S.mode===mode){S.forceSeat=fs;S.me=fs;S.view=null;refresh();return}}
+ const mode=m[1]==='r'?'online':'local',code=m[2],fs=null;if(S.code===code&&S.mode===mode&&!fs)return;if(fs){saveSeat(code,fs);if(S.code===code&&S.mode===mode){S.forceSeat=fs;S.me=fs;S.view=null;refresh();return}}
  if(mode==='online'&&!onlineOK()){if(S.net==='checking'||S.net==='slow'){pendingRoute=true;return}toast('이 화면에서는 온라인 방을 열 수 없습니다.');return}
  if(mode==='online'&&!isCloud(code)&&S.fbP)return enterOnline(code,fs);enter(code,mode,fs)}
 window.addEventListener('hashchange',route);
@@ -954,7 +954,7 @@ function lobby(){stopAud();
  <div class="lcta"><button class="lbtn dk" id="goCont">이어가기 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>
  <div class="panel lstart">
  <div class="ltog" role="tablist" aria-label="시작 방법"><button type="button" role="tab" data-st="join" aria-selected="${tab==='join'}">코드로 입장</button><button type="button" role="tab" data-st="new" aria-selected="${tab==='new'}">새 세션 만들기</button></div>
- <div class="lpane" data-pane="join"${tab==='join'?'':' hidden'}><form id="fCode"><label for="code">방 코드</label><div class="lcode"><input id="code" maxlength="9" placeholder="예: ZBGU6F 또는 ZBGU6F-A" autocomplete="off"><button class="lbtn co" type="submit">들어가기</button></div></form><p class="mut small" style="margin:12px 0 0">방을 연 사람에게 받은 코드를 넣으세요. 뒤에 -A, -B가 붙은 자리 코드로 들어오면 늘 그 자리로 들어가며, 기기를 바꿔도 그 캐릭터를 이어서 합니다.</p></div>
+ <div class="lpane" data-pane="join"${tab==='join'?'':' hidden'}><form id="fCode"><label for="code">방 코드</label><div class="lcode"><input id="code" maxlength="9" placeholder="예: ZBGU6F" autocomplete="off"><button class="lbtn co" type="submit">들어가기</button></div></form><p class="mut small" style="margin:12px 0 0">방을 연 사람에게 받은 6자리 코드를 넣고, 들어와서 자리를 고르세요. 기기를 바꿀 때는 내 캐릭터가 있는 자리를 고르면 이어집니다.</p></div>
  <form id="fNew" class="lpane lnewf" data-pane="new"${tab==='new'?'':' hidden'}>
  <div class="seg" id="modeSeg" hidden><label><input type="radio" name="mode" value="online"> 온라인</label><label><input type="radio" name="mode" value="local"> 이 기기</label></div><div id="netNote" class="netnote" hidden></div>
  <div id="cloudRow" class="cloudrow"${S.fb?'':' hidden'}><label class="seg"><input type="checkbox" id="nCloud"> 안정 모드</label><span class="mut small">기록을 암호화해 저장소에 둡니다. 둘 다 앱을 내려도 이어지고, 세션을 끝내거나 지우면 저장소에서 지워집니다.</span></div>
@@ -978,7 +978,7 @@ function lobby(){stopAud();
  $$('[data-del]').forEach(b=>b.onclick=()=>delSess(b.dataset.del));
  rDone();
  $('#fNew').onsubmit=e=>{e.preventDefault();createRoom()};
- $('#fCode').onsubmit=e=>{e.preventDefault();const pc=parseCode($('#code').value);if(!pc)return toast('코드는 6자리 방 코드나 ZBGU6F-A 같은 자리 코드입니다.');if(!onlineOK()){if(S.net==='checking'||S.net==='slow'){toast('연결을 준비하는 중입니다. 준비되면 바로 들어갑니다.');pendingRoute=true;location.hash='r-'+pc.code+(pc.seat?'-'+SL[ALLS.indexOf(pc.seat)]:'');return}return toast('온라인 방에 연결할 수 없습니다.')}S.forceSeat=null;enterOnline(pc.code,pc.seat)};
+ $('#fCode').onsubmit=e=>{e.preventDefault();const pc=parseCode($('#code').value);if(!pc)return toast('방 코드는 6자리입니다.');if(!onlineOK()){if(S.net==='checking'||S.net==='slow'){toast('연결을 준비하는 중입니다. 준비되면 바로 들어갑니다.');pendingRoute=true;location.hash='r-'+pc.code+(pc.seat?'-'+SL[ALLS.indexOf(pc.seat)]:'');return}return toast('온라인 방에 연결할 수 없습니다.')}S.forceSeat=null;enterOnline(pc.code,pc.seat)};
  netUI();rUp();rCardUp();
 }
 function rCardUp(){const u=$('#cardUp');if(!u)return;const img=S.upCard;
@@ -1082,8 +1082,8 @@ function draw(){
  rTop();rParty();stick(rStage);rNpcs();rClues();rOoc();maybeResolve();ensurePosted();rDeco();noteSess();
 }
 function seatPicker(){S.view='seat';
- app.innerHTML=`<div class="wrap" style="padding:40px 20px;max-width:760px"><button class="btn ghost" id="bk">⌂ 홈</button><h2 style="margin-top:14px">어느 자리로 들어갈까요?</h2><p class="mut">${esc(S.meta.title)} · ${esc(S.sc.title)} · 방 코드 <b>${esc(S.code)}</b></p><div class="grid2">${SEATS.map(s=>{const c=S.seats[s];return`<div class="panel"><h3>${esc(seatLabel(s))}</h3><p class="mut small">자리 코드 <b>${esc(seatCode(s))}</b></p><p class="mut">${c?.name?`${esc(c.name)} — 이미 캐릭터가 있습니다. 같은 사람이 다른 기기에서 이어서 할 때 고르세요.`:'비어 있습니다.'}</p><button class="btn${c?.name?'':' pri'}" data-seat="${s}">이 자리로 들어가기</button></div>`}).join('')}</div></div>`;
- $('#bk').onclick=lobby;$$('[data-seat]').forEach(b=>b.onclick=()=>{S.me=b.dataset.seat;saveSeat(S.code,S.me);presBeat();S.view=null;refresh()})}
+ app.innerHTML=`<div class="wrap" style="padding:40px 20px;max-width:760px"><button class="btn ghost" id="bk">⌂ 홈</button><h2 style="margin-top:14px">어느 자리로 들어갈까요?</h2><p class="mut">${esc(S.meta.title)} · ${esc(S.sc.title)} · 방 코드 <b>${esc(S.code)}</b></p><div class="grid2">${SEATS.map(s=>{const c=S.seats[s];return`<div class="panel"><h3>${esc(seatLabel(s))}</h3><p class="mut">${c?.name?`${esc(c.name)} — 이미 캐릭터가 있습니다. 같은 사람이 다른 기기에서 이어서 할 때 고르세요.`:'비어 있습니다.'}</p><button class="btn${c?.name?'':' pri'}" data-seat="${s}">이 자리로 들어가기</button></div>`}).join('')}</div></div>`;
+ $('#bk').onclick=lobby;$$('[data-seat]').forEach(b=>b.onclick=()=>{S.me=b.dataset.seat;saveSeat(S.code,S.me);presBeat();S.view=null;if(S.logReady)logMerge();else refresh()})}
 
 /* ---------- creator ---------- */
 function creator(seat){S.view='create';S.crSeat=seat;S.editing=S.editing?seat:null;const sc=S.sc;const c=clone(S.seats[seat])||{};
@@ -1241,8 +1241,8 @@ function rStage(){const st=S.st,sc=S.sc,el=$('#stage');
   $('#bStart').onclick=()=>mutate(s=>{if(s.started)return false;const p=nextPos({...s,si:-1,ci:0});if(!p)return false;Object.assign(s,p);s.started=true;SEATS.forEach(x=>s.hp[x]=maxHp(x))}).then(r=>{if(r){postEntries(`sc-${S.st.run||'a'}-pro`,[{k:'scene',text:'프롤로그',x:{title:sc.title,label:sc.genre}},...segs(sc.intro)]);touchRoom()}});return}
  if(st.ended!=null){const en=sc.endings[st.ended]||sc.endings.at(-1);
   el.innerHTML=`<div class="stg ssang-card"><div class="banner sm">${art(sc.art)}<div class="lbl"><b>${esc(fill(en.title))}</b><span>엔딩 ${st.ended+1}/${sc.endings.length}</span></div></div><div class="sbody ending"><div class="story">${esc(fill(en.text))}</div><p class="mut small">${esc(sc.bond)} ${st.bond}/10 · 찾은 단서 ${(st.clues||[]).length}개 · 판정 ${Object.values(st.results).reduce((a,r)=>a+(r.choice!=null&&r.roll?1:0)+Object.keys(r.looks||{}).length,0)}회${Object.keys(sc.raids).length?` · 전투 승리 ${Object.values(st.results).filter(r=>r.raid==='win').length}회`:''}</p>
-  <div class="row" style="justify-content:center"><button class="btn pri" id="eCopy">로그 내보내기</button><button class="btn" id="eAU">같은 캐릭터로 다른 시나리오</button><button class="btn" id="eEnd">세션 끝내기</button></div></div></div>`;
-  $('#eCopy').onclick=dlLog;$('#eAU').onclick=swapModal;$('#eEnd').onclick=endSession;return}
+  <div class="row" style="justify-content:center"><button class="btn pri" id="eCopy">로그 내보내기</button><button class="btn" id="eEnd">세션 끝내기</button></div></div></div>`;
+  $('#eCopy').onclick=dlLog;$('#eEnd').onclick=endSession;return}
  const ch=sc.chapters[st.ci],sn=sceneAt();if(!sn){el.innerHTML='<div class="stg"><div class="sbody">장면을 찾지 못했습니다.</div></div>';return}
  const k=skey(),res=st.results[k]||{};const R=sn.raid?sc.raids[sn.raid]:null;
  const okReq=x=>(x.requires||[]).every(f=>hasF(f,st))&&!(x.unless||[]).some(f=>hasF(f,st));
@@ -1676,7 +1676,7 @@ function rDeco(){ytBtn();const f=$('.feed');if(f){const bi=S.st?.started&&S.st.e
 /* ---------- menu, save codes, scenarios ---------- */
 function menu(){const on=S.mode==='online';modal(`<h3>설정</h3><div class="list">
  <div class="li"><span>로그로 내보내기<br><span class="mut small">지금까지의 세션 로그를 파일로 내려받습니다.</span></span><button class="btn sm" id="mLog">내보내기</button></div>
- ${on?`<div class="li"><span>방 코드 <b>${esc(S.code)}</b><br><span class="mut small">함께할 사람은 홈의 ‘코드로 입장’에 이 코드를 넣습니다.${S.db?'':' 기록은 함께하는 사람들의 기기에 각각 남고, 먼저 들어온 사람이 방을 엽니다.'}</span></span><button class="btn sm" id="mCode">복사</button></div>${SEATS.map(x=>`<div class="li"><span>${esc(seatLabel(x))}${x===S.me?' (나)':''} <b>${esc(seatCode(x))}</b><br><span class="mut small">이 코드로 들어오면 늘 이 자리로 들어갑니다. 기기를 바꿀 때 쓰세요.</span></span><button class="btn sm" data-sc="${x}">복사</button></div>`).join('')}`:''}
+ ${on?`<div class="li"><span>방 코드 <b>${esc(S.code)}</b><br><span class="mut small">함께할 사람은 홈의 ‘코드로 입장’에 이 코드를 넣습니다.${S.db?'':' 기록은 함께하는 사람들의 기기에 각각 남고, 먼저 들어온 사람이 방을 엽니다.'}</span></span><button class="btn sm" id="mCode">복사</button></div>`:''}
  <div class="li"><span>세션 저장<br><span class="mut small">세션 전체를 파일로 내려받습니다. 다른 기기에서 홈의 ‘이어가기’로 올리면 이어집니다.</span></span><button class="btn sm pri" id="mSave">파일로 저장</button></div>
  <div class="li"><span>인원<br><span class="mut small">늘리면 새 자리에서 캐릭터를 만듭니다. 줄이면 뒤쪽 자리의 캐릭터가 이야기에서 빠집니다.</span></span><select id="mPl" aria-label="인원">${[1,2,3,4].map(n=>`<option value="${n}"${n===SEATS.length?' selected':''}>${n}명</option>`).join('')}</select></div>
  <div class="li"><span>배경 그림<br><span class="mut small">보통은 시나리오 편집기에서 장마다 넣습니다. 이 방에서만 바꿀 때 씁니다.</span></span><button class="btn sm" id="mBg">바꾸기</button></div>
@@ -1685,13 +1685,13 @@ function menu(){const on=S.mode==='online';modal(`<h3>설정</h3><div class="lis
  <div class="li"><span>소리 크기<br><span class="mut small">비·천둥 같은 날씨 소리와 장면 효과음입니다. 이 기기에만 적용됩니다.</span></span><span class="vols"><label>날씨 <input type="range" id="mWv" min="0" max="1" step="0.05" value="${window.SsangWeather?SsangWeather.vol():.5}" aria-label="날씨 소리 크기"></label><label>효과음 <input type="range" id="mAv" min="0" max="1" step="0.05" value="${window.SsangAmb?SsangAmb.vol():.5}" aria-label="장면 효과음 크기"></label></span></div>
  ${on?`<div class="li"><span>상대 진행 알림음<br><span class="mut small">다른 탭이나 앱을 보는 동안 상대가 진행하면 짧게 울립니다. 휴대폰에서 앱을 완전히 내리면 울리지 않을 수 있습니다.</span></span><label class="seg"><input type="checkbox" id="mPing"${LS.get('ssang:ping',true)===false?'':' checked'}> 켜기</label></div>`:''}
  <div class="li"><span>티켓 이미지<br><span class="mut small">홈에 영화 티켓 모양으로 보이는 이미지입니다. 없으면 컬러칩 티켓으로 보입니다.</span></span><span class="row"><button class="btn sm" id="mCard">${S.card?'바꾸기':'올리기'}</button>${S.card?'<button class="btn sm" id="mCardX">빼기</button>':''}</span></div>
- <div class="li"><span>시나리오 바꾸기 (AU)<br><span class="mut small">캐릭터 프로필은 두고 처음부터 다른 시나리오로 시작합니다.</span></span><button class="btn sm" id="mSwap">바꾸기</button></div>
+ 
  <div class="li"><span>세션 끝내기<br><span class="mut small">로그를 html 백업 파일로 내려받고, 홈의 ‘완료된 세션’으로 옮깁니다.</span></span><button class="btn sm" id="mEnd">끝내기</button></div></div>`,(m,close)=>{
  $('#mEnd',m).onclick=()=>{close();endSession()};$('#mWv',m).oninput=e=>window.SsangWeather&&SsangWeather.setVol(+e.target.value);$('#mAv',m).oninput=e=>window.SsangAmb&&SsangAmb.setVol(+e.target.value);$('#mPing',m)&&($('#mPing',m).onchange=e=>LS.set('ssang:ping',e.target.checked));
- $('#mCode',m)&&($('#mCode',m).onclick=()=>copy(S.code,'방 코드를'));$$('[data-sc]',m).forEach(b=>b.onclick=()=>copy(seatCode(b.dataset.sc),seatLabel(b.dataset.sc)+' 코드를'));$('#mFx',m).onchange=e=>{window.SsangFx&&SsangFx.setOff(!e.target.checked);if(e.target.checked)playFx('shake')};
+ $('#mCode',m)&&($('#mCode',m).onclick=()=>copy(S.code,'방 코드를'));$('#mFx',m).onchange=e=>{window.SsangFx&&SsangFx.setOff(!e.target.checked);if(e.target.checked)playFx('shake')};
  $('#mLog',m).onclick=()=>{close();dlLog()};$('#mSave',m).onclick=saveBackup;$('#mBg',m).onclick=()=>{close();bgModal(S.st?.ci||0)};$('#mLook',m).onclick=()=>{close();lookModal()};
  $('#mPl',m).onchange=async e=>{const n=+e.target.value;try{await S.store.upd(P(),{players:n});setSeats(n);await mutate(st=>{let ch=false;SEATS.forEach(x=>{if(st.hp&&st.hp[x]==null){st.hp[x]=maxHp(x);ch=true}});if(!ch)return false});close();toast(n+'명으로 바꿨습니다.');refresh()}catch(err){wfail(err)}};
- $('#mSwap',m).onclick=()=>{close();swapModal()};
+ 
  $('#mCard',m).onclick=()=>{close();pickTicket(img=>S.store.set(P()+'/card',{t:Date.now(),img}).then(()=>toast('티켓 이미지를 바꿨습니다.')).catch(wfail))};
  $('#mCardX',m)&&($('#mCardX',m).onclick=()=>{close();S.store.set(P()+'/card',{t:Date.now(),img:''}).then(()=>toast('티켓 이미지를 뺐습니다.')).catch(wfail)})})}
 const BK_FMT='session-toaster-save';
@@ -1702,7 +1702,8 @@ function saveBackup(){const d=backupData(),dt=new Date(),p=n=>String(n).padStart
 function readBackup(t){t=String(t||'').trim();let d=null;try{d=t.startsWith('SSANG1:')?JSON.parse(b64d(t.slice(7))):JSON.parse(t)}catch(e){return null}return d&&d.meta&&d.state?d:null}
 function impWhere(){if(S.net==='checking'){toast('연결하는 중입니다. 잠시 뒤 다시 해 주세요.');return null}return onlineOK()?'online':'local'}
 function pickBackup(){const i=document.createElement('input');i.type='file';i.accept='.json,.txt,application/json';i.style.display='none';document.body.append(i);
- i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;if(f.size>2e7)return toast('파일이 너무 큽니다.');const d=readBackup(await f.text());if(!d)return toast('세션 저장 파일을 읽지 못했습니다. 설정의 ‘세션 저장’으로 내려받은 파일인지 확인해 주세요.');const w=impWhere();if(w)importSave(w,d)};i.click()}
+ i.onchange=async()=>{const f=i.files[0];i.remove();if(!f)return;if(f.size>2e7)return toast('파일이 너무 큽니다.');const d=readBackup(await f.text());if(!d)return toast('세션 저장 파일을 읽지 못했습니다. 설정의 ‘세션 저장’으로 내려받은 파일인지 확인해 주세요.');const w=impWhere();if(w)impAsk(w,d)};i.click()}
+function impAsk(w,d){if(w!=='online'||!S.fb)return importSave(w,d);modal(`<h3>세션 이어가기</h3><p class="mut small">불러온 세션은 새 방 코드로 이어집니다.</p><div class="cloudrow"><label class="seg"><input type="checkbox" id="iCloud"> 안정 모드</label><span class="mut small">기록을 암호화해 저장소에 둡니다. 둘 다 앱을 내려도 이어지고, 세션을 끝내거나 지우면 저장소에서 지워집니다.</span></div><div class="row"><button class="btn pri" id="iGo">이어가기</button></div>`,(m,cl)=>{$('#iGo',m).onclick=()=>{const c=!!$('#iCloud',m).checked;cl();importSave(w,d,c)}})}
 function resumeTk(tk){const[m,c]=String(tk).split(':');if(m==='online'&&!onlineOK())return toast('온라인 방에 연결할 수 없습니다.');enter(c,m==='online'?'online':'local')}
 function contModal(){const all=mySessions();modal(`<h3>이어가기</h3><p class="mut small">다른 기기에서 저장한 세션 파일을 올리거나, 이 기기에 저장된 세션을 고르세요.</p><div class="row"><button class="btn pri" id="cuF">세션 파일 올리기</button></div>
  ${all.length?`<div class="lsub">이 기기에 저장된 세션</div><div class="lrecent">${all.slice(0,8).map(x=>`<div class="lrow"><span class="dot on"></span><span class="t"><b>${esc(x.title||'제목 없는 세션')}</b><span>${esc(x.scTitle||'시나리오')} · ${fmtT(x.updated)}</span></span><button class="btn sm" data-cu="${esc(x.mode)}:${esc(x.code)}">이어가기</button></div>`).join('')}</div>`:''}`,(m,cl)=>{$('#cuF',m).onclick=()=>{cl();pickBackup()};$$('[data-cu]',m).forEach(b=>b.onclick=()=>{cl();resumeTk(b.dataset.cu)})})}
@@ -1710,21 +1711,17 @@ function delSess(tk){const[m,c]=String(tk).split(':');const x=mySessions().find(
  modal(`<h3>이 세션을 지울까요?</h3><p><b>${esc(x?.title||'제목 없는 세션')}</b>을(를) 이 기기에서 지웁니다. 되돌릴 수 없습니다.</p><p class="mut small">세션 안의 설정에서 ‘세션 저장’으로 파일을 받아 두었다면 그 파일로 다시 이어갈 수 있습니다.${m==='online'?(isCloud(c)?' 안정 모드 세션이라 저장소의 기록도 지워져, 함께하던 사람도 더 이어갈 수 없습니다.':' 다른 사람의 기기에 남은 기록은 지워지지 않습니다.'):''}</p><div class="row"><button class="btn pri" id="dGo">지우기</button></div>`,(mm,cl)=>{$('#dGo',mm).onclick=()=>{
   const cc=m==='online'&&isCloud(c);dropSess(m,c);cl();if(cc)cloudPurge(c).then(ok=>{if(!ok)toast('저장소의 기록을 지우지 못했습니다. 연결을 확인한 뒤 다시 지워 주세요.')});toast('세션을 지웠습니다.');lobby()}})}
 function exportCode(){const docs={meta:S.meta,sc:stripSc(S.sc),seats:S.seats,...bkPriv(),npc:S.npcImg,ooc:S.ooc};return'SSANG1:'+b64e(JSON.stringify(docs))}
-async function importSave(where,d0){let d=d0;if(!d){const raw=($('#imp')?.value||'').trim();if(!raw)return toast('저장 코드를 붙여 넣어 주세요.');d=readBackup(raw);if(!d)return toast('저장 코드를 읽지 못했습니다.')}
+async function importSave(where,d0,cloud){let d=d0;if(!d){const raw=($('#imp')?.value||'').trim();if(!raw)return toast('저장 코드를 붙여 넣어 주세요.');d=readBackup(raw);if(!d)return toast('저장 코드를 읽지 못했습니다.')}
  if(!d?.meta||!d?.state)return toast('저장 코드 형식이 맞지 않습니다.');if(where==='online'&&!onlineOK())return toast('온라인 방에 연결할 수 없습니다.');
- const code=newCode();const store=where==='online'?roomStore(code,true):new LocalStore(code);const meta={...d.meta,code,updated:Date.now()};
- try{if(d.sc){const n=norm(d.sc);if(n.sc){delete meta.custom;meta.customTitle=n.sc.title;meta.scen=await putScen(store,'rooms/'+code,n.sc)}}await store.set('rooms/'+code,meta);if(okImg(d.card))await store.set(`rooms/${code}/card`,{t:Date.now(),img:d.card});for(const[k,v]of Object.entries(d.bg||{}))if(okImg(v)&&/^\d+$/.test(k))await store.set(`rooms/${code}/bg/${k}`,{t:Date.now(),img:v});for(const s of ALLS)if(d.seats?.[s])await store.set(`rooms/${code}/seats/${s}`,d.seats[s]);await store.set(`rooms/${code}/state/main`,d.state);for(const[k,v]of Object.entries(d.npc||{}))if(typeof v==='string'&&v.startsWith('data:image/'))await store.set(`rooms/${code}/npc/${String(k).replace(/[^A-Za-z0-9_-]/g,'')}`,{t:Date.now(),img:v});
-  for(const e of(d.ooc||[]).slice(-200)){const{id,...rest}=e;await store.add(`rooms/${code}/ooc`,String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2),rest)}
-  for(const e of(d.log||[]).slice(-400)){const{id,...rest}=e;const k=String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2);if(rest.own&&!rest.lock&&ALLS.includes(rest.own)){await store.add(`rooms/${code}/plog_${rest.own}`,k,rest);if(rest.k==='clue')await store.add(`rooms/${code}/log`,k,lockOf(rest));continue}await store.add(`rooms/${code}/log`,k,rest)}
-  for(const[w,l]of Object.entries(d.plog||{}))if(ALLS.includes(w)&&Array.isArray(l))for(const e of l.slice(-400)){const{id,...rest}=e;await store.add(`rooms/${code}/plog_${w}`,String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2),rest)}}catch(e){return wfail(e)}
+ const code=newCode();S.wantCloud=where==='online'&&!!cloud&&!!S.fb;if(S.wantCloud){try{const k=await cloudKeys(code);await cloudRoom(k).set({gone:false,t:Date.now()})}catch(e){S.wantCloud=false;return toast('안정 모드 저장소에 닿지 못했습니다.')}LS.set('ssang:cloud:'+code,1);toast('안정 모드 저장소에 올리는 중입니다…')}
+ const store=where==='online'?roomStore(code,true):new LocalStore(code);S.wantCloud=false;const W=[],st=store.cloud?{set:(...x)=>{W.push(store.set(...x))},add:(...x)=>{W.push(store.add(...x))}}:store;const meta={...d.meta,code,updated:Date.now()};
+ try{if(d.sc){const n=norm(d.sc);if(n.sc){delete meta.custom;meta.customTitle=n.sc.title;meta.scen=await putScen(store,'rooms/'+code,n.sc)}}await st.set('rooms/'+code,meta);if(okImg(d.card))await st.set(`rooms/${code}/card`,{t:Date.now(),img:d.card});for(const[k,v]of Object.entries(d.bg||{}))if(okImg(v)&&/^\d+$/.test(k))await st.set(`rooms/${code}/bg/${k}`,{t:Date.now(),img:v});for(const s of ALLS)if(d.seats?.[s])await st.set(`rooms/${code}/seats/${s}`,d.seats[s]);await st.set(`rooms/${code}/state/main`,d.state);for(const[k,v]of Object.entries(d.npc||{}))if(typeof v==='string'&&v.startsWith('data:image/'))await st.set(`rooms/${code}/npc/${String(k).replace(/[^A-Za-z0-9_-]/g,'')}`,{t:Date.now(),img:v});
+  for(const e of(d.ooc||[]).slice(-200)){const{id,...rest}=e;await st.add(`rooms/${code}/ooc`,String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2),rest)}
+  for(const e of(d.log||[]).slice(-400)){const{id,...rest}=e;const k=String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2);if(rest.own&&!rest.lock&&ALLS.includes(rest.own)){await st.add(`rooms/${code}/plog_${rest.own}`,k,rest);if(rest.k==='clue')await st.add(`rooms/${code}/log`,k,lockOf(rest));continue}await st.add(`rooms/${code}/log`,k,rest)}
+  for(const[w,l]of Object.entries(d.plog||{}))if(ALLS.includes(w)&&Array.isArray(l))for(const e of l.slice(-400)){const{id,...rest}=e;await st.add(`rooms/${code}/plog_${w}`,String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2),rest)};await Promise.all(W)}catch(e){if(store.cloud){store.close();cloudPurge(code)}return wfail(e)}
+ if(store.cloud)store.close();
  if(where==='local'){const l=LS.get('ssang:locals',[]);l.push({code,title:meta.title,scenarioId:meta.scenarioId,scTitle:meta.customTitle,updated:Date.now(),names:meta.names||[]});LS.set('ssang:locals',l)}else{LS.set('ssang:seat:'+code,'p1');myRoom(code,meta.title,meta.customTitle)}
  toast(where==='online'?'이어 갈 준비가 됐습니다. 새 방 코드 '+code:'이어 갈 준비가 됐습니다.');enter(code,where)}
-function swapModal(){let picked=null;modal(`<h3>시나리오 바꾸기 (AU)</h3><p class="mut small">진행 상황은 처음으로 돌아가고, 캐릭터들의 프로필과 능력치는 유지됩니다. 새 시나리오에 포지션이 있으면 다시 고릅니다. 로그는 그대로 남습니다.</p><div id="swp"></div><div class="row" style="margin-top:14px"><button class="btn" id="swF">시나리오 파일 올리기</button><button class="btn pri" id="swGo" disabled>이 시나리오로 시작</button><a class="btn ghost" href="editor.html">편집기 열기</a></div>`,(m,close)=>{
- $('#swF',m).onclick=()=>pickScenario(sc=>{picked=sc;$('#swp',m).innerHTML=`<div class="scgrid">${scCard(sc,'swp',true)}</div>`;$('#swGo',m).disabled=false});
- $('#swGo',m).onclick=async()=>{const sc=picked;if(!sc)return;close();
-  try{const scen=await putScen(S.store,P(),sc);await S.store.upd(P(),{scenarioId:sc.id,customTitle:sc.title,scen,custom:null,updated:Date.now()});await S.store.set(P()+'/state/main',freshState());for(const s of SEATS)if(S.seats[s])await S.store.set(P()+'/seats/'+s,{...S.seats[s],role:null,pos:null});
-   await S.store.add(P()+'/log',Date.now().toString(36).padStart(9,'0')+'au',{t:Date.now(),k:'sys',seat:'p1',name:'',color:'#888888',text:`시나리오 변경 · ${sc.title}. 같은 사람들, 다른 세계에서 다시 시작합니다.`});
-   if(S.mode==='local'){const l=LS.get('ssang:locals',[]);const x=l.find(x=>x.code===S.code);if(x){x.scenarioId=sc.id;x.scTitle=sc.title;LS.set('ssang:locals',l)}}}catch(e){wfail(e)}}})}
 function formatModal(){modal(`<h3>시나리오 만들기</h3><p>시나리오는 시나리오 편집기에서 만들고 .json 파일로 저장합니다. 방을 만들 때나 세션 메뉴의 ‘시나리오 바꾸기’에서 그 파일을 올리면 됩니다.</p><div class="row"><a class="btn pri" href="editor.html">시나리오 편집기 열기</a></div>`)}
 
 /* ---------- boot ---------- */
