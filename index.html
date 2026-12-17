@@ -293,6 +293,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
 .ask .ah .lkbud{margin-left:auto}
 .typ{font-size:12.5px;color:var(--mut);padding:2px 4px 6px}.typ:empty{display:none}.typ i{font-style:normal;animation:twb 1s steps(2) infinite}
 .vols{display:flex;flex-direction:column;gap:4px;font-size:13px}.vols label{display:flex;align-items:center;gap:6px;white-space:nowrap}.vols input{width:120px}
+.cloudrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 8px}
 #stage.wait>*{display:none}
 #stage.wait::before{content:'▼ 로그를 누르면 다음 문단이 나옵니다. 끝까지 읽으면 행동을 고를 수 있어요.';display:block;margin-top:14px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px;font-size:13px;color:var(--mut);text-align:center}
 .ask .ah #bMini{margin-left:auto}
@@ -550,6 +551,7 @@ button.tkw:hover{transform:translate(-2px,-2px)}
 </head>
 <body>
 <div id="app"><p style="padding:40px 20px">간편 세션 토스터를 여는 중입니다…</p></div>
+<script src="config.js" onerror="this.remove()"></script>
 <script src="themes.js"></script>
 <script src="fx.js"></script>
 <script>
@@ -769,6 +771,75 @@ class PeerStore extends LocalStore{
  close(){if(this.dead)return;this.dead=true;clearTimeout(this.rt);clearTimeout(this.dt);clearInterval(this.hb);document.removeEventListener('visibilitychange',this.vis);for(const c of this.conns)try{c.close()}catch(e){}try{this.peer&&this.peer.destroy()}catch(e){}}
 }
 const plainWeb=()=>typeof window.claude?.use!=='function';
+/* 안정 모드: 기록을 기기에서 암호화해 Firebase(Firestore)에 둔다. 서버에는 알아볼 수 없는 글과 문서 버전만 남는다.
+   방 코드로 키를 만들고(PBKDF2), 문서 위치도 키로 가린다(HMAC). 기본은 P2P이고, 방을 만들 때 고른 방만 이 방식으로 연다. */
+const FBV='10.12.2';S.fb=null;S.fbP=null;
+function fbInit(){const c=window.SSANG_FB;if(!c||!c.projectId||!plainWeb()||!window.crypto?.subtle)return;
+ const L=u=>new Promise((r,j)=>{const x=document.createElement('script');x.src=u;x.onload=r;x.onerror=j;document.head.append(x)});const b='https://www.gstatic.com/firebasejs/'+FBV+'/';
+ S.fbP=(window.firebase?Promise.resolve():L(b+'firebase-app-compat.js').then(()=>Promise.all([L(b+'firebase-auth-compat.js'),L(b+'firebase-firestore-compat.js')])))
+  .then(async()=>{const app=firebase.apps?.length?firebase.app():firebase.initializeApp(c);await firebase.auth(app).signInAnonymously();S.fb={db:firebase.firestore(app)};const r=$('#cloudRow');if(r)r.hidden=false;return S.fb})
+  .catch(e=>{console.warn('cloud off',e);S.fb=null;return null})}
+const fbWait=()=>S.fb?Promise.resolve(S.fb):S.fbP?Promise.race([S.fbP,new Promise(r=>setTimeout(()=>r(null),9000))]):Promise.resolve(null);
+const TE=new TextEncoder(),TD=new TextDecoder();
+const u8b64=u=>{let x='';for(let i=0;i<u.length;i+=0x8000)x+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(x)};
+const b64u8=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+const hexOf=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const CK=new Map();
+function cloudKeys(code){code=String(code).toUpperCase();if(CK.has(code))return CK.get(code);const cs=crypto.subtle;
+ const p=(async()=>{const base=await cs.importKey('raw',TE.encode('ssang-room:'+code),'PBKDF2',false,['deriveBits']);
+  const u=new Uint8Array(await cs.deriveBits({name:'PBKDF2',salt:TE.encode('ssang-cloud-v1'),iterations:200000,hash:'SHA-256'},base,512));
+  const key=await cs.importKey('raw',u.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);const mac=await cs.importKey('raw',u.slice(32),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const h=async t=>hexOf(await cs.sign('HMAC',mac,TE.encode(t))).slice(0,40);
+  return{key,h,rid:await h('room'),
+   enc:async(o,ad)=>{const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await cs.encrypt({name:'AES-GCM',iv,additionalData:TE.encode(ad)},key,TE.encode(JSON.stringify(o))));const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return u8b64(out)},
+   dec:async(e,ad)=>{const a=b64u8(e);return JSON.parse(TD.decode(await cs.decrypt({name:'AES-GCM',iv:a.slice(0,12),additionalData:TE.encode(ad)},key,a.slice(12))))}}})();
+ CK.set(code,p);p.catch(()=>CK.delete(code));return p}
+const cloudRoom=k=>S.fb.db.collection('s').doc(k.rid);
+async function cloudProbe(code){const fb=await fbWait();if(!fb)return'off';try{const k=await cloudKeys(code);const d=await cloudRoom(k).get();if(!d.exists)return'none';return d.data().gone?'gone':'live'}catch(e){console.warn(e);return'off'}}
+async function cloudPurge(code){const fb=await fbWait();if(!fb)return false;try{const k=await cloudKeys(code),r=cloudRoom(k);await r.set({gone:true,t:Date.now()});
+ for(const c of['d','t']){const l=await r.collection(c).get();let b=fb.db.batch(),n=0;for(const d of l.docs){b.delete(d.ref||r.collection(c).doc(d.id));if(++n>=400){await b.commit();b=fb.db.batch();n=0}}if(n)await b.commit()}LS.del('ssang:cloud:'+code);return true}catch(e){console.warn(e);return false}}
+const isCloud=code=>!!LS.get('ssang:cloud:'+code,0);
+class CloudStore extends LocalStore{
+ constructor(code){super(code,'ssang:cloudc:');this.code=code;this.cloud=true;this.wait=[];this.dead=false;this.first=false;this.pmap=new Map();this.q=Promise.resolve();this.pres=[];this.seen={};this.offs=[];
+  this.kp=Promise.all([fbWait(),cloudKeys(code)]).then(([fb,k])=>{if(!fb)throw{code:'peer_offline'};this.k=k;this.room=cloudRoom(k);this.col=this.room.collection('d');this.tcol=this.room.collection('t');if(!this.dead)this.listen();return k});
+  this.kp.catch(e=>{console.warn(e);this.flush();toast('안정 모드 저장소에 닿지 못했습니다. 새로고침해 주세요.')});
+  this.hb=setInterval(()=>this.beat(),20000);this.vis=()=>{if(!document.hidden)this.beat()};document.addEventListener('visibilitychange',this.vis)}
+ has(){return!!this.d.docs['rooms/'+this.code]}
+ me(){return S.store===this?S.me||null:null}
+ flush(){if(!this.first){this.first=true}this.ok=this.has();this.wait.splice(0).forEach(f=>f())}
+ listen(){
+  this.offs.push(this.col.onSnapshot(snap=>{this.q=this.q.then(()=>this.apply(snap)).catch(e=>console.warn(e))},e=>{console.warn(e);toast('저장소 연결이 끊겼습니다. 다시 잇는 중입니다.')}));
+  this.offs.push(this.tcol.onSnapshot(snap=>{this.q=this.q.then(()=>this.applyT(snap)).catch(e=>console.warn(e))},()=>{}));this.beat()}
+ async apply(snap){const ch=[];const pre='rooms/'+this.code;
+  for(const c of snap.docChanges()){const id=c.doc.id;if(c.type==='removed'){const p=this.pmap.get(id);if(p&&this.d.docs[p]!==undefined){delete this.d.docs[p];ch.push(p)}continue}
+   const d=c.doc.data();if(!d||typeof d.e!=='string')continue;let o;try{o=await this.k.dec(d.e,id)}catch(e){continue}if(!o||typeof o.p!=='string'||!o.p.startsWith(pre))continue;this.pmap.set(id,o.p);
+   const cur=this.d.docs[o.p];if(cur===undefined||((LOGD.test(o.p)||docVer(o.v)>=docVer(cur))&&JSON.stringify(cur)!==JSON.stringify(o.v))){this.d.docs[o.p]=o.v;ch.push(o.p)}}
+  const was=this.first;if(!was){this.first=true;if(!snap.size&&!snap.docs?.length){let g=false;try{const r=await this.room.get();g=r.exists&&!!r.data().gone}catch(e){}if(g){this.gone=true;this.d.docs={};ch.push('*')}}}
+  if(ch.length)this.persist();this.ok=this.has();if(!was||this.ok)this.wait.splice(0).forEach(f=>f());if(ch.length)this.emit()}
+ async applyT(snap){for(const c of snap.docChanges()){if(c.type==='removed')continue;const d=c.doc.data();if(!d||typeof d.e!=='string')continue;let o;try{o=await this.k.dec(d.e,'t:'+c.doc.id)}catch(e){continue}
+   const sd=typeof o.seat==='string'?o.seat.slice(0,4):null;if(!sd||o.dev===DEVK)continue;this.seen[sd]=Date.now();if(this.first&&S.store===this&&S.onTyping&&o.w!==undefined&&o.at&&Math.abs(Date.now()-o.at)<60000)S.onTyping(sd,typeof o.w==='string'?o.w.slice(0,4):'')}
+  this.setPres()}
+ setPres(){const now=Date.now(),me=this.me();const l=Object.entries(this.seen).filter(([s,t])=>now-t<50000).map(([s])=>s);this.pres=[...new Set([me,...l].filter(x=>typeof x==='string'))];S.onPres&&S.onPres(this)}
+ async tput(w){const me=this.me();if(!me||!this.tcol||this.dead)return;const id=await this.k.h('seat:'+me);try{await this.tcol.doc(id).set({e:await this.k.enc({seat:me,w,at:Date.now(),dev:DEVK},'t:'+id)})}catch(e){}}
+ beat(){if(this.dead||!this.k||document.hidden)return;this.tput(this.lastW||'');this.setPres()}
+ here(){const me=this.me();if(me===this.lastMe)return;this.lastMe=me;this.beat()}
+ typing(w){this.lastW=w;this.tput(w)}
+ async put(p,v){await this.kp;const id=await this.k.h(p);this.pmap.set(id,p);const e=await this.k.enc({p,v},id);if(e.length>1000000)throw{code:'too_big'};
+  try{await this.col.doc(id).set({e,v:docVer(v),o:LOGD.test(p)?1:0})}catch(x){if(!LOGD.test(p))throw x;try{const sn=await this.col.doc(id).get();if(sn.exists){const o=await this.k.dec(sn.data().e,id);if(o&&o.p===p)await LocalStore.prototype.set.call(this,p,o.v)}}catch(y){}}}
+ ready(){return this.first&&(this.ok||this.gone)?Promise.resolve():new Promise(r=>this.wait.push(r))}
+ async get(p){await this.ready();return super.get(p)}
+ async set(p,v){await super.set(p,v);await this.put(p,v)}
+ async upd(p,v){await super.upd(p,v);await this.put(p,this.d.docs[p])}
+ async add(col,id,v){const p=col+'/'+id;if(LOGC.test(col)&&this.d.docs[p])return;await this.set(p,v)}
+ async tx(p,fn){await this.kp;await this.ready();const id=await this.k.h(p),ref=this.col.doc(id);let out=false;
+  try{await S.fb.db.runTransaction(async t=>{const sn=await t.get(ref);let cur=null;if(sn.exists){try{cur=(await this.k.dec(sn.data().e,id)).v}catch(e){}}if(!cur){out=null;return}const st=clone(cur);if(fn(st)===false){out=false;return}st.rev=Math.max(Date.now(),(cur.rev||0)+1);t.set(ref,{e:await this.k.enc({p,v:st},id),v:docVer(st),o:0});out=st})}
+  catch(e){console.warn(e);throw{code:'peer_offline'}}
+  if(out)await LocalStore.prototype.set.call(this,p,out);return out}
+ sub(p,cb,err){let off=null,live=true;const go=()=>{if(live)off=super.sub(p,cb)};this.ready().then(go);return()=>{live=false;off&&off()}}
+ subLog(c,cb,err){let off=null,live=true;const go=()=>{if(live)off=super.subLog(c,cb)};this.ready().then(go);return()=>{live=false;off&&off()}}
+ close(){if(this.dead)return;this.dead=true;clearInterval(this.hb);document.removeEventListener('visibilitychange',this.vis);this.offs.forEach(f=>{try{f()}catch(e){}})}
+}
+
 function typSend(w){if(S.mode!=='online'||!S.store||!S.store.typing||!S.me)return;const n=Date.now();if(w===S.typW&&(!w||n-(S.typT||0)<2500))return;S.typW=w;S.typT=n;try{S.store.typing(w)}catch(e){}}
 S.onTyping=(s,w)=>{if(!s||s===S.me)return;S.typ=S.typ||{};S.typ[s]=w?{w,at:Date.now()}:null;rTyping();clearTimeout(S.typTm);S.typTm=setTimeout(rTyping,6500)};
 function rTyping(){const now=Date.now(),on=w=>Object.entries(S.typ||{}).filter(([s,v])=>v&&v.w===w&&now-v.at<6000&&s!==S.me).map(([s])=>esc(nm(s)));const f=(id,w)=>{const el=$('#'+id);if(!el)return;const l=on(w);const h=l.length?`${l.join(', ')} 입력 중 <i>…</i>`:'';if(el.innerHTML!==h){const sc=el.parentElement,near=sc&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<80;el.innerHTML=h;if(near&&id==='typL')sc.scrollTop=sc.scrollHeight}};f('typL','rp');f('typO','ooc')}
@@ -777,7 +848,7 @@ let PAC=null;document.addEventListener('pointerdown',()=>{try{if(!PAC){const C=w
 function bgPing(){if(!document.hidden||S.view!=='play'||!S.code||LS.get('ssang:ping',true)===false||!PAC)return;const n=Date.now();if(n-(S.pingT||0)<5000)return;S.pingT=n;
  try{const a=PAC;if(a.state==='suspended')a.resume();const t=a.currentTime+.03,v=.18;[[988,0],[1319,.13]].forEach(([fq,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=fq;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d+.3);o.connect(g);g.connect(a.destination);o.start(t+d);o.stop(t+d+.35)})}catch(e){}}
 const onlineOK=()=>!!S.db||S.net==='p2p';
-function roomStore(code,make){if(S.db)return new DbStore(S.db);if(make)return new LocalStore(code,'ssang:peer:');return new PeerStore(code)}
+function roomStore(code,make){if(S.db)return new DbStore(S.db);if(S.fb&&(make?S.wantCloud:isCloud(code)))return new CloudStore(code);if(make)return new LocalStore(code,'ssang:peer:');return new PeerStore(code)}
 S.onPeer=(x,st)=>{if(st!==S.store)return;const t={hosting:'다른 사람이 들어오기를 기다리는 중입니다. 이 화면을 열어 두세요.',guest:'다른 사람이 들어왔습니다.',joined:'방에 들어왔습니다.',lost:'연결이 끊겼습니다. 다시 잇는 중입니다.',norec:'이 기기에는 아직 이 방의 기록이 없습니다. 기록을 가진 사람이 들어오면 이어집니다. 코드가 맞는지도 확인해 주세요.',reconnecting:'다시 잇는 중입니다.',offline:'연결 서버에 닿지 못했습니다. 다시 시도하는 중입니다.',fail:'이 브라우저에서는 온라인 방을 열 수 없습니다.',stuck:'방을 연 기기와 직접 연결되지 않습니다. 그 기기에서 방 화면이 열려 있는지 확인해 주세요. 휴대폰 데이터망에서는 연결이 막힐 수 있으니 두 기기를 같은 와이파이에 두고 기다려 주세요. 계속 다시 시도합니다.'}[x];
  let el=$('#peerNote');if(!el){el=document.createElement('p');el.id='peerNote';el.className='peernote';el.setAttribute('role','status');el.hidden=true;document.body.append(el)}S.peerX=x;el.textContent=t||'';el.hidden=!t||x==='joined'||x==='guest'||x==='reconnecting'||x==='hosting';if(t&&(x==='guest'||x==='lost'||(x==='stuck'&&S.peerX0!=='stuck')))toast(t);S.peerX0=x;if($('#ld')&&t&&x!=='joined')$('#ld').textContent=t};
 const wfail=e=>{console.warn(e);if(e&&e.code==='peer_offline')return toast('연결이 끊겨 저장하지 못했습니다. 다시 이어지면 다시 해 주세요.');toast(e&&e.code==='invalid_argument'?'저장하지 못했습니다. 이 페이지에 참여자 이상 권한이 있어야 쓸 수 있습니다.':e&&e.code==='quota_exceeded'?'저장 공간이 가득 찼습니다. 오래된 방을 정리해 주세요.':'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.')};
@@ -824,7 +895,7 @@ function touchRoom(extra={}){const m={updated:Date.now(),names:SEATS.map(nm),...
 
 /* ---------- capabilities & routing ---------- */
 async function initCaps(){
- if(plainWeb()){S.net='checking';netUI();const sc=document.createElement('script');sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=()=>{S.net=window.Peer?'p2p':'none';netUI();if(pendingRoute)route()};sc.onerror=()=>{S.net='none';netUI()};document.head.append(sc);return}
+ if(plainWeb()){fbInit();S.net='checking';netUI();const sc=document.createElement('script');sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=()=>{S.net=window.Peer?'p2p':'none';netUI();if(pendingRoute)route()};sc.onerror=()=>{S.net='none';netUI()};document.head.append(sc);return}
  const tm=setTimeout(()=>{if(S.net==='checking'){S.net='slow';netUI()}},10000);
  try{S.db=await window.claude.use('db')}catch(e){S.db=null}
  clearTimeout(tm);S.net=S.db?'ok':'none';netUI();
@@ -841,7 +912,7 @@ function route(){const h=location.hash.slice(1);const m=/^([rl])-([A-Z0-9]{6})(?
  if(!m){if(S.code)lobby();return}
  const mode=m[1]==='r'?'online':'local',code=m[2],fs=m[3]&&mode==='online'?ALLS[SL.indexOf(m[3])]:null;if(S.code===code&&S.mode===mode&&!fs)return;if(fs){saveSeat(code,fs);if(S.code===code&&S.mode===mode){S.forceSeat=fs;S.me=fs;S.view=null;refresh();return}}
  if(mode==='online'&&!onlineOK()){if(S.net==='checking'||S.net==='slow'){pendingRoute=true;return}toast('이 화면에서는 온라인 방을 열 수 없습니다.');return}
- enter(code,mode,fs)}
+ if(mode==='online'&&!isCloud(code)&&S.fbP)return enterOnline(code,fs);enter(code,mode,fs)}
 window.addEventListener('hashchange',route);
 
 /* ---------- lobby ---------- */
@@ -886,6 +957,7 @@ function lobby(){stopAud();
  <div class="lpane" data-pane="join"${tab==='join'?'':' hidden'}><form id="fCode"><label for="code">방 코드</label><div class="lcode"><input id="code" maxlength="9" placeholder="예: ZBGU6F 또는 ZBGU6F-A" autocomplete="off"><button class="lbtn co" type="submit">들어가기</button></div></form><p class="mut small" style="margin:12px 0 0">방을 연 사람에게 받은 코드를 넣으세요. 뒤에 -A, -B가 붙은 자리 코드로 들어오면 늘 그 자리로 들어가며, 기기를 바꿔도 그 캐릭터를 이어서 합니다.</p></div>
  <form id="fNew" class="lpane lnewf" data-pane="new"${tab==='new'?'':' hidden'}>
  <div class="seg" id="modeSeg" hidden><label><input type="radio" name="mode" value="online"> 온라인</label><label><input type="radio" name="mode" value="local"> 이 기기</label></div><div id="netNote" class="netnote" hidden></div>
+ <div id="cloudRow" class="cloudrow"${S.fb?'':' hidden'}><label class="seg"><input type="checkbox" id="nCloud"> 안정 모드</label><span class="mut small">기록을 암호화해 저장소에 둡니다. 둘 다 앱을 내려도 이어지고, 세션을 끝내거나 지우면 저장소에서 지워집니다.</span></div>
  <label>인원</label><div class="seg" id="plSeg">${[1,2,3,4].map(n=>`<label><input type="radio" name="pl" value="${n}"${n===2?' checked':''}> ${n}명</label>`).join('')}</div>
  <label for="nTitle">세션 제목</label><input id="nTitle" maxlength="40" placeholder="예: 토요일 밤 세션">
  <label>시나리오 파일</label><div id="scUp"></div>
@@ -906,7 +978,7 @@ function lobby(){stopAud();
  $$('[data-del]').forEach(b=>b.onclick=()=>delSess(b.dataset.del));
  rDone();
  $('#fNew').onsubmit=e=>{e.preventDefault();createRoom()};
- $('#fCode').onsubmit=e=>{e.preventDefault();const pc=parseCode($('#code').value);if(!pc)return toast('코드는 6자리 방 코드나 ZBGU6F-A 같은 자리 코드입니다.');if(!onlineOK()){if(S.net==='checking'||S.net==='slow'){toast('연결을 준비하는 중입니다. 준비되면 바로 들어갑니다.');pendingRoute=true;location.hash='r-'+pc.code+(pc.seat?'-'+SL[ALLS.indexOf(pc.seat)]:'');return}return toast('온라인 방에 연결할 수 없습니다.')}S.forceSeat=null;enter(pc.code,'online',pc.seat)};
+ $('#fCode').onsubmit=e=>{e.preventDefault();const pc=parseCode($('#code').value);if(!pc)return toast('코드는 6자리 방 코드나 ZBGU6F-A 같은 자리 코드입니다.');if(!onlineOK()){if(S.net==='checking'||S.net==='slow'){toast('연결을 준비하는 중입니다. 준비되면 바로 들어갑니다.');pendingRoute=true;location.hash='r-'+pc.code+(pc.seat?'-'+SL[ALLS.indexOf(pc.seat)]:'');return}return toast('온라인 방에 연결할 수 없습니다.')}S.forceSeat=null;enterOnline(pc.code,pc.seat)};
  netUI();rUp();rCardUp();
 }
 function rCardUp(){const u=$('#cardUp');if(!u)return;const img=S.upCard;
@@ -941,11 +1013,13 @@ function netUI(){
 async function createRoom(){
  const sc=S.upSc;if(!sc)return toast('시나리오 파일을 먼저 올려 주세요.');if(S.net==='checking')return toast('연결하는 중입니다. 잠시 뒤 다시 눌러 주세요.');const mode=(S.net==='ok'||S.net==='p2p')?'online':'local';
  if(mode==='online'&&!onlineOK())return toast('온라인 방에 연결할 수 없습니다.');
- const code=newCode();const now=Date.now();
+ const code=newCode();const now=Date.now();S.wantCloud=mode==='online'&&!!S.fb&&!!$('#nCloud')?.checked;
+ if(S.wantCloud){try{const k=await cloudKeys(code);await cloudRoom(k).set({gone:false,t:now})}catch(e){S.wantCloud=false;return toast('안정 모드 저장소에 닿지 못했습니다.')}LS.set('ssang:cloud:'+code,1)}
  const meta={code,players:+($('#plSeg input:checked')?.value||2),title:$('#nTitle').value.trim()||sc.title+' 세션',scenarioId:sc.id,customTitle:sc.title,created:now,updated:now,names:[]};
  const store=mode==='online'?roomStore(code,true):new LocalStore(code);
  try{meta.scen=await putScen(store,'rooms/'+code,sc);await store.set('rooms/'+code,meta);await store.set('rooms/'+code+'/state/main',freshState());{const cv=okImg(S.upCard)?S.upCard:okImg(sc.cover)?sc.cover:'';if(cv){S.upCard=cv;await store.set('rooms/'+code+'/card',{t:now,img:cv})}}
   await store.add('rooms/'+code+'/log','000000000-start',{t:now,k:'sys',seat:'p1',name:'',color:'#888888',text:`세션 0 · ${sc.title}`})}catch(e){return wfail(e)}
+ if(store.cloud){S.wantCloud=false;store.close()}
  if(mode==='local'){const l=LS.get('ssang:locals',[]);l.push({code,title:meta.title,scenarioId:sc.id,scTitle:sc.title,updated:now,names:[]});LS.set('ssang:locals',l)}
  else{saveSeat(code,'p1');myRoom(code,meta.title,sc.title)}
  if(okImg(S.upCard))cardCache(code,S.upCard);S.upCard=null;
@@ -961,6 +1035,8 @@ function presDrop(c){if(!c)return;const p=LS.get('ssang:pres:'+c,{})||{};delete 
 setInterval(presBeat,4000);addEventListener('pagehide',()=>{presDrop(S.code);const st=S.store;if(st&&st.peer&&!st.dead)try{st.peer.destroy()}catch(e){}});addEventListener('pageshow',e=>{const st=S.store;if(e.persisted&&st&&st.vis&&!st.dead)st.vis()});
 function mySeat(code){const t=SS.get('ssang:seat:'+code);if(t)return t;const l=LS.get('ssang:seat:'+code,null);if(l&&presOthers(code).some(v=>v.seat===l))return null;return l}
 function saveSeat(code,seat){SS.set('ssang:seat:'+code,seat);if(seat)LS.set('ssang:seat:'+code,seat);else LS.del('ssang:seat:'+code)}
+async function enterOnline(code,seat){if(S.fbP&&!isCloud(code)){const r=await cloudProbe(code);if(r==='gone'){LS.del('ssang:cloud:'+code);goneNote(code);return}if(r==='live')LS.set('ssang:cloud:'+code,1)}enter(code,'online',seat)}
+function goneNote(code){app.innerHTML=`<div class="wrap" style="padding-top:40px"><h2>사라진 세션입니다</h2><p class="mut">코드 ${esc(code)}의 세션은 끝났거나 지워져서 저장소에 남아 있지 않습니다. 받아 둔 백업 파일이 있으면 홈의 ‘이어가기’로 다시 열 수 있습니다.</p><button class="btn" id="bk">로비로</button></div>`;$('#bk').onclick=lobby}
 function enter(code,mode,seat){
  const fs=seat||null;leave();S.forceSeat=fs;if(fs&&mode==='online')saveSeat(code,fs);S.code=code;S.mode=mode;S.scParts=[];S.scKey=null;S.store=mode==='online'?roomStore(code):new LocalStore(code);
  S.me=mode==='local'?'p1':(fs||mySeat(code));presBeat();
@@ -968,7 +1044,7 @@ function enter(code,mode,seat){
  app.innerHTML=`<div class="wrap" style="padding-top:40px"><p id="ld">방 ${esc(code)}을 여는 중입니다…</p></div>`;
  let got=false;const tm=setTimeout(()=>{if(!got&&$('#ld'))$('#ld').textContent='방 정보를 아직 받지 못했습니다. 연결을 기다리는 중입니다.'},10000);
  const err=e=>{console.warn(e);if(e&&e.code==='revoked')toast('저장소 연결이 끊겼습니다.');};
- S.unsubs.push(S.store.sub(P(),(d,md)=>{if(!d){if(md&&md.fromCache)return;got=true;clearTimeout(tm);app.innerHTML=`<div class="wrap" style="padding-top:40px"><h2>방을 찾지 못했습니다</h2><p class="mut">코드 ${esc(code)}에 해당하는 방이 없거나 볼 권한이 없습니다.</p><button class="btn" id="bk">로비로</button></div>`;$('#bk').onclick=lobby;return}
+ S.unsubs.push(S.store.sub(P(),(d,md)=>{if(!d){if(md&&md.fromCache)return;got=true;clearTimeout(tm);if(S.store&&S.store.gone){const c=S.code;LS.del('ssang:cloud:'+c);leave();goneNote(c);return}if(S.meta&&S.store&&S.store.cloud){const c=S.code;leave();goneNote(c);return}app.innerHTML=`<div class="wrap" style="padding-top:40px"><h2>방을 찾지 못했습니다</h2><p class="mut">코드 ${esc(code)}에 해당하는 방이 없거나 볼 권한이 없습니다.</p><button class="btn" id="bk">로비로</button></div>`;$('#bk').onclick=lobby;return}
   got=true;clearTimeout(tm);onMeta(d)},err));
  for(const s of ALLS)S.unsubs.push(S.store.sub(P()+'/seats/'+s,d=>{S.seats[s]=d;updateAvCss();renderLog(true);refresh()},err));
  S.unsubs.push(S.store.subLog(P()+'/npc',l=>{S.npcImg={};l.forEach(x=>{if(x.img)S.npcImg[x.id]=x.img});updateAvCss();renderLog(true);refresh()},err));
@@ -1420,7 +1496,7 @@ const DoneDB={open(){if(this.p)return this.p;this.p=new Promise(res=>{try{if(!wi
  async get(id){if(await this.open())return this.run('readonly',s=>s.get(id));return this.lsAll().find(v=>v.id===id)||null},
  async del(id){if(await this.open())return this.run('readwrite',s=>s.delete(id));this.lsPut(this.lsAll().filter(v=>v.id!==id))}};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
-function dropSess(m,c){if(m==='local'){LS.del('ssang:local:'+c);LS.set('ssang:locals',LS.get('ssang:locals',[]).filter(v=>v&&v.code!==c))}else{LS.del('ssang:peer:'+c);LS.del('ssang:peerg:'+c);LS.del('ssang:seat:'+c);LS.del('ssang:pres:'+c);SS.set('ssang:seat:'+c,null);LS.set('ssang:myRooms',LS.get('ssang:myRooms',[]).filter(v=>v&&v.code!==c))}
+function dropSess(m,c){if(m==='local'){LS.del('ssang:local:'+c);LS.set('ssang:locals',LS.get('ssang:locals',[]).filter(v=>v&&v.code!==c))}else{LS.del('ssang:peer:'+c);LS.del('ssang:cloudc:'+c);LS.del('ssang:peerg:'+c);LS.del('ssang:seat:'+c);LS.del('ssang:pres:'+c);SS.set('ssang:seat:'+c,null);LS.set('ssang:myRooms',LS.get('ssang:myRooms',[]).filter(v=>v&&v.code!==c))}
  for(const k of['ssang:cards','ssang:sinfo']){const o=LS.get(k,{});if(o&&o[c]!=null){delete o[c];LS.set(k,o)}}}
 function endSession(){const multi=S.mode==='online'&&SEATS.length>1;modal(`<h3>세션을 끝낼까요?</h3><p>세션 로그를 html 백업 파일로 만들어 내려받고, 이 세션을 홈의 ‘완료된 세션’으로 옮깁니다. 끝낸 세션은 더 이어서 진행할 수 없습니다.</p>${multi?'<p class="mut small">지금 함께 접속한 사람의 기기에서도 같이 끝납니다. 접속하지 않은 사람은 각자 설정에서 끝낼 수 있습니다.</p>':''}<div class="row"><button class="btn pri" id="eGo">세션 끝내기</button></div>`,(m,cl)=>{$('#eGo',m).onclick=()=>{cl();closeSession(true)}})}
 function maybeClose(){if(!S.meta||!S.meta.closed||S.closing||!S.logReady||!S.sc)return false;closeSession(false);return true}
@@ -1429,7 +1505,7 @@ async function closeSession(mine){if(S.closing||!S.code)return;S.closing=true;co
  try{await DoneDB.put(rec)}catch(e){console.warn(e);S.closing=false;return toast('백업을 저장하지 못했습니다. 이 기기의 저장 공간을 확인해 주세요.')}
  if(mine){dlHtml(rec.html,rec.file,'백업 파일을 내려받았습니다.');try{await S.store.upd(P(),{closed:{t:now,by:S.me||null},updated:now})}catch(e){}if(mode==='online')await new Promise(r=>setTimeout(r,900))}
  if(S.code!==code){S.closing=false;return}
- try{S.store&&S.store.close&&S.store.close()}catch(e){}dropSess(mode,code);lobby();S.closing=false;
+ const cl=!!(S.store&&S.store.cloud);try{S.store&&S.store.close&&S.store.close()}catch(e){}if(cl&&mine)cloudPurge(code);dropSess(mode,code);lobby();S.closing=false;
  toast(mine?'세션을 끝내고 완료된 세션으로 옮겼습니다.':'함께하던 사람이 세션을 끝내서 완료된 세션으로 옮겼습니다.');setTimeout(()=>$('#done')?.scrollIntoView?.({behavior:'smooth'}),400)}
 async function openDone(id){let r=null;try{r=await DoneDB.get(id)}catch(e){}if(!r)return toast('백업을 찾지 못했습니다.');
  const o=document.createElement('div');o.className='dview';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.innerHTML=`<div class="dvbar"><b>${esc(r.title)}</b><span>${fmtD(r.endedAt)} 완료</span><button class="btn sm" data-dl>내려받기</button><button class="btn sm pri" data-x>닫기</button></div><iframe sandbox="allow-popups" title="${esc(r.title)} 백업"></iframe>`;document.body.append(o);
@@ -1631,8 +1707,8 @@ function resumeTk(tk){const[m,c]=String(tk).split(':');if(m==='online'&&!onlineO
 function contModal(){const all=mySessions();modal(`<h3>이어가기</h3><p class="mut small">다른 기기에서 저장한 세션 파일을 올리거나, 이 기기에 저장된 세션을 고르세요.</p><div class="row"><button class="btn pri" id="cuF">세션 파일 올리기</button></div>
  ${all.length?`<div class="lsub">이 기기에 저장된 세션</div><div class="lrecent">${all.slice(0,8).map(x=>`<div class="lrow"><span class="dot on"></span><span class="t"><b>${esc(x.title||'제목 없는 세션')}</b><span>${esc(x.scTitle||'시나리오')} · ${fmtT(x.updated)}</span></span><button class="btn sm" data-cu="${esc(x.mode)}:${esc(x.code)}">이어가기</button></div>`).join('')}</div>`:''}`,(m,cl)=>{$('#cuF',m).onclick=()=>{cl();pickBackup()};$$('[data-cu]',m).forEach(b=>b.onclick=()=>{cl();resumeTk(b.dataset.cu)})})}
 function delSess(tk){const[m,c]=String(tk).split(':');const x=mySessions().find(v=>v.code===c&&v.mode===m);
- modal(`<h3>이 세션을 지울까요?</h3><p><b>${esc(x?.title||'제목 없는 세션')}</b>을(를) 이 기기에서 지웁니다. 되돌릴 수 없습니다.</p><p class="mut small">세션 안의 설정에서 ‘세션 저장’으로 파일을 받아 두었다면 그 파일로 다시 이어갈 수 있습니다.${m==='online'?' 다른 사람의 기기에 남은 기록은 지워지지 않습니다.':''}</p><div class="row"><button class="btn pri" id="dGo">지우기</button></div>`,(mm,cl)=>{$('#dGo',mm).onclick=()=>{
-  dropSess(m,c);cl();toast('세션을 지웠습니다.');lobby()}})}
+ modal(`<h3>이 세션을 지울까요?</h3><p><b>${esc(x?.title||'제목 없는 세션')}</b>을(를) 이 기기에서 지웁니다. 되돌릴 수 없습니다.</p><p class="mut small">세션 안의 설정에서 ‘세션 저장’으로 파일을 받아 두었다면 그 파일로 다시 이어갈 수 있습니다.${m==='online'?(isCloud(c)?' 안정 모드 세션이라 저장소의 기록도 지워져, 함께하던 사람도 더 이어갈 수 없습니다.':' 다른 사람의 기기에 남은 기록은 지워지지 않습니다.'):''}</p><div class="row"><button class="btn pri" id="dGo">지우기</button></div>`,(mm,cl)=>{$('#dGo',mm).onclick=()=>{
+  const cc=m==='online'&&isCloud(c);dropSess(m,c);cl();if(cc)cloudPurge(c).then(ok=>{if(!ok)toast('저장소의 기록을 지우지 못했습니다. 연결을 확인한 뒤 다시 지워 주세요.')});toast('세션을 지웠습니다.');lobby()}})}
 function exportCode(){const docs={meta:S.meta,sc:stripSc(S.sc),seats:S.seats,...bkPriv(),npc:S.npcImg,ooc:S.ooc};return'SSANG1:'+b64e(JSON.stringify(docs))}
 async function importSave(where,d0){let d=d0;if(!d){const raw=($('#imp')?.value||'').trim();if(!raw)return toast('저장 코드를 붙여 넣어 주세요.');d=readBackup(raw);if(!d)return toast('저장 코드를 읽지 못했습니다.')}
  if(!d?.meta||!d?.state)return toast('저장 코드 형식이 맞지 않습니다.');if(where==='online'&&!onlineOK())return toast('온라인 방에 연결할 수 없습니다.');
