@@ -720,7 +720,7 @@ class DbStore{
  set(p,v){return this.run(p,()=>this.db.doc(p).set(clone(v)))}
  upd(p,v){return this.run(p,()=>this.db.doc(p).update(clone(v)))}
  sub(p,cb,err){return this.db.doc(p).onSnapshot(s=>cb(s.exists?clone(s.data()):null,s.metadata),err)}
- subLog(col,cb,err){return this.db.collection(col).orderBy('t','desc').limit(400).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()})).reverse()),err)}
+ subLog(col,cb,err){return this.db.collection(col).orderBy('t','desc').limit(5000).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()})).reverse()),err)}
  async add(col,id,v){await this.set(col+'/'+id,v)}
 }
 /* P2P room for plain web hosting: every device keeps the whole record. Whoever opens the room first holds it, the others join, and both copies are merged by version. */
@@ -1612,7 +1612,7 @@ function scOrder(m){const G=new Map(),out=[];
  for(const e of m.values()){const g=/^(sc-.+)-(\d+)$/.exec(e.id||'');if(!g){out.push(e);continue}let a=G.get(g[1]);if(!a)G.set(g[1],a=[]);a[+g[2]]=e}
  const now=Date.now(),seen=S.scSeen||(S.scSeen=new Map());let wait=false;
  for(const a of G.values()){let t=-Infinity,gap=false;for(let i=0;i<a.length;i++){const e=a[i];if(!e){gap=true;continue}
-   if(gap){if(!seen.has(e.id))seen.set(e.id,now);if(now-seen.get(e.id)<8000){wait=true;continue}}
+   if(gap&&now-e.t<30000){if(!seen.has(e.id))seen.set(e.id,now);if(now-seen.get(e.id)<8000){wait=true;continue}}
    const x=e.t>t?e:{...e,t:t+.001};t=x.t;out.push(x)}}
  if(wait&&!S.scTm)S.scTm=setTimeout(()=>{S.scTm=0;logMerge()},8100);
  return out}
@@ -1811,9 +1811,9 @@ async function importSave(where,d0,cloud){let d=d0;if(!d){const raw=($('#imp')?.
  const code=newCode();S.wantCloud=where==='online'&&!!cloud&&!!S.fb;if(S.wantCloud){try{const k=await cloudKeys(code);await cloudRoom(k).set({gone:false,t:Date.now()})}catch(e){S.wantCloud=false;return toast('안정 모드 저장소에 닿지 못했습니다.')}LS.set('ssang:cloud:'+code,1);toast('안정 모드 저장소에 올리는 중입니다…')}
  const store=where==='online'?roomStore(code,true):new LocalStore(code);S.wantCloud=false;store.bulk=1;const Q=[],st=store.cloud?{set:(...x)=>{Q.push(()=>store.set(...x))},add:(...x)=>{Q.push(()=>store.add(...x))}}:store;const meta={...d.meta,code,updated:Date.now()};
  try{if(d.sc){const n=norm(d.sc);if(n.sc){delete meta.custom;meta.customTitle=n.sc.title;meta.scen=await putScen(st,'rooms/'+code,n.sc)}}await st.set('rooms/'+code,meta);if(okImg(d.card))await st.set(`rooms/${code}/card`,{t:Date.now(),img:d.card});for(const[k,v]of Object.entries(d.bg||{}))if(okImg(v)&&/^\d+$/.test(k))await st.set(`rooms/${code}/bg/${k}`,{t:Date.now(),img:v});for(const s of ALLS)if(d.seats?.[s])await st.set(`rooms/${code}/seats/${s}`,d.seats[s]);await st.set(`rooms/${code}/state/main`,d.state);for(const[k,v]of Object.entries(d.npc||{}))if(typeof v==='string'&&v.startsWith('data:image/'))await st.set(`rooms/${code}/npc/${String(k).replace(/[^A-Za-z0-9_-]/g,'')}`,{t:Date.now(),img:v});
-  for(const e of(d.ooc||[]).slice(-200)){const{id,...rest}=e;await st.add(`rooms/${code}/ooc`,String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2),rest)}
-  for(const e of(d.log||[]).slice(-400)){const{id,...rest}=e;const k=String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2);if(rest.own&&!rest.lock&&ALLS.includes(rest.own)){await st.add(`rooms/${code}/plog_${rest.own}`,k,rest);if(rest.k==='clue')await st.add(`rooms/${code}/log`,k,lockOf(rest));continue}await st.add(`rooms/${code}/log`,k,rest)}
-  for(const[w,l]of Object.entries(d.plog||{}))if(ALLS.includes(w)&&Array.isArray(l))for(const e of l.slice(-400)){const{id,...rest}=e;await st.add(`rooms/${code}/plog_${w}`,String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2),rest)};if(store.cloud){upProg(`안정 모드 저장소에 올리는 중 0/${Q.length}`);await runQ(Q)}store.bulk=0;store.persist()}catch(e){store.bulk=0;if(store.cloud){store.close();LS.del('ssang:cloud:'+code);LS.del('ssang:cloudc:'+code);cloudPurge(code)}return wfail(e)}
+  for(const e of(d.ooc||[]).slice(-20000)){const{id,...rest}=e;await st.add(`rooms/${code}/ooc`,String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2),rest)}
+  for(const e of(d.log||[]).slice(-20000)){const{id,...rest}=e;const k=String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2);if(rest.own&&!rest.lock&&ALLS.includes(rest.own)){await st.add(`rooms/${code}/plog_${rest.own}`,k,rest);if(rest.k==='clue')await st.add(`rooms/${code}/log`,k,lockOf(rest));continue}await st.add(`rooms/${code}/log`,k,rest)}
+  for(const[w,l]of Object.entries(d.plog||{}))if(ALLS.includes(w)&&Array.isArray(l))for(const e of l.slice(-20000)){const{id,...rest}=e;await st.add(`rooms/${code}/plog_${w}`,String(id||Date.now().toString(36)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||Math.random().toString(36).slice(2),rest)};if(store.cloud){upProg(`안정 모드 저장소에 올리는 중 0/${Q.length}`);await runQ(Q)}store.bulk=0;store.persist()}catch(e){store.bulk=0;if(store.cloud){store.close();LS.del('ssang:cloud:'+code);LS.del('ssang:cloudc:'+code);cloudPurge(code)}return wfail(e)}
  if(store.cloud)store.close();
  if(where==='local'){const l=LS.get('ssang:locals',[]);l.push({code,title:meta.title,scenarioId:meta.scenarioId,scTitle:meta.customTitle,updated:Date.now(),names:meta.names||[]});LS.set('ssang:locals',l)}else{LS.set('ssang:seat:'+code,'p1');myRoom(code,meta.title,meta.customTitle)}
  toast(where==='online'?'이어 갈 준비가 됐습니다. 새 방 코드 '+code:'이어 갈 준비가 됐습니다.');enter(code,where)}
