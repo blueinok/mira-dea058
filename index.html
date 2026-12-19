@@ -905,7 +905,7 @@ function applyFx(st,fx,actor,own){const n=[];if(!fx)return n;
  return n}
 const freshState=()=>({started:false,ci:0,si:0,bond:0,flags:[],clues:[],counters:{},results:{},hp:{},raid:null,ended:null,run:Math.random().toString(36).slice(2,7),rev:Date.now()});
 let LT=0;function logT(n=1){let m=LT;for(const e of S.log||[])if(e.t>m)m=e.t;const t=Math.max(Date.now(),m+1);LT=t+n-1;return t}
-function insT(){const q=S.twQ;if(!q?.length)return logT();const L=S.log.filter(e=>e.k!=='ooc');const i=L.findIndex(e=>e.id===q[0]);if(i<0)return logT();let j=i;while(j+1<L.length&&L[j+1].ins&&!q.includes(L[j+1].id))j++;if(j+1>=L.length)return logT();const a=L[j].t,b=L[j+1].t;return b>a?a+(b-a)/2:logT()}
+function insT(){const q=S.twQ;if(!q?.length)return logT();const L=S.log.filter(e=>e.k!=='ooc');const i=L.findIndex(e=>e.id===q[0]);if(i<0)return logT();let j=i;while(j+1<L.length&&L[j+1].ins&&!q.includes(L[j+1].id))j++;if(j+1>=L.length)return logT();const a=L[j].t,b=L[j+1].t;if(!(b>a))return a;const v=a+Math.min(.001,(b-a)/2);return v<b?v:a}
 async function log(k,text,o={}){const seat=o.seat||S.me||'p1';const c=S.seats[seat]||{};const id=o.id||(Date.now().toString(36).padStart(9,'0')+Math.random().toString(36).slice(2,6));
  const e={t:o.t||logT(),k,seat,name:o.name??(k==='sys'||k==='raid'?'':c.name||seat),color:o.color||c.color||'#888888',text:String(text).slice(0,6000),...(o.x||{})};
  try{await S.store.add(P()+'/log',id,e)}catch(err){wfail(err)}}
