@@ -1605,7 +1605,17 @@ function logText(){return`[${S.meta?.title}] ${S.sc?.title}\n`+S.log.map(e=>{con
 
 /* 혼자 조사해 얻은 단서와 그 결과 문단은 찾은 사람에게만 보인다. 상대에게는 단서가 생겼다는 표시만 남는다. */
 const privHide=o=>!!o&&S.mode!=='local'&&!!S.me&&o!==S.me;
-function logMerge(){const m=new Map();for(const e of S.logRaw||[])m.set(e.id,e);for(const s of ALLS)for(const e of(S.plog||{})[s]||[])m.set(e.id,e);S.log=[...m.values()].sort((a,b)=>a.t-b.t).map(edApply).map(privView).filter(Boolean);renderLog();rOoc();refresh()}
+function logMerge(){const m=new Map();for(const e of S.logRaw||[])m.set(e.id,e);for(const s of ALLS)for(const e of(S.plog||{})[s]||[])m.set(e.id,e);S.log=scOrder(m).sort((a,b)=>a.t-b.t).map(edApply).map(privView).filter(Boolean);renderLog();rOoc();refresh()}
+/* 장면 글 묶음(sc-…-0, -1, …)은 앞 번호가 모두 도착한 뒤에만 보이고, 번호 순서대로 놓인다.
+   두 기기가 같은 장면을 함께 올리거나 문서가 뒤섞여 도착해도 챕터·장면 제목이 먼저 자리 잡는다. */
+function scOrder(m){const G=new Map(),out=[];
+ for(const e of m.values()){const g=/^(sc-.+)-(\d+)$/.exec(e.id||'');if(!g){out.push(e);continue}let a=G.get(g[1]);if(!a)G.set(g[1],a=[]);a[+g[2]]=e}
+ const now=Date.now(),seen=S.scSeen||(S.scSeen=new Map());let wait=false;
+ for(const a of G.values()){let t=-Infinity,gap=false;for(let i=0;i<a.length;i++){const e=a[i];if(!e){gap=true;continue}
+   if(gap){if(!seen.has(e.id))seen.set(e.id,now);if(now-seen.get(e.id)<8000){wait=true;continue}}
+   const x=e.t>t?e:{...e,t:t+.001};t=x.t;out.push(x)}}
+ if(wait&&!S.scTm)S.scTm=setTimeout(()=>{S.scTm=0;logMerge()},8100);
+ return out}
 function privView(e){if(!e||!e.own||!privHide(e.own))return e;if(e.k==='clue')return Object.assign({},e,{text:'',title:'',lock:true});return null}
 const ownLab=o=>S.mode==='local'?`${nm(o)}만 아는 단서`:'나만 아는 단서';
 function rClues(){const el=$('#clues');if(!el)return;const l=(S.st?.started?(S.st.clues||[]):[]).filter(c=>!privHide(c.own));const sn=S.st?.started&&S.st.ended==null?sceneAt():null;const k=sn?skey():'';
