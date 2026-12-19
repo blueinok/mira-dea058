@@ -522,6 +522,8 @@ button.tkw:hover{transform:translate(-2px,-2px)}
 .clist .copt .lar{display:inline;margin:0 0 0 2px;font-size:12px}
 .clist .copt .rt{margin-left:auto}
 .pend{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:0 0 12px;padding:12px 14px;border-radius:12px;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.gwheel{position:relative;width:min(260px,70vw);aspect-ratio:1;margin:18px auto 10px}.gw{position:absolute;inset:0;border-radius:50%;border:3px solid var(--ink);overflow:hidden}.gw span{position:absolute;left:calc(50% - 14px);top:6px;width:28px;height:calc(50% - 6px);transform-origin:50% 100%;text-align:center;font-weight:700;color:var(--ink)}.gptr{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:22px;line-height:1;color:var(--ink)}
+.gres{min-height:1.4em;text-align:center;font-weight:700;margin:6px 0}.gseq{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:46px;margin:10px 0}.gseq b{min-width:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);text-align:center}.gpick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.gpick .btn{min-width:48px}.ghint{padding:10px 12px;border-radius:10px;border:1px dashed var(--acc);margin:8px 0;white-space:pre-wrap}
 .pend b{display:block}.pend span{color:var(--mut);font-size:13px}
 .pend .pbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--acc);transform-origin:left;animation:pbar linear forwards}
 @keyframes pbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
@@ -568,6 +570,16 @@ const SK=['body','agi','mind','heart'];
 function statKeys(o){const st=o&&o.stats&&typeof o.stats==='object'&&!Array.isArray(o.stats)?o.stats:null;const k=st?Object.keys(st).filter(x=>/^[A-Za-z][A-Za-z0-9_]{0,19}$/.test(x)).slice(0,8):[];return k.length?k:['body','agi','mind','heart']}
 const setSK=k=>SK.splice(0,SK.length,...k);
 const ALLS=['p1','p2','p3','p4'],SEATS=['p1','p2'];const ORD=['첫 번째','두 번째','세 번째','네 번째'];
+/* ---------- 미니게임 ---------- */
+const GAMES={roulette:'룰렛',sync:'눈치 맞추기',memory:'순서 기억',hint:'힌트 전달'};
+const chk=c=>!!(c&&(c.stat||c.game));
+const gName=c=>GAMES[c?.game?.type]||'미니게임';
+function normGame(g){const t=g.type,cl=(v,a,b,d)=>clamp(Math.round(+v||d),a,b),o={type:t};
+ if(t==='roulette'){o.slots=cl(g.slots,2,12,6);o.win=cl(g.win,1,o.slots-1,1)}
+ else if(t==='sync')o.max=cl(g.max,2,9,3);
+ else if(t==='memory'){const it=(Array.isArray(g.items)?g.items:[]).map(x=>String(x).trim().slice(0,12)).filter(Boolean).slice(0,8);o.items=it.length>=2?it:['◆','●','▲','■','★'];o.len=cl(g.len,2,8,4);o.show=cl(g.show,1,10,3)}
+ else if(t==='hint'){const op=(Array.isArray(g.options)?g.options:[]).map(x=>String(x).trim().slice(0,40)).filter(Boolean).slice(0,4);o.options=op.length>=2?op:['왼쪽','오른쪽'];o.answer=cl(g.answer,1,o.options.length,1);o.hint=String(g.hint||'').slice(0,300)}
+ return o}
 function setSeats(n){n=Math.max(1,Math.min(4,parseInt(n)||2));if(SEATS.length!==n)SEATS.splice(0,SEATS.length,...ALLS.slice(0,n))}
 const others=s=>SEATS.filter(x=>x!==s);const seatOrd=s=>ORD[ALLS.indexOf(s)]||'';
 const STATDESC={body:'몸으로 하는 일, 버티기',agi:'재빠름, 손재주, 회피',mind:'관찰, 추리, 지식',heart:'설득, 공감, 의지'};
@@ -633,7 +645,7 @@ function norm0(o){
  const nid=id=>String(id||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,30);
  const arr=x=>Array.isArray(x)?x.map(String):x?[String(x)]:[];
  const out=o=>o&&typeof o==='object'?{text:String(o.text||''),effects:o.effects&&typeof o.effects==='object'?o.effects:{}}:null;
- const act=(c,lab)=>{const r={[lab]:String(c[lab]||'행동'),requires:arr(c.requires),unless:arr(c.unless)};if(c.pos&&sc.positions&&sc.positions.list.some(p=>p.id===String(c.pos)))r.pos=String(c.pos);if(c.stat){r.stat=SK.includes(c.stat)?c.stat:(SK.includes('mind')?'mind':SK[0]);r.dc=clamp(+c.dc||12,2,25);r.success=out(c.success)||{text:'',effects:{}};r.fail=out(c.fail)||{text:'',effects:{}}}else r.success=out(c.success)||{text:String(c.result||c.text_result||''),effects:c.effects&&typeof c.effects==='object'?c.effects:{}};return r};
+ const act=(c,lab)=>{const r={[lab]:String(c[lab]||'행동'),requires:arr(c.requires),unless:arr(c.unless)};if(c.pos&&sc.positions&&sc.positions.list.some(p=>p.id===String(c.pos)))r.pos=String(c.pos);if(c.stat){r.stat=SK.includes(c.stat)?c.stat:(SK.includes('mind')?'mind':SK[0]);r.dc=clamp(+c.dc||12,2,25);r.success=out(c.success)||{text:'',effects:{}};r.fail=out(c.fail)||{text:'',effects:{}}}else if(c.game&&typeof c.game==='object'&&GAMES[c.game.type]){r.game=normGame(c.game);r.success=out(c.success)||{text:'',effects:{}};r.fail=out(c.fail)||{text:'',effects:{}}}else r.success=out(c.success)||{text:String(c.result||c.text_result||''),effects:c.effects&&typeof c.effects==='object'?c.effects:{}};return r};
  if(!Array.isArray(sc.chapters)||!sc.chapters.length)e.push('chapters(장)가 최소 1개 필요합니다.');
  {const B={};if(sc.bgs&&typeof sc.bgs==='object')for(const[k,v]of Object.entries(sc.bgs))if(/^[A-Za-z0-9_-]{1,30}$/.test(k)&&v&&okImg(v.img))B[k]={name:String(v.name||'').slice(0,40),img:v.img};sc.bgs=B;if(!Object.keys(B).length)delete sc.bgs}
  if(Array.isArray(sc.chapters))sc.chapters.forEach(c=>{if(c&&typeof c.bg==='string'&&sc.bgs?.[c.bg])c.bg=sc.bgs[c.bg].img;(Array.isArray(c?.scenes)?c.scenes:[]).forEach(x=>{if(x&&x.bg!=null&&!(typeof x.bg==='string'&&sc.bgs?.[x.bg]))delete x.bg})});
@@ -1258,15 +1270,15 @@ function rStage(){const st=S.st,sc=S.sc,el=$('#stage');
  let LH='',DH='',decDone=false;const looks=sn.look.map((l,i)=>[l,i]).filter(([l])=>okReq(l));
  const needN=Math.min(sn.need||0,looks.length),tried=looks.filter(([,i])=>res.looks?.[i]).length,bud=lookBudget(sn,st),used=lookUsed(res),left=Math.max(0,bud-used),lookDone=tried>=needN||left<=0;
  if(looks.length){const shown=looks.slice(0,3);
-  const item=([l,i])=>{const lab=fill(l.label),m=/^(.+?)\s*>\s*(.+)$/.exec(lab),pt=m?m[2]:lab,ar=m?m[1]:'';const r=res.looks?.[i];const ck=l.stat?`<span class="ck">${esc(sc.stats[l.stat])}</span>`:'';const ps=l.pos?` <small>${esc(posName(l.pos))}만</small>`:'';const arh=ar?`<small class="lar">${esc(ar)}</small>`:'';
+  const item=([l,i])=>{const lab=fill(l.label),m=/^(.+?)\s*>\s*(.+)$/.exec(lab),pt=m?m[2]:lab,ar=m?m[1]:'';const r=res.looks?.[i];const ck=l.stat?`<span class="ck">${esc(sc.stats[l.stat])}</span>`:l.game?`<span class="ck">${esc(gName(l))}</span>`:'';const ps=l.pos?` <small>${esc(posName(l.pos))}만</small>`:'';const arh=ar?`<small class="lar">${esc(ar)}</small>`:'';
    if(!r)return left<=0?`<div class="copt dn">${ck}<b>${esc(pt)}</b>${arh}</div>`:`<button class="copt ssang-btn" data-lk="${i}">${ck}<b>${esc(pt)}</b>${arh}${ps}</button>`;
-   const rt=left>0&&l.stat&&!r.success&&!r.retry&&(SEATS.length<2||SEATS.some(x=>x!==r.actor&&posOk(l,x)));const can=rt&&(S.mode==='local'||SEATS.length<2||S.me!==r.actor);
-   return`<div class="copt done">${ck}<b>${esc(pt)}</b><small>${r.retry?`${esc(nm(r.first?.actor||r.actor))} 실패 → `:''}${esc(nm(r.actor))}${l.stat?` ${r.success?'성공':'실패'}`:''}</small>${can?`<button class="btn sm ghost rt ssang-btn" data-lk="${i}">다시 보기</button>`:''}</div>`};
+   const rt=left>0&&chk(l)&&!r.success&&!r.retry&&(SEATS.length<2||SEATS.some(x=>x!==r.actor&&posOk(l,x)));const can=rt&&(S.mode==='local'||SEATS.length<2||S.me!==r.actor);
+   return`<div class="copt done">${ck}<b>${esc(pt)}</b><small>${r.retry?`${esc(nm(r.first?.actor||r.actor))} 실패 → `:''}${esc(nm(r.actor))}${chk(l)?` ${r.success?'성공':'실패'}`:''}</small>${can?`<button class="btn sm ghost rt ssang-btn" data-lk="${i}">다시 보기</button>`:''}</div>`};
   LH=`<div class="clist looks">${shown.map(item).join('')}</div>`}
  if(sn.choices.some(okReq)){
   if(res.choice!=null||res.skip)decDone=true;
   else{const av=pickChoices(sn,st);
-   DH+=`<div class="clist">${av.map(([c,i])=>`<button class="copt ssang-btn" data-ch="${i}">${c.stat?`<span class="ck">${esc(sc.stats[c.stat])} ${c.dc}</span>`:''}<b>${esc(fill(c.text))}</b>${c.pos?` <small>${esc(posName(c.pos))}만</small>`:''}</button>`).join('')}</div>`}}
+   DH+=`<div class="clist">${av.map(([c,i])=>`<button class="copt ssang-btn" data-ch="${i}">${c.stat?`<span class="ck">${esc(sc.stats[c.stat])} ${c.dc}</span>`:c.game?`<span class="ck">${esc(gName(c))}</span>`:''}<b>${esc(fill(c.text))}</b>${c.pos?` <small>${esc(posName(c.pos))}만</small>`:''}</button>`).join('')}</div>`}}
  if(R)DH+=raidHTML(R,res);
  const hasL=!!LH,hasD=!!DH||decDone,hasC=sn.choices.some(okReq);
  const phase=!hasD?'look':(!hasL||res.dec)?'dec':'look';
@@ -1336,15 +1348,15 @@ function actPre(st,k,kind,i,retry){if(skey(st)!==k)return'장면이 이미 바�
  if(kind==='lk'&&lookUsed(cur)>=lookBudget(sceneAt(st),st))return'이 장면의 조사 횟수를 다 썼습니다.';if(kind==='lk'&&cur.dec)return'이미 결정 단계로 넘어갔습니다.';return''}
 function actModal(kind,i){const sn=sceneAt(),c=kind==='ch'?sn.choices[i]:sn.look[i],k=skey();if(!c)return;if(S.st.pend)return toast('판정이 끝나길 기다리는 중입니다.');
  const label=fill(kind==='ch'?c.text:c.label).replace(/\s*>\s*/,' · ');
- const prev=kind==='lk'?S.st.results[k]?.looks?.[i]:null;const retry=!!(prev&&c.stat&&!prev.success&&!prev.retry);
+ const prev=kind==='lk'?S.st.results[k]?.looks?.[i]:null;const retry=!!(prev&&chk(c)&&!prev.success&&!prev.retry);
  if(S.mode!=='local'){const me=S.me;if(!me)return toast('먼저 자리를 골라 주세요.');if(retry&&SEATS.length>1&&me===prev.actor)return toast('다시 보기는 다른 사람이 할 수 있습니다.');if(!posOk(c,me))return toast(posName(c.pos)+'만 할 수 있는 행동입니다.');return actGo(kind,i,me,retry)}
  const seats=(retry&&SEATS.length>1?SEATS.filter(x=>x!==prev.actor):SEATS).filter(x=>posOk(c,x));if(!seats.length)return toast(posName(c.pos)+'만 할 수 있는 행동입니다.');
  if(seats.length===1)return actGo(kind,i,seats[0],retry);
  S.openAct={k,kind,i,base:!!prev};
- const close=modal(`<h3>${esc(label)}</h3>${c.stat?`<p class="mut">${esc(S.sc.stats[c.stat])} 판정 · 목표 ${c.dc} 이상</p>`:''}<label>누구의 차례인가요?</label><div class="seg">${seats.map((x,j)=>`<label><input type="radio" name="act" value="${x}"${j===0?' checked':''}> ${esc(nm(x))}${c.stat?` (+${sv(x,c.stat)*2})`:''}</label>`).join('')}</div>
- <div class="row" style="margin-top:16px"><button class="btn pri" id="go">${c.stat?'주사위 굴리기':'진행하기'}</button></div>`,(m,cl)=>{$('#go',m).onclick=()=>{const a=$('input[name=act]:checked',m)?.value||seats[0];cl();S.openAct=null;actGo(kind,i,a,retry)}});
+ const close=modal(`<h3>${esc(label)}</h3>${c.stat?`<p class="mut">${esc(S.sc.stats[c.stat])} 판정 · 목표 ${c.dc} 이상</p>`:c.game?`<p class="mut">미니게임 · ${esc(gName(c))}</p>`:''}<label>누구의 차례인가요?</label><div class="seg">${seats.map((x,j)=>`<label><input type="radio" name="act" value="${x}"${j===0?' checked':''}> ${esc(nm(x))}${c.stat?` (+${sv(x,c.stat)*2})`:''}</label>`).join('')}</div>
+ <div class="row" style="margin-top:16px"><button class="btn pri" id="go">${c.stat?'주사위 굴리기':c.game?'시작하기':'진행하기'}</button></div>`,(m,cl)=>{$('#go',m).onclick=()=>{const a=$('input[name=act]:checked',m)?.value||seats[0];cl();S.openAct=null;actGo(kind,i,a,retry)}});
  S.closeAct=close}
-async function actGo(kind,i,actor,retry){const sn=sceneAt(),c=kind==='ch'?sn.choices[i]:sn.look[i],k=skey();
+async function actGo(kind,i,actor,retry){const sn=sceneAt(),c=kind==='ch'?sn.choices[i]:sn.look[i],k=skey();if(c?.game)return gameGo(kind,i,actor,retry);
  const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),k,kind,i,actor,retry:!!retry,roll:c.stat?1+Math.floor(Math.random()*20):0,help:[]};
  if(!c.stat||SEATS.length<2)return actResolve(p,true);
  const ok=await mutate(st=>{const e=actPre(st,k,kind,i,retry);if(e){toast(e);return false}if(st.pend){toast('판정이 끝나길 기다리는 중입니다.');return false}st.pend={...p,t:Date.now()}});
@@ -1356,21 +1368,76 @@ async function actResolve(p0,direct){let out=null,p=null,c=null,sn=null;
   const k=p.k,i=p.i,kind=p.kind;sn=sceneAt(st);c=kind==='ch'?sn.choices[i]:sn.look[i];const cur=st.results[k]||{};const pv=cur.looks?.[i];const help=(p.help||[]).slice();
   const r={actor:p.actor,help};if(p.retry&&pv){r.retry=true;r.first={actor:pv.actor,roll:pv.roll||0,total:pv.total||0}}
   if(c.stat){const roll=p.roll,tot=roll+sv(p.actor,c.stat)*2+help.length*2;Object.assign(r,{roll,total:tot,success:roll===20||(roll!==1&&tot>=c.dc)})}
-  const o=c.stat?(r.success?c.success:c.fail):c.success||{effects:c.effects};const fx=o?.effects||c.effects;r.notes=applyFx(st,fx,(fx?.self||c.self)?r.actor:null,kind==='lk'?r.actor:null);
+  else if(c.game)Object.assign(r,gScore(c.game,p,p0));
+  const o=chk(c)?(r.success?c.success:c.fail):c.success||{effects:c.effects};const fx=o?.effects||c.effects;r.notes=applyFx(st,fx,(fx?.self||c.self)?r.actor:null,kind==='lk'?r.actor:null);
   if(kind==='ch')st.results[k]={...cur,choice:i,...r};else{const nr={...cur,looks:{...(cur.looks||{}),[i]:r}};const sn2=sceneAt(st);if(lookUsed(nr)>=lookBudget(sn2,st)){if(sceneHasD(sn2,st)){nr.dec=true;r.autoDec=true}else r.autoNext=true}st.results[k]=nr}out=r});
  if(!st||!out)return;const sc=S.sc,k=p.k,kind=p.kind,i=p.i,who=p.actor;const label=fill(kind==='ch'?c.text:c.label).replace(/\s*>\s*/,' · ');
  const sid=`${kind}-${S.st.run||'a'}-${k}-${i}${p.retry?'-r':''}`;const items=[{k:'act',text:label,name:nm(who),color:S.seats[who]?.color,x:{kind}}];
  const hl=out.help||[],hs=hl.length?` + 함께 확인 ${hl.length*2}`:'',hn=hl.length?` (${hl.map(nm).join(', ')} 함께 확인)`:'';
+ if(c.game)items.push({k:'dice',text:`${nm(who)} · ${gName(c)}: ${out.gd} → ${out.success?'성공':'실패'}`,x:{head:`${nm(who)} · ${gName(c)}`,calc:out.gd,res:out.success?'성공':'실패',ok:!!out.success}});
  if(c.stat)items.push({k:'dice',text:`${nm(who)} · ${sc.stats[c.stat]} 판정: d20(${out.roll}) + ${sv(who,c.stat)*2}${hs} = ${out.total} / 목표 ${c.dc} → ${out.roll===20?'대성공':out.roll===1?'대실패':out.success?'성공':'실패'}${hn}`,x:{head:`${nm(who)} · ${sc.stats[c.stat]} 판정${hn}`,calc:`d20 (${out.roll}) + ${sv(who,c.stat)*2}${hs} = ${out.total}, 목표 ${c.dc}`,res:out.roll===20?'대성공':out.roll===1?'대실패':out.success?'성공':'실패',ok:!!out.success}});
- const o=c.stat?(out.success?c.success:c.fail):c.success;const cg=o?.effects?.clue;const priv=kind==='lk'&&SEATS.length>1&&cg?who:null;const rs=segs(o?.text||c.result||'');if(priv)rs.forEach(it=>it.x=Object.assign({},it.x,{own:priv}));items.push(...rs);if(cg)items.push({k:'clue',text:fill(cg.text),x:Object.assign({title:fill(cg.name)},cg.tag==='item'?{tag:'item'}:{},priv?{own:priv}:{})});if(out.notes?.length)items.push({k:'sys',text:out.notes.join(' · ')});
+ const o=chk(c)?(out.success?c.success:c.fail):c.success;const cg=o?.effects?.clue;const priv=kind==='lk'&&SEATS.length>1&&cg?who:null;const rs=segs(o?.text||c.result||'');if(priv)rs.forEach(it=>it.x=Object.assign({},it.x,{own:priv}));items.push(...rs);if(cg)items.push({k:'clue',text:fill(cg.text),x:Object.assign({title:fill(cg.name)},cg.tag==='item'?{tag:'item'}:{},priv?{own:priv}:{})});if(out.notes?.length)items.push({k:'sys',text:out.notes.join(' · ')});
  if(out.autoDec)items.push({k:'scene',text:'결정의 순간',x:{title:'결정의 순간',label:fill(sn.title)}});
  postEntries(sid,items);if(out.autoNext)setTimeout(()=>{if(skey()===k)advance()},300)}
-function pendHTML(sn,k){const p=S.st?.pend;if(!p||p.k!==k)return'';const c=(p.kind==='ch'?sn.choices:sn.look)[p.i];if(!c||!c.stat)return'';const help=p.help||[];
+const gSeats=()=>SEATS.filter(x=>S.seats[x]);
+const gMulti=g=>(g.type==='sync'||g.type==='hint')&&S.mode!=='local'&&gSeats().length>1;
+const GAME_MS=t=>S.gameMs!=null?S.gameMs:t==='hint'?90000:45000;
+const rint=n=>Math.floor(Math.random()*n);
+function gWin(g){const w=new Set();for(let m=0;m<g.win;m++)w.add(Math.floor(m*g.slots/g.win));return w}
+function gScore(g,p,p0){let ok=false,d='';
+ if(p.g){ok=!!p.g.ok;d=String(p.g.d||'')}
+ else if(g.type==='sync'){const pk=p.picks||{},w=gSeats();ok=w.length>1&&w.every(x=>pk[x]!=null)&&new Set(w.map(x=>pk[x])).size===1;d=w.map(x=>`${nm(x)} ${pk[x]??'못 고름'}`).join(', ')}
+ else if(g.type==='hint'){const j=p0&&p0.pick!=null?+p0.pick:null;ok=j===g.answer-1;d=`고른 답 ${j!=null&&g.options[j]!=null?fill(g.options[j]):'없음'} · 정답 ${fill(g.options[g.answer-1])}`}
+ return{game:g.type,success:ok,gd:d}}
+function gameGo(kind,i,actor,retry){const sn=sceneAt(),c=kind==='ch'?sn.choices[i]:sn.look[i],k=skey(),g=c.game;
+ const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),k,kind,i,actor,retry:!!retry,help:[]};
+ const e=actPre(S.st,k,kind,i,retry);if(e)return toast(e);
+ if(gMulti(g))return mutate(st=>{const e=actPre(st,k,kind,i,retry);if(e){toast(e);return false}if(st.pend){toast('판정이 끝나길 기다리는 중입니다.');return false}st.pend={...p,game:g.type,picks:{},t:Date.now()}});
+ const label=fill(kind==='ch'?c.text:c.label).replace(/\s*>\s*/,' · '),done=(ok,d)=>actResolve({...p,g:{ok:!!ok,d:String(d||'')}},true);
+ if(g.type==='roulette')return gRoulette(g,label,actor,done);if(g.type==='memory')return gMemory(g,label,actor,done);if(g.type==='sync')return gSyncLocal(g,label,actor,done);return gHintLocal(g,label,actor,done)}
+function gRoulette(g,label,who,done){const W=gWin(g),a=360/g.slots;
+ const segs=[...Array(g.slots)].map((_,j)=>`${W.has(j)?'var(--acc)':'var(--card2)'} ${j*a}deg ${(j+1)*a}deg`).join(',');
+ const nums=[...Array(g.slots)].map((_,j)=>`<span style="transform:rotate(${(j+.5)*a}deg)">${W.has(j)?'★':j+1}</span>`).join('');
+ modal(`<h3>${esc(label)}</h3><p class="mut">${esc(nm(who))} · 룰렛 · ★ 칸(${g.win}/${g.slots})에 멈추면 성공</p><div class="gwheel"><div class="gw" style="background:conic-gradient(${segs})">${nums}</div><b class="gptr" aria-hidden="true">▼</b></div><p class="gres" role="status"></p><div class="row" style="justify-content:center"><button class="btn pri" id="gSpin">돌리기</button></div>`,(m,cl)=>{
+  const b=$('#gSpin',m);b.onclick=()=>{b.disabled=true;const j=rint(g.slots),ok=W.has(j),rm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),ms=rm?400:2600,w=$('.gw',m);
+   w.style.transition=`transform ${ms}ms cubic-bezier(.15,.7,.2,1)`;w.style.transform=`rotate(${360*5+360-(j+.5)*a+(Math.random()-.5)*a*.6}deg)`;
+   setTimeout(()=>{$('.gres',m).textContent=`${W.has(j)?'★':j+1+'번'} 칸 · ${ok?'성공':'실패'}`;b.textContent='닫기';b.disabled=false;b.onclick=cl;done(ok,`${W.has(j)?'★ 칸':j+1+'번 칸'}에 멈춤 (★ ${g.win}/${g.slots})`)},ms+150)}})}
+function gMemory(g,label,who,done){const it=g.items,n=g.len,seq=[],pool=[...it.keys()];
+ for(let j=0;j<n;j++)seq.push(n<=it.length?pool.splice(rint(pool.length),1)[0]:rint(it.length));
+ let on=0,fin=false;const inp=[];
+ modal(`<h3>${esc(label)}</h3><p class="mut">${esc(nm(who))} · 순서 기억 · ${n}개를 ${g.show}초 동안 보여 줍니다. 같은 순서로 누르면 성공</p><div class="gseq" aria-live="polite"></div><p class="gres" role="status"></p><div class="gpick"></div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" id="gGo">보기 시작</button></div>`,(m,cl)=>{
+  const sq=$('.gseq',m),res=$('.gres',m),pk=$('.gpick',m),go=$('#gGo',m),show=()=>sq.innerHTML=seq.map(x=>`<b>${esc(it[x])}</b>`).join('');
+  const end=(ok,why)=>{if(fin)return;fin=true;done(ok,`보여 준 순서 ${seq.map(x=>it[x]).join(' → ')}${inp.length?` · 누른 순서 ${inp.map(x=>it[x]).join(' → ')}`:''}${why?' · '+why:''}`);if(m.isConnected){res.textContent=ok?'성공':'실패';show();pk.innerHTML='';go.hidden=false;go.textContent='닫기';go.onclick=cl}};
+  const wt=setInterval(()=>{if(!m.isConnected){clearInterval(wt);if(on&&!fin)end(false,'중간에 그만둠')}},400);
+  go.onclick=()=>{go.hidden=true;on=1;show();let left=g.show;res.textContent=left+'초';
+   const tm=setInterval(()=>{if(--left>0){res.textContent=left+'초';return}clearInterval(tm);if(fin)return;sq.innerHTML=seq.map(()=>'<b>?</b>').join('');res.textContent='보여 준 순서대로 누르세요';
+    pk.innerHTML=it.map((x,j)=>`<button class="btn" data-gm="${j}">${esc(x)}</button>`).join('');
+    $$('[data-gm]',pk).forEach(b=>b.onclick=()=>{if(fin)return;const v=+b.dataset.gm;inp.push(v);sq.children[inp.length-1].textContent=it[v];if(v!==seq[inp.length-1])return end(false);if(inp.length===n)end(true)})},1000)}})}
+function gSyncLocal(g,label,who,done){const solo=S.mode!=='local'||SEATS.length<2,order=solo?[who]:[who,...SEATS.filter(x=>x!==who)],picks={};let idx=0;
+ modal(`<h3>${esc(label)}</h3><p class="mut">눈치 맞추기 · 1부터 ${g.max}까지 몰래 하나를 고릅니다. ${solo?'무작위로 정해지는 숫자와 같으면 성공':'모두 같은 숫자를 고르면 성공'}</p><p class="gres" role="status"></p><div class="gpick"></div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="gNext" hidden>다음 사람</button></div>`,(m,cl)=>{
+  const res=$('.gres',m),pk=$('.gpick',m),nx=$('#gNext',m);
+  const fin=()=>{let ok,d;if(solo){const x=1+rint(g.max);ok=picks[who]===x;d=`${nm(who)} ${picks[who]} · 무작위 ${x}`}else{ok=new Set(order.map(x=>picks[x])).size===1;d=order.map(x=>`${nm(x)} ${picks[x]}`).join(', ')}
+   res.textContent=`${d} · ${ok?'성공':'실패'}`;nx.textContent='닫기';nx.hidden=false;nx.onclick=cl;done(ok,d)};
+  const ask=()=>{const s=order[idx];res.textContent=solo?'숫자를 고르세요':`${nm(s)} 차례 · 다른 사람은 화면을 보지 마세요`;pk.innerHTML=[...Array(g.max)].map((_,j)=>`<button class="btn" data-gs="${j+1}">${j+1}</button>`).join('');
+   $$('[data-gs]',pk).forEach(b=>b.onclick=()=>{picks[s]=+b.dataset.gs;pk.innerHTML='';if(++idx<order.length){res.textContent=`골랐습니다. 화면을 ${nm(order[idx])}에게 넘겨 주세요.`;nx.hidden=false;nx.onclick=()=>{nx.hidden=true;ask()}}else fin()})};ask()})}
+function gHintLocal(g,label,who,done){const solo=S.mode!=='local'||SEATS.length<2,A=g.answer-1;let fin=false;
+ modal(`<h3>${esc(label)}</h3><p class="mut">힌트 전달 · ${solo?'힌트를 보고 답을 고르세요':`설명할 사람만 정답을 보고 말로 설명합니다. 답은 ${esc(nm(who))}이(가) 고릅니다`}</p>${solo?(g.hint?`<div class="ghint">${esc(fill(g.hint))}</div>`:''):`<div class="row"><button class="btn sm" id="gShow">정답 보기 (설명할 사람만)</button></div><div class="ghint" id="gHB" hidden><b>정답: ${esc(fill(g.options[A]))}</b>${g.hint?`<br>${esc(fill(g.hint))}`:''}</div>`}<p class="gres" role="status">${esc(nm(who))}의 답</p><div class="gpick">${g.options.map((o,j)=>`<button class="btn" data-gh="${j}">${esc(fill(o))}</button>`).join('')}</div>`,(m,cl)=>{
+  const sh=$('#gShow',m),hb=$('#gHB',m);if(sh)sh.onclick=()=>{hb.hidden=!hb.hidden;sh.textContent=hb.hidden?'정답 보기 (설명할 사람만)':'정답 가리기'};
+  $$('[data-gh]',m).forEach(b=>b.onclick=()=>{if(fin)return;fin=true;const j=+b.dataset.gh,ok=j===A,d=`고른 답 ${fill(g.options[j])} · 정답 ${fill(g.options[A])}`;if(hb)hb.hidden=true;$$('[data-gh]',m).forEach(x=>x.disabled=true);$('.gres',m).textContent=`${d} · ${ok?'성공':'실패'}`;done(ok,d)})})}
+function gPick(n){const p=S.st?.pend,me=S.me;if(!p||!me)return;
+ mutate(st=>{const q=st.pend;if(!q||q.id!==p.id||!q.game||(q.picks||{})[me]!=null)return false;q.picks={...(q.picks||{}),[me]:n}}).then(r=>{const q=S.st?.pend;if(r&&q&&q.id===p.id&&gSeats().every(x=>(q.picks||{})[x]!=null))actResolve({id:q.id})})}
+function gpHTML(p,c){const g=c.game,lab=esc(fill(p.kind==='ch'?c.text:c.label).replace(/\s*>\s*/,' · ')),bar=`<i class="pbar" style="animation-duration:${GAME_MS(p.game)}ms"></i>`;
+ if(g.type==='sync'){const pk=p.picks||{},w=gSeats(),mine=S.me&&w.includes(S.me),can=mine&&pk[S.me]==null,got=w.filter(x=>pk[x]!=null).map(nm).map(esc).join(', ');
+  return`<div class="pend" role="status"><div><b>눈치 맞추기 · ${lab}</b><span>1부터 ${g.max}까지 몰래 고르고, 모두 같으면 성공 · 고른 사람: ${got||'아직 없음'}</span></div><div class="row gpick">${can?[...Array(g.max)].map((_,j)=>`<button class="btn sm pri ssang-btn" data-gsp="${j+1}">${j+1}</button>`).join(''):mine?`<span class="mut small">${pk[S.me]}을(를) 골랐습니다. 기다리는 중</span>`:''}</div>${bar}</div>`}
+ const isA=S.me===p.actor,A=g.answer-1;
+ return`<div class="pend" role="status"><div><b>힌트 전달 · ${lab}</b><span>${isA?'다른 사람의 설명을 듣고 답을 고르세요':`${esc(nm(p.actor))}이(가) 답을 고릅니다. 정답을 그대로 말하지 말고 설명해 주세요`}</span>${isA?'':`<div class="ghint"><b>정답: ${esc(fill(g.options[A]))}</b>${g.hint?`<br>${esc(fill(g.hint))}`:''}</div>`}</div>${isA?`<div class="row gpick">${g.options.map((o,j)=>`<button class="btn sm pri ssang-btn" data-ghp="${j}">${esc(fill(o))}</button>`).join('')}</div>`:''}${bar}</div>`}
+function pendHTML(sn,k){const p=S.st?.pend;if(!p||p.k!==k)return'';const c=(p.kind==='ch'?sn.choices:sn.look)[p.i];if(c&&c.game&&p.game)return gpHTML(p,c);if(!c||!c.stat)return'';const help=p.help||[];
  const can=SEATS.filter(x=>x!==p.actor&&!help.includes(x)&&(S.mode==='local'||x===S.me));
  return`<div class="pend" role="status"><div><b>${esc(nm(p.actor))} · ${esc(S.sc.stats[c.stat])} 판정</b><span>d20 (${p.roll}) + ${sv(p.actor,c.stat)*2}${help.length?` + 함께 확인 ${help.length*2}`:''} · 목표 ${c.dc}${help.length?` · ${help.map(nm).map(esc).join(', ')} 함께 확인`:''}</span></div><div class="row">${can.map(x=>`<button class="btn sm pri ssang-btn" data-help="${x}">${S.mode==='local'&&SEATS.length>2?esc(nm(x))+' ':''}함께 확인 +2</button>`).join('')}</div><i class="pbar" style="animation-duration:${HELP_MS()}ms"></i></div>`}
 function bindPend(el){const p=S.st?.pend;$$('[data-help]',el).forEach(b=>b.onclick=()=>{b.disabled=true;actHelp(b.dataset.help)});
- if(p&&S.pendSeen!==p.id){S.pendSeen=p.id;setTimeout(()=>actResolve({id:p.id}),HELP_MS()+(S.mode==='local'||p.actor===S.me?0:3000))}}
-function checkModal(){const a=S.openAct;if(a&&S.st&&(skey()!==a.k||(a.kind==='ch'?S.st.results[a.k]?.choice!=null:(r=>r&&(r.retry||r.success||!S.sc.chapters[S.st.ci].scenes[S.st.si].look[a.i].stat||a.base!==!!r))(S.st.results[a.k]?.looks?.[a.i])))){S.closeAct&&S.closeAct();S.openAct=null;toast('다른 사람이 먼저 진행했습니다.')}}
+ $$('[data-gsp]',el).forEach(b=>b.onclick=()=>{$$('[data-gsp]',el).forEach(x=>x.disabled=true);gPick(+b.dataset.gsp)});$$('[data-ghp]',el).forEach(b=>b.onclick=()=>{$$('[data-ghp]',el).forEach(x=>x.disabled=true);if(p)actResolve({id:p.id,pick:+b.dataset.ghp})});
+ if(p&&S.pendSeen!==p.id){S.pendSeen=p.id;setTimeout(()=>actResolve({id:p.id}),(p.game?GAME_MS(p.game):HELP_MS())+(S.mode==='local'||p.actor===S.me?0:3000))}}
+function checkModal(){const a=S.openAct;if(a&&S.st&&(skey()!==a.k||(a.kind==='ch'?S.st.results[a.k]?.choice!=null:(r=>r&&(r.retry||r.success||!chk(S.sc.chapters[S.st.ci].scenes[S.st.si].look[a.i])||a.base!==!!r))(S.st.results[a.k]?.looks?.[a.i])))){S.closeAct&&S.closeAct();S.openAct=null;toast('다른 사람이 먼저 진행했습니다.')}}
 
 /* ---------- raid ---------- */
 const BASE={atk:s=>({name:'기본 행동',desc:'',type:'attack',stat:topStats(s)[0],power:3,cost:0}),guard:()=>({name:'방어',desc:'',type:'guard',stat:SK.includes('body')?'body':SK[0],power:0,cost:0})};

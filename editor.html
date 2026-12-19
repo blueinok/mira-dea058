@@ -215,7 +215,7 @@ function bindWx(el){if(!window.SsangWeather)return;$$('select[data-k="weather"]'
 /* ---------- roadmap ---------- */
 const MAP={pick:{}};
 function mapIndex(){const s=E.sc,src=new Map(),names=clueNames();const add=(k,w)=>{if(!src.has(k))src.set(k,[]);src.get(k).push(w)};
- forActs((a,kind,ci,si,ai,sn)=>[a.success,a.fail].forEach((o,fi)=>{const fx=o?.effects||{};(fx.set||[]).forEach(k=>add(k,{ci,si,t:sn.title||'장면',a:a.label||a.text||'',kind,fail:fi===1&&!!a.stat}));if(fx.clue?.id)add(fx.clue.id,{ci,si,t:sn.title||'장면',a:a.label||a.text||'',kind,fail:fi===1&&!!a.stat})}));
+ forActs((a,kind,ci,si,ai,sn)=>[a.success,a.fail].forEach((o,fi)=>{const fx=o?.effects||{};(fx.set||[]).forEach(k=>add(k,{ci,si,t:sn.title||'장면',a:a.label||a.text||'',kind,fail:fi===1&&!!(a.stat||a.game)}));if(fx.clue?.id)add(fx.clue.id,{ci,si,t:sn.title||'장면',a:a.label||a.text||'',kind,fail:fi===1&&!!(a.stat||a.game)})}));
  Object.entries(s.raids||{}).forEach(([id,r])=>[['win','승리'],['lose','패배']].forEach(([k,lb])=>(r[k]?.effects?.set||[]).forEach(f=>add(f,{raid:id,t:(r.name||id)+' 전투 '+lb}))));
  return{src,names}}
 function mapSim(){const s=E.sc,flags=new Set();let bond=0;const ctr={};
@@ -226,7 +226,7 @@ function mapSim(){const s=E.sc,flags=new Set();let bond=0;const ctr={};
 function edMap(){const s=E.sc,C=s.chapters||[],L=s.endings||[],{src,names}=mapIndex(),sim=mapSim(),BN=esc(s.bond||'유대');
  const fl=(k,cls)=>`<button type="button" class="fl ${cls}${src.has(k)||cls!=='need'&&cls!=='not'?'':' miss'}" data-fl="${esc(k)}" title="${esc(k)}">${cls==='set'?'+ ':cls==='not'?'없음: ':''}${esc(names.get(k)||k)}</button>`;
  const effs=(o,lab)=>{const fx=o?.effects||{};const out=[...(fx.set||[]).map(k=>fl(k,'set')),...(fx.clue?.id?[fl(fx.clue.id,'set')]:[])];if(fx.bond)out.push(`<span class="fl bd">${BN} ${fx.bond>0?'+':''}${fx.bond}</span>`);return out.length?(lab?`<span class="ar">${lab}</span>`:'<span class="ar">→</span>')+out.join(''):''};
- const li=(a,kind,ci,si,ai)=>{const key=`${ci}:${si}:${kind}:${ai}`,p=MAP.pick[key];const req=[...(a.requires||[]).map(k=>fl(k,'need')),...(a.unless||[]).map(k=>fl(k,'not'))].join('');const ok=effs(a.success,a.stat?'성공 →':''),ng=a.stat?effs(a.fail,'실패 →'):'';
+ const li=(a,kind,ci,si,ai)=>{const key=`${ci}:${si}:${kind}:${ai}`,p=MAP.pick[key];const req=[...(a.requires||[]).map(k=>fl(k,'need')),...(a.unless||[]).map(k=>fl(k,'not'))].join('');const ok=effs(a.success,(a.stat||a.game)?'성공 →':''),ng=(a.stat||a.game)?effs(a.fail,'실패 →'):'';
   if(kind==='look'&&!req&&!ok&&!ng)return'';return`<li class="rm-li" role="button" tabindex="0" data-pk="${key}" aria-pressed="${!!p}"><span class="k${kind==='choices'?' ch':''}">${kind==='look'?'조사':'선택'}</span>${esc(a.label||a.text||'')}${req?` <span class="ar">필요</span>${req}`:''}${ok}${ng}${p==='f'?' <span class="ar">(실패로 따라가는 중)</span>':''}</li>`};
  const cond=sn=>[...(sn.requires||[]).map(k=>fl(k,'need')),...(sn.unless||[]).map(k=>fl(k,'not'))].join('');
  const raidRow=sn=>{if(!sn.raid)return'';const r=(s.raids||{})[sn.raid];const w=MAP.raid?.[sn.raid];return`<li class="rm-li" role="button" tabindex="0" data-rd="${esc(sn.raid)}" aria-pressed="${!!w}"><span class="k ch">전투</span>${esc(r?.name||sn.raid)} ${effs(r?.win,'승리 →')}${effs(r?.lose,'패배 →')}${w?` <span class="ar">(${w==='win'?'승리':'패배'}로 따라가는 중)</span>`:''}</li>`};
@@ -243,7 +243,7 @@ function edMap(){const s=E.sc,C=s.chapters||[],L=s.endings||[],{src,names}=mapIn
 function bindMap(el){const re=()=>renderEd(true);
  $$('[data-pk]',el).forEach(b=>{const f=()=>{const k=b.dataset.pk,[ci,si,kind,ai]=k.split(':');const a=E.sc.chapters[+ci].scenes[+si][kind][+ai];const cur=MAP.pick[k];
   if(kind==='choices')Object.keys(MAP.pick).forEach(x=>{if(x!==k&&x.startsWith(`${ci}:${si}:choices:`))delete MAP.pick[x]});
-  if(!cur)MAP.pick[k]='s';else if(cur==='s'&&a.stat)MAP.pick[k]='f';else delete MAP.pick[k];re()};b.onclick=f;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
+  if(!cur)MAP.pick[k]='s';else if(cur==='s'&&(a.stat||a.game))MAP.pick[k]='f';else delete MAP.pick[k];re()};b.onclick=f;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
  $$('[data-rd]',el).forEach(b=>b.onclick=()=>{MAP.raid=MAP.raid||{};const k=b.dataset.rd,c=MAP.raid[k];if(!c)MAP.raid[k]='win';else if(c==='win')MAP.raid[k]='lose';else delete MAP.raid[k];re()});
  $$('[data-gosc]',el).forEach(b=>b.onclick=()=>{const[ci,si]=b.dataset.gosc.split(':').map(Number);go({t:'scene',ci,si})});
  $$('.fl[data-fl]',el).forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.fl,on=!b.classList.contains('hl');$$('.hl',el).forEach(x=>x.classList.remove('hl'));if(on)$$('.fl[data-fl]',el).forEach(x=>{if(x.dataset.fl===k){x.classList.add('hl');x.closest('.rm-li')?.classList.add('hl')}})});
@@ -274,6 +274,17 @@ const F=(o,k,lab,opt={})=>{const r=root(o),v=o[k]??'';const at=`data-r="${r}" da
  if(opt.sel)return`<label for="${id}">${lab}</label><select id="${id}" ${at}>${opt.sel.map(([a,b])=>`<option value="${esc(a)}"${String(v)===String(a)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
  if(opt.color)return`<label for="${id}">${lab}</label><input id="${id}" type="color" ${at} value="${esc(v||'#8fb4ff')}" style="height:38px;padding:3px">`;
  return`<label for="${id}">${lab}</label><input id="${id}" ${opt.num?'type="number" inputmode="numeric"':''} ${at} value="${esc(v)}" placeholder="${esc(opt.ph||'')}"${opt.max?` maxlength="${opt.max}"`:''}>`};
+const GN={roulette:'룰렛',sync:'눈치 맞추기',memory:'순서 기억',hint:'힌트 전달'};
+const GD={roulette:'★ 칸에 멈추면 성공. 성공 확률은 성공 칸 수 ÷ 칸 수입니다.',sync:'모두 몰래 같은 숫자를 고르면 성공. 혼자 할 때는 무작위 숫자와 같아야 성공합니다.',memory:'잠깐 보여 준 것들을 같은 순서로 누르면 성공. 한 번 틀리면 바로 실패합니다.',hint:'행동하지 않은 사람만 정답을 보고 말로 설명하고, 행동한 사람이 고릅니다. 혼자 할 때는 힌트만 보고 고릅니다.'};
+const GDEF=t=>t==='roulette'?{type:t,slots:6,win:2}:t==='sync'?{type:t,max:3}:t==='memory'?{type:t,len:4,show:3,items:['촛불','거울','인형','종','열쇠']}:{type:t,options:['첫째','둘째','셋째'],answer:1,hint:''};
+function gselHTML(a){const r=root(a),v=a.game&&a.game.type?'g:'+a.game.type:a.stat||'',id='gs'+r;const o=[['','판정 없음'],...SK.map(k=>[k,E.sc.stats?.[k]||k]),...Object.entries(GN).map(([k,n])=>['g:'+k,'미니게임 · '+n])];
+ return`<label for="${id}">판정</label><select id="${id}" data-gsel="${r}">${o.map(([k,n])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`}
+function gameHTML(g){const r=root(g),W=x=>`<div>${x}</div>`;let h='';
+ if(g.type==='roulette')h=`<div class="f3">${W(F(g,'slots','칸 수 (2~12)',{num:1}))}${W(F(g,'win','★ 성공 칸 수',{num:1}))}<div></div></div>`;
+ else if(g.type==='sync')h=`<div class="f3">${W(F(g,'max','고를 숫자 (1부터 몇까지, 2~9)',{num:1}))}<div></div><div></div></div>`;
+ else if(g.type==='memory')h=`<div class="f3">${W(F(g,'len','외울 개수 (2~8)',{num:1}))}${W(F(g,'show','보여 주는 시간 (초)',{num:1}))}<div></div></div><label>나오는 것들 (쉼표로 구분, 2~8개)</label><input data-glist="${r}" data-gk="items" value="${esc((g.items||[]).join(', '))}" placeholder="예: 촛불, 거울, 인형, 종">`;
+ else if(g.type==='hint')h=`<label>보기 (쉼표로 구분, 2~4개)</label><input data-glist="${r}" data-gk="options" value="${esc((g.options||[]).join(', '))}" placeholder="예: 첫째 거울, 둘째 거울, 셋째 거울"><div class="f3">${W(F(g,'answer','정답 번호 (1부터)',{num:1}))}<div></div><div></div></div>${F(g,'hint','설명하는 사람에게만 보이는 힌트 (선택)',{area:1,rows:2})}`;
+ return`<div class="gbox"><p class="mut small" style="margin:6px 0">${esc(GD[g.type]||'')}</p>${h}</div>`}
 const statSel=(none)=>[...(none?[['','판정 없음']]:[]),...SK.map(k=>[k,E.sc.stats?.[k]||k])];
 
 /* chips (flag lists) */
@@ -392,11 +403,12 @@ function edChap(){const ci=E.sel.ci,c=E.sc.chapters[ci];return`<h2>${ci+1}장 ·
  <h3>장면 ${c.scenes.length}개</h3>${c.scenes.map((x,si)=>`<div class="li"><span><b>${esc(x.title||'제목 없음')}</b> <span class="mut small">${(x.body||[]).length}문단 · 조사 ${(x.look||[]).length} · 선택 ${(x.choices||[]).length}</span></span><span class="row"><button class="btn sm" data-gos="${si}">열기</button><button class="ib" data-mvs="${si}:-1">위</button><button class="ib" data-mvs="${si}:1">아래</button></span></div>`).join('')}
  <div class="row" style="margin-top:12px"><button class="btn" id="cAddS">+ 장면 추가</button><button class="ib" id="cUp">장 위로</button><button class="ib" id="cDn">장 아래로</button><span class="sp"></span><button class="btn dan" id="cDel">이 장 삭제</button></div>`}
 function actHTML(a,kind,i,sc){const isL=kind==='look';const r=root(a);let area='',spot=isL?a.label||'':a.text||'';if(isL){const m=/^(.*?)\s*>\s*(.*)$/.exec(a.label||'');if(m){area=m[1];spot=m[2]}}
- a.success=a.success||{text:'',effects:{}};const st=a.stat||'';
+ a.success=a.success||{text:'',effects:{}};const g=a.game&&a.game.type?a.game:null,st=a.stat||(g?'game':'');
  const succ=parseSegs(a.success.text),fail=a.fail?parseSegs(a.fail.text):[];
  return`<div class="card act ${isL?'':'ch'}" data-act="${kind}:${i}"><div class="bh"><span class="pill">${isL?'조사':'선택지'} ${i+1}</span>${a.pos?`<span class="pill">${esc(E.sc.positions?.list.find(p=>p.id===a.pos)?.name||a.pos)}만</span>`:''}<b>${esc(fill(isL?spot:a.text)||'(문구 없음)')}</b><span class="sp"></span><button class="ib" data-amv="${kind}:${i}:-1">위</button><button class="ib" data-amv="${kind}:${i}:1">아래</button><button class="ib" data-adup="${kind}:${i}">복제</button><button class="ib" data-adel="${kind}:${i}" style="color:var(--bad)">삭제</button></div>
  ${isL?`<div class="f2"><div><label>구역 (같은 구역끼리 묶여 보임)</label><input data-lbl="${r}" data-part="area" value="${esc(area)}" placeholder="예: 서재"></div><div><label>살펴볼 것</label><input data-lbl="${r}" data-part="spot" value="${esc(spot)}" placeholder="예: 책상 서랍을 연다"></div></div>`:F(a,'text','선택지 문구',{max:80})}
- <div class="f3">${F(a,'stat','판정',{sel:statSel(true),opt:1})}${st?F(a,'dc','목표 숫자',{num:1}):'<div></div>'}${E.sc.positions?F(a,'pos','할 수 있는 사람',{sel:[['','누구나'],...E.sc.positions.list.map(p=>[p.id,p.name+'만'])],opt:1}):'<div></div>'}</div>
+ <div class="f3">${gselHTML(a)}${a.stat?F(a,'dc','목표 숫자',{num:1}):'<div></div>'}${E.sc.positions?F(a,'pos','할 수 있는 사람',{sel:[['','누구나'],...E.sc.positions.list.map(p=>[p.id,p.name+'만'])],opt:1}):'<div></div>'}</div>
+ ${g?gameHTML(g):''}
  <details class="sub"${(a.requires||[]).length||(a.unless||[]).length?' open':''}><summary>나타나는 조건 ${(a.requires||[]).length?'· '+a.requires.length+'개 필요':''}</summary>${chipsHTML(ensureArr(a,'requires'),'이 단서나 플래그가 모두 있어야 보임','requires')}${chipsHTML(ensureArr(a,'unless'),'이것 중 하나라도 있으면 숨김','unless')}</details>
  <div class="res"><b>${st?'성공하면':'고르면'}</b>${blocksHTML(succ,l=>{a.success.text=joinSegs(l)})}${fxHTML(a.success)}</div>
  ${st?`<div class="res"><b>실패하면</b>${blocksHTML(fail,l=>{a.fail=a.fail||{text:'',effects:{}};a.fail.text=joinSegs(l)})}${fxHTML(a.fail=a.fail||{text:'',effects:{}})}</div>`:''}</div>`}
@@ -431,7 +443,7 @@ function check(){const s=E.sc,P=[],C=s.chapters||[];if(!s)return P;const{set,use
   if(x.raid&&!(s.raids||{})[x.raid])P.push({k:'e',t:`${nm}: 전투 ${x.raid}가 없습니다.`,go});
   (x.body||[]).forEach(b=>{if(b.npc&&!ids.has(b.npc))P.push({k:'e',t:`${nm}: 없는 NPC(${b.npc})의 대사가 있습니다.`,go})});
   if(x.need&&x.need>(x.look||[]).length)P.push({k:'e',t:`${nm}: 해야 할 조사 수(${x.need})가 조사 포인트 수보다 많습니다.`,go});
-  [...(x.look||[]),...(x.choices||[])].forEach(a=>{if(a.stat&&!(a.dc>0))P.push({k:'e',t:`${nm}: 판정이 있는 행동에 목표 숫자가 없습니다.`,go});if(!(a.label||a.text||'').trim())P.push({k:'e',t:`${nm}: 문구가 빈 행동이 있습니다.`,go})})})});
+  [...(x.look||[]),...(x.choices||[])].forEach(a=>{if(a.stat&&!(a.dc>0))P.push({k:'e',t:`${nm}: 판정이 있는 행동에 목표 숫자가 없습니다.`,go});if(a.game&&!GN[a.game.type])P.push({k:'e',t:`${nm}: 알 수 없는 미니게임 종류입니다.`,go});if(a.game&&a.game.type==='hint'&&(!Array.isArray(a.game.options)||a.game.options.length<2))P.push({k:'e',t:`${nm}: 힌트 전달에 보기가 2개 이상 필요합니다.`,go});if(a.game&&a.game.type==='memory'&&Array.isArray(a.game.items)&&a.game.items.length<2)P.push({k:'e',t:`${nm}: 순서 기억에 나오는 것이 2개 이상 필요합니다.`,go});if(!(a.label||a.text||'').trim())P.push({k:'e',t:`${nm}: 문구가 빈 행동이 있습니다.`,go})})})});
  for(const[k,w]of use)if(!set.has(k))P.push({k:'e',t:`'${k}'를 조건으로 쓰지만 켜 주는 곳이 없습니다.`,go:w.ci!=null?{t:'scene',ci:w.ci,si:w.si}:w.end!=null?{t:'endings'}:null});
  const L=s.endings||[];if(!L.length)P.push({k:'e',t:'엔딩이 없습니다.',go:{t:'endings'}});else{const last=L.at(-1).when||{};if(Object.keys(last).some(k=>(Array.isArray(last[k])?last[k].length:last[k]!=null)))P.push({k:'w',t:'맨 아래 엔딩에 조건이 있습니다. 조건 없는 기본 엔딩을 맨 아래에 두면 안전합니다.',go:{t:'endings'}})}
  L.forEach((b,j)=>{for(let i=0;i<j;i++)if(covers(L[i].when||{},b.when||{})){P.push({k:'w',t:`엔딩 「${b.title}」은 위의 「${L[i].title}」 조건에 먼저 걸려 나오지 않습니다.`,go:{t:'endings'}});break}});
@@ -485,7 +497,9 @@ function bindExtra(el){const s=E.sc,sel=E.sel;
   each('[data-amv]',b=>{const[k,i,d]=b.dataset.amv.split(':');mv(sc[k],+i,+d)&&re()});
   each('[data-adup]',b=>{const[k,i]=b.dataset.adup.split(':');sc[k].splice(+i+1,0,clone(sc[k][+i]));re()});
   each('[data-adel]',b=>{const[k,i]=b.dataset.adel.split(':');ask('이 행동을 삭제할까요?','삭제',()=>{sc[k].splice(+i,1);re()})});
-  $$('[data-act] select[data-k=stat]',el).forEach(x=>x.addEventListener('change',()=>{const a=ROOTS[+x.dataset.r];if(a.stat){a.dc=a.dc||12;a.fail=a.fail||{text:'',effects:{}}}else{delete a.dc;delete a.fail}renderEd(true)}));
+  $$('[data-gsel]',el).forEach(x=>x.addEventListener('change',()=>{const a=ROOTS[+x.dataset.gsel],v=x.value;if(v.startsWith('g:')){const t=v.slice(2);if(a.game?.type!==t)a.game=GDEF(t);delete a.stat;delete a.dc;a.fail=a.fail||{text:'',effects:{}}}else{delete a.game;if(v){a.stat=v;a.dc=a.dc||12;a.fail=a.fail||{text:'',effects:{}}}else{delete a.stat;delete a.dc;delete a.fail}}changed();renderEd(true)}));
+ $$('[data-glist]',el).forEach(x=>x.addEventListener('input',()=>{const g=ROOTS[+x.dataset.glist],l=x.value.split(',').map(t=>t.trim()).filter(Boolean);if(l.length)g[x.dataset.gk]=l;else delete g[x.dataset.gk];changed()}));
+ $$('[data-act] select[data-k=stat]',el).forEach(x=>x.addEventListener('change',()=>{const a=ROOTS[+x.dataset.r];if(a.stat){a.dc=a.dc||12;a.fail=a.fail||{text:'',effects:{}}}else{delete a.dc;delete a.fail}renderEd(true)}));
   on('#sAfter',()=>addScene(ci,si));each('[data-split]',()=>addScene(ci,si));on('#sDup',()=>{const cp=clone(sc);cp.id=uid('s',allSceneIds());cp.title+=' (복제)';C[ci].scenes.splice(si+1,0,cp);changed();go({t:'scene',ci,si:si+1})});
   on('#sUp',()=>{if(si>0){mv(C[ci].scenes,si,-1);E.sel={t:'scene',ci,si:si-1}}else if(ci>0){C[ci].scenes.splice(si,1);C[ci-1].scenes.push(sc);E.sel={t:'scene',ci:ci-1,si:C[ci-1].scenes.length-1}}else return;changed();renderAll()});
   on('#sDn',()=>{if(si<C[ci].scenes.length-1){mv(C[ci].scenes,si,1);E.sel={t:'scene',ci,si:si+1}}else if(ci<C.length-1){C[ci].scenes.splice(si,1);C[ci+1].scenes.unshift(sc);E.sel={t:'scene',ci:ci+1,si:0}}else return;changed();renderAll()});
@@ -513,15 +527,15 @@ function flatBody(sc){const out=[];(sc.body||[]).forEach(b=>{if(b.fx){out.push({
 function rPv(){const pv=$('#pv');if(!pv||!E.sc)return;clearTimeout(pvT);pvRun=null;const s=E.sel;let h='';
  if(s.t==='scene'){const sc=E.sc.chapters[s.ci].scenes[s.si];const L=flatBody(sc);const groups={};(sc.look||[]).forEach((a,i)=>{const m=/^(.*?)\s*>\s*(.*)$/.exec(a.label||'');const g=m?m[1]:'';(groups[g]=groups[g]||[]).push([i,m?m[2]:a.label])});
   h=`<div class="pvh"><b>미리보기</b><button class="btn sm" id="pvPlay">장면 재생</button></div><div class="stage" id="stg">${(()=>{const L=E.sc.chapters[s.ci].scenes;for(let i=s.si;i>=0;i--){const k=L[i]?.bg;if(k&&E.sc.bgs?.[k])return`<img class="pvbg" src="${E.sc.bgs[k].img}" alt="">`}const cb=E.sc.chapters[s.ci].bg;return cb?`<img class="pvbg" src="${cb}" alt="">`:''})()}${sc.setting?`<div class="set">${esc(fill(sc.setting))}</div>`:''}<p class="stt">${esc(sc.title||'')}</p><div id="stgB">${L.map(b=>pvBlock(b)).join('')}</div>
-  <div class="pva">${Object.entries(groups).map(([g,arr])=>`<div class="cap">${esc(g||'조사')}</div>${arr.map(([i,t])=>{const a=sc.look[i];return`<button data-pa="look:${i}">${esc(fill(t))} ${a.pos?`<small>[${esc(E.sc.positions?.list.find(p=>p.id===a.pos)?.name||'')}]</small> `:''}${a.stat?`<small>${esc(E.sc.stats?.[a.stat]||a.stat)} ${a.dc||''}</small>`:''}${(a.requires||[]).length?' <small>조건 있음</small>':''}</button>`}).join('')}`).join('')}
-  ${(sc.choices||[]).length?`<div class="cap">무엇을 할까요?</div>${sc.choices.map((a,i)=>`<button data-pa="choices:${i}">${esc(fill(a.text))} ${a.stat?`<small>${esc(E.sc.stats?.[a.stat]||a.stat)} ${a.dc||''}</small>`:''}${(a.requires||[]).length?' <small>조건 있음</small>':''}</button>`).join('')}`:''}</div><div id="pvR"></div></div>`}
+  <div class="pva">${Object.entries(groups).map(([g,arr])=>`<div class="cap">${esc(g||'조사')}</div>${arr.map(([i,t])=>{const a=sc.look[i];return`<button data-pa="look:${i}">${esc(fill(t))} ${a.pos?`<small>[${esc(E.sc.positions?.list.find(p=>p.id===a.pos)?.name||'')}]</small> `:''}${a.stat?`<small>${esc(E.sc.stats?.[a.stat]||a.stat)} ${a.dc||''}</small>`:''}${a.game?`<small>${esc(GN[a.game.type]||'미니게임')}</small>`:''}${(a.requires||[]).length?' <small>조건 있음</small>':''}</button>`}).join('')}`).join('')}
+  ${(sc.choices||[]).length?`<div class="cap">무엇을 할까요?</div>${sc.choices.map((a,i)=>`<button data-pa="choices:${i}">${esc(fill(a.text))} ${a.stat?`<small>${esc(E.sc.stats?.[a.stat]||a.stat)} ${a.dc||''}</small>`:''}${a.game?`<small>${esc(GN[a.game.type]||'미니게임')}</small>`:''}${(a.requires||[]).length?' <small>조건 있음</small>':''}</button>`).join('')}`:''}</div><div id="pvR"></div></div>`}
  else if(s.t==='endings'){h=`<div class="pvh"><b>엔딩 미리보기</b></div>${(E.sc.endings||[]).map(e=>`<div class="stage" style="margin-bottom:10px"><p class="stt">${esc(e.title||'')}</p>${parseSegs(e.text).map(b=>pvBlock(b)).join('')}</div>`).join('')}`}
  else if(s.t==='npcs'){h=`<div class="pvh"><b>대사창 미리보기</b></div><div class="stage">${(E.sc.npcs||[]).map(n=>pvBlock({npc:n.id,text:n.desc||'대사가 이렇게 보입니다.'})).join('')}</div>`}
  else{h=`<div class="pvh"><b>미리보기</b></div><div class="stage"><p class="stt">${esc(E.sc.title||'')}</p><p class="small mut" style="font-family:'IBM Plex Sans KR'">${esc(E.sc.genre||'')} · ${esc(E.sc.tagline||'')}</p>${String(E.sc.intro||'').split('\n').filter(Boolean).map(t=>`<p>${esc(fill(t))}</p>`).join('')}</div><p class="small mut">장면을 고르면 그 장면이 게임처럼 보이고, 효과를 재생해 볼 수 있습니다.</p>`}
  pv.innerHTML=h;$$('[data-pfx]',pv).forEach(b=>b.onclick=()=>SsangFx.play(b.dataset.pfx,true));
  $$('[data-pa]',pv).forEach(b=>b.onclick=()=>{const[k,i]=b.dataset.pa.split(':');const sc=E.sc.chapters[s.ci].scenes[s.si],a=sc[k][+i];const r=$('#pvR',pv);
   const part=(o,lab)=>o?`<div class="pvr"><div class="small mut" style="font-family:'IBM Plex Sans KR'">${lab}</div>${parseSegs(o.text).map(x=>pvBlock(x)).join('')||'<p class="mut small">(글 없음)</p>'}${o.effects?.clue?`<p class="small" style="font-family:'IBM Plex Sans KR'">단서: <b>${esc(o.effects.clue.name)}</b> · ${esc(o.effects.clue.text)}</p>`:''}</div>`:'';
-  r.innerHTML=part(a.success,a.stat?'성공하면':'고르면')+(a.stat?part(a.fail,'실패하면'):'');$$('[data-pfx]',r).forEach(x=>x.onclick=()=>SsangFx.play(x.dataset.pfx,true))});
+  r.innerHTML=part(a.success,(a.stat||a.game)?'성공하면':'고르면')+((a.stat||a.game)?part(a.fail,'실패하면'):'');$$('[data-pfx]',r).forEach(x=>x.onclick=()=>SsangFx.play(x.dataset.pfx,true))});
  const pb=$('#pvPlay',pv);pb&&(pb.onclick=()=>playScene())}
 function playScene(){const s=E.sel;if(s.t!=='scene')return;const sc=E.sc.chapters[s.ci].scenes[s.si],L=flatBody(sc),box=$('#stgB');if(!box)return;clearTimeout(pvT);const run={};pvRun=run;let i=0,p=0;box.innerHTML='';const done=[];
  const step=()=>{if(pvRun!==run)return;if(i>=L.length){box.innerHTML=done.join('');return}const b=L[i];
