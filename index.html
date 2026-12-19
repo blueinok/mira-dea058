@@ -524,6 +524,7 @@ button.tkw:hover{transform:translate(-2px,-2px)}
 .pend{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:0 0 12px;padding:12px 14px;border-radius:12px;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
 .gwheel{position:relative;width:min(260px,70vw);aspect-ratio:1;margin:18px auto 10px}.gw{position:absolute;inset:0;border-radius:50%;border:3px solid var(--ink);overflow:hidden}.gw span{position:absolute;left:calc(50% - 14px);top:6px;width:28px;height:calc(50% - 6px);transform-origin:50% 100%;text-align:center;font-weight:700;color:var(--ink)}.gptr{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:22px;line-height:1;color:var(--ink)}
 .gres{min-height:1.4em;text-align:center;font-weight:700;margin:6px 0}.gseq{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:46px;margin:10px 0}.gseq b{min-width:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);text-align:center}.gpick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.gpick .btn{min-width:48px}.ghint{padding:10px 12px;border-radius:10px;border:1px dashed var(--acc);margin:8px 0;white-space:pre-wrap}
+.edb{margin-left:6px;padding:0 4px;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;font-weight:400;cursor:pointer;text-decoration:underline}.edb:hover{color:var(--ink)}.edm{margin-left:6px;color:var(--mut);font-size:11px;font-weight:400}
 .pend b{display:block}.pend span{color:var(--mut);font-size:13px}
 .pend .pbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--acc);transform-origin:left;animation:pbar linear forwards}
 @keyframes pbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
@@ -1074,7 +1075,7 @@ function enter(code,mode,seat){
  S.card='';S.unsubs.push(S.store.sub(P()+'/card',d=>{const i=d&&okImg(d.img)?d.img:'';S.card=i;if(!S.code)return;const c=LS.get('ssang:cards',{})[S.code]||'';if(c!==i)cardCache(S.code,i)},err));
  S.unsubs.push(S.store.sub(P()+'/bgm',d=>{S.bgm=d&&(d.aid||d.yt||d.list)?d:null;bgmApply();rDeco()},err));
  S.look=null;S.unsubs.push(S.store.sub(P()+'/look',d=>{S.look=d&&typeof d==='object'?d:null;lookApply()},err));
- S.logRaw=[];S.plog={};for(const s of ALLS)S.unsubs.push(S.store.subLog(P()+'/plog_'+s,l=>{S.plog[s]=l;if(S.logReady)logMerge()},err));S.unsubs.push(S.store.subLog(P()+'/log',l=>{if(document.hidden&&S.logRaw&&S.logRaw.length&&l.length>S.logRaw.length)bgPing();S.logRaw=l;S.logReady=true;logMerge()},err));
+ S.logRaw=[];S.plog={};S.edits=new Map();S.unsubs.push(S.store.subLog(P()+'/edit',l=>{S.edits=edMap(l);if(S.logReady)logMerge()},err));for(const s of ALLS)S.unsubs.push(S.store.subLog(P()+'/plog_'+s,l=>{S.plog[s]=l;if(S.logReady)logMerge()},err));S.unsubs.push(S.store.subLog(P()+'/log',l=>{if(document.hidden&&S.logRaw&&S.logRaw.length&&l.length>S.logRaw.length)bgPing();S.logRaw=l;S.logReady=true;logMerge()},err));
  S.unsubs.push(S.store.subLog(P()+'/ooc',l=>{S.ooc=l;rOoc()},err));
 }
 function onMeta(d){S.meta=d;setSeats(d.players||2);{const pn=$('#peerNote');if(pn&&S.peerX==='hosting')pn.hidden=SEATS.length<2}if(S.mode==='online'&&S.me&&!SEATS.includes(S.me)){if(S.forceSeat===S.me)toast('이 방에는 그 자리가 없습니다. 자리를 골라 주세요.');S.me=null;S.forceSeat=null;saveSeat(S.code,null)}let sc=null,key='';
@@ -1504,16 +1505,27 @@ function resolveRound(st,acts){const X=st.raid,R=S.sc.raids[X.id],r=rng(hash(S.c
 /* ---------- log ---------- */
 function npcSplit(t){t=String(t||'').trim();let d='';const m=/^\(([^)]*)\)\s*/.exec(t);if(m){d=m[1];t=t.slice(m[0].length)}t=t.replace(/^[“"]\s*/,'').replace(/\s*[”"]$/,'');return[d,t]}
 function npcTx(t){const[d,x]=npcSplit(t);return(d?`<span class="dir">${esc(d)}</span>`:'')+rich(x)}
+/* 보낸 대사 고치기: 기록은 그대로 두고 고친 글을 edit 모음에 따로 남겨 덮어 보여 준다 */
+const EDK=new Set(['ic','nar','npc']);
+function edMap(l){const m=new Map();for(const x of(l||[]).slice().sort((a,b)=>(a.t||0)-(b.t||0)))if(x&&typeof x.id==='string'&&typeof x.text==='string')m.set(x.id+'|'+x.seat,x);return m}
+function edApply(e){const x=e&&S.edits?.get(e.id+'|'+e.seat);return x&&e.ins&&EDK.has(e.k)&&x.seat===e.seat?{...e,text:x.text.slice(0,6000),edited:1}:e}
+const canEdit=e=>!!(e&&e.ins&&EDK.has(e.k)&&(S.mode==='local'||(S.me&&e.seat===S.me)));
+const edH=e=>`${e.edited?'<small class="edm">수정됨</small>':''}${canEdit(e)&&e.id?`<button type="button" class="edb" data-ed="${esc(e.id)}" aria-label="이 대사 고치기">고치기</button>`:''}`;
+function edOpen(id){const e=S.log.find(x=>x.id===id);if(!canEdit(e))return;
+ modal(`<h3>대사 고치기</h3><textarea id="edT" rows="5" maxlength="6000">${esc(e.text)}</textarea><p class="mut small">고친 대사는 모두의 기록에 바뀌어 보이고 ‘수정됨’ 표시가 붙습니다.</p><div class="row" style="margin-top:12px"><button class="btn pri" id="edS">저장</button></div>`,(m,cl)=>{const ta=$('#edT',m);ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
+  $('#edS',m).onclick=async()=>{const t=ta.value.trim();if(!t)return toast('대사를 비울 수는 없습니다.');if(t===e.text)return cl();$('#edS',m).disabled=true;
+   try{await S.store.set(P()+'/edit/'+id.replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),{t:Date.now(),id,text:t.slice(0,6000),seat:e.seat});cl()}catch(err){$('#edS',m).disabled=false;wfail(err)}}})}
+document.addEventListener('click',ev=>{const b=ev.target&&ev.target.closest&&ev.target.closest('[data-ed]');if(!b)return;ev.preventDefault();ev.stopPropagation();edOpen(b.dataset.ed)},true);
 function logHTML(e){const c=hex(e.color,'#888888');switch(e.k){
   case'chap':return`<div class="m chap"><b>${esc(e.text)}</b>${e.goal?`<span>목표 · ${esc(e.goal)}</span>`:''}${e.rest?`<span>${esc(e.rest)}</span>`:''}</div>`;
   case'scene':{const pi=e.pic&&e.ci!=null&&e.si!=null&&S.sc?curBg(e.ci,e.si):'';if(okImg(pi))return`<div class="m scene"><img class="simg" src="${pi}" alt=""><div class="sl"><i></i><span>${esc(e.setting||e.label||'')}</span><i></i></div><b>${esc(e.title||e.text)}</b>${e.setting&&e.label?`<small>${esc(e.label)}</small>`:''}${whoH(e)}</div>`}
   return`<div class="m scene"><div class="sl"><i></i><span>${esc(e.setting||e.label||'')}</span><i></i></div><b>${esc(e.title||e.text)}</b>${e.setting&&e.label?`<small>${esc(e.label)}</small>`:''}${whoH(e)}</div>`;
   case'story':return`<div class="m story"><p>${rich(e.text)}</p></div>`;
-  case'npc':return`<div class="m npc" style="--c:${c}">${av(c,e.name,44,e.npc?nkey(e.npc):null)}<div class="tx"><b>${esc(e.name)}</b><p>${npcTx(e.text)}</p></div></div>`;
+  case'npc':return`<div class="m npc" style="--c:${c}">${av(c,e.name,44,e.npc?nkey(e.npc):null)}<div class="tx"><b>${esc(e.name)}${edH(e)}</b><p>${npcTx(e.text)}</p></div></div>`;
   case'clue':if(e.lock)return`<div class="m clue lock"><span>${esc(nm(e.own))}만 아는 단서</span><p>${esc(nm(e.own))}이(가) 혼자 알아낸 것이 있습니다. 롤플레잉으로 물어보세요.</p></div>`;return`<div class="m clue"><span>${e.own?esc(ownLab(e.own))+' · ':''}${e.tag==='item'?'소지품을 챙겼다':'단서 수첩에 적었다'}</span><b>${esc(e.title||'')}</b>${e.text?`<p>${rich(e.text)}</p>`:''}</div>`;
   case'act':return`<div class="m act">▸ ${esc(e.text)} <span>· ${esc(e.name)}</span></div>`;
-  case'ic':return`<div class="m ic" style="--c:${c}">${av(c,e.name,44,e.seat)}<div class="tx"><b>${esc(e.name)} <small>· 롤플레잉</small></b><p>${rich(e.text)}</p></div></div>`;
-  case'nar':return`<div class="m nar"><p>${rich(e.text)}</p><span>${esc(e.name)}의 지문</span></div>`;
+  case'ic':return`<div class="m ic" style="--c:${c}">${av(c,e.name,44,e.seat)}<div class="tx"><b>${esc(e.name)} <small>· 롤플레잉</small>${edH(e)}</b><p>${rich(e.text)}</p></div></div>`;
+  case'nar':return`<div class="m nar"><p>${rich(e.text)}</p><span>${esc(e.name)}의 지문${edH(e)}</span></div>`;
   case'ooc':return'';
   case'fx':return'';
   case'gm':return`<div class="m gm"><span>${esc(e.name||'진행자')}</span><p>${rich(e.text)}</p></div>`;
@@ -1593,7 +1605,7 @@ function logText(){return`[${S.meta?.title}] ${S.sc?.title}\n`+S.log.map(e=>{con
 
 /* 혼자 조사해 얻은 단서와 그 결과 문단은 찾은 사람에게만 보인다. 상대에게는 단서가 생겼다는 표시만 남는다. */
 const privHide=o=>!!o&&S.mode!=='local'&&!!S.me&&o!==S.me;
-function logMerge(){const m=new Map();for(const e of S.logRaw||[])m.set(e.id,e);for(const s of ALLS)for(const e of(S.plog||{})[s]||[])m.set(e.id,e);S.log=[...m.values()].sort((a,b)=>a.t-b.t).map(privView).filter(Boolean);renderLog();rOoc();refresh()}
+function logMerge(){const m=new Map();for(const e of S.logRaw||[])m.set(e.id,e);for(const s of ALLS)for(const e of(S.plog||{})[s]||[])m.set(e.id,e);S.log=[...m.values()].sort((a,b)=>a.t-b.t).map(edApply).map(privView).filter(Boolean);renderLog();rOoc();refresh()}
 function privView(e){if(!e||!e.own||!privHide(e.own))return e;if(e.k==='clue')return Object.assign({},e,{text:'',title:'',lock:true});return null}
 const ownLab=o=>S.mode==='local'?`${nm(o)}만 아는 단서`:'나만 아는 단서';
 function rClues(){const el=$('#clues');if(!el)return;const l=(S.st?.started?(S.st.clues||[]):[]).filter(c=>!privHide(c.own));const sn=S.st?.started&&S.st.ended==null?sceneAt():null;const k=sn?skey():'';
@@ -1768,7 +1780,7 @@ function menu(){const on=S.mode==='online';modal(`<h3>설정</h3><div class="lis
  $('#mCard',m).onclick=()=>{close();pickTicket(img=>S.store.set(P()+'/card',{t:Date.now(),img}).then(()=>toast('티켓 이미지를 바꿨습니다.')).catch(wfail))};
  $('#mCardX',m)&&($('#mCardX',m).onclick=()=>{close();S.store.set(P()+'/card',{t:Date.now(),img:''}).then(()=>toast('티켓 이미지를 뺐습니다.')).catch(wfail)})})}
 const BK_FMT='session-toaster-save';
-function bkPriv(){return{state:S.st,log:S.logRaw||S.log||[],plog:Object.fromEntries(ALLS.map(x=>[x,(S.plog||{})[x]||[]]))}}
+function bkPriv(){return{state:S.st,log:(S.logRaw||S.log||[]).map(edApply),plog:Object.fromEntries(ALLS.map(x=>[x,((S.plog||{})[x]||[]).map(edApply)]))}}
 function backupData(){return{format:BK_FMT,v:1,saved:Date.now(),meta:S.meta,sc:stripSc(S.sc),seats:S.seats,...bkPriv(),npc:S.npcImg,ooc:S.ooc,card:S.card||'',bg:S.bgImg||{}}}
 function saveBackup(){const d=backupData(),dt=new Date(),p=n=>String(n).padStart(2,'0');const name=((S.meta?.title||S.sc?.title||'session').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,40)||'session')+`-저장-${dt.getFullYear()}${p(dt.getMonth()+1)}${p(dt.getDate())}-${p(dt.getHours())}${p(dt.getMinutes())}.json`;
  try{const u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);toast('세션을 파일로 저장했습니다.')}catch(e){copy(exportCode(),'저장 코드를')}}
