@@ -523,7 +523,7 @@ button.tkw:hover{transform:translate(-2px,-2px)}
 .clist .copt .rt{margin-left:auto}
 .pend{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:0 0 12px;padding:12px 14px;border-radius:12px;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
 .gwheel{position:relative;width:min(260px,70vw);aspect-ratio:1;margin:18px auto 10px}.gw{position:absolute;inset:0;border-radius:50%;border:3px solid var(--ink);overflow:hidden}.gw span{position:absolute;left:calc(50% - 14px);top:6px;width:28px;height:calc(50% - 6px);transform-origin:50% 100%;text-align:center;font-weight:700;color:var(--ink)}.gptr{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:22px;line-height:1;color:var(--ink)}
-.gres{min-height:1.4em;text-align:center;font-weight:700;margin:6px 0}.gseq{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:46px;margin:10px 0}.gseq b{min-width:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);text-align:center}.gpick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.gpick .btn{min-width:48px}.ghint{padding:10px 12px;border-radius:10px;border:1px dashed var(--acc);margin:8px 0;white-space:pre-wrap}
+.gpx{width:48px;height:64px;image-rendering:pixelated;display:block}.gres{min-height:1.4em;text-align:center;font-weight:700;margin:6px 0}.gseq{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:46px;margin:10px 0}.gseq b{min-width:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);text-align:center}.gpick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.gpick .btn{min-width:48px}.ghint{padding:10px 12px;border-radius:10px;border:1px dashed var(--acc);margin:8px 0;white-space:pre-wrap}
 .edb{margin-left:6px;padding:0 4px;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;font-weight:400;cursor:pointer;text-decoration:underline}.edb:hover{color:var(--ink)}.edm{margin-left:6px;color:var(--mut);font-size:11px;font-weight:400}
 .pend b{display:block}.pend span{color:var(--mut);font-size:13px}
 .pend .pbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--acc);transform-origin:left;animation:pbar linear forwards}
@@ -578,7 +578,9 @@ const gName=c=>GAMES[c?.game?.type]||'미니게임';
 function normGame(g){const t=g.type,cl=(v,a,b,d)=>clamp(Math.round(+v||d),a,b),o={type:t};
  if(t==='roulette'){o.slots=cl(g.slots,2,12,6);o.win=cl(g.win,1,o.slots-1,1)}
  else if(t==='sync')o.max=cl(g.max,2,9,3);
- else if(t==='memory'){const it=(Array.isArray(g.items)?g.items:[]).map(x=>String(x).trim().slice(0,12)).filter(Boolean).slice(0,8);o.items=it.length>=2?it:['◆','●','▲','■','★'];o.len=cl(g.len,2,8,4);o.show=cl(g.show,1,10,3)}
+ else if(t==='memory'){const it=(Array.isArray(g.items)?g.items:[]).map(x=>String(x).trim().slice(0,12)).filter(Boolean).slice(0,8);o.items=it.length>=2?it:['◆','●','▲','■','★'];o.len=cl(g.len,2,8,4);o.show=cl(g.show,1,10,3);const px=Array.isArray(g.pics)?g.pics.map(x=>String(x)).slice(0,8):[];if(px.length===o.items.length&&px.every(x=>x.length<8000&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x)))o.pics=px;
+  {const nm2=[],pc=[];o.items.forEach((x,i)=>{if(!nm2.includes(x)){nm2.push(x);if(o.pics)pc.push(o.pics[i])}});if(nm2.length>=2){o.items=nm2;if(o.pics)o.pics=pc}else{o.items=['◆','●','▲','■','★'];delete o.pics}}
+  if(Array.isArray(g.seq)){const sq=g.seq.map(x=>String(x).trim().slice(0,12)).filter(Boolean).slice(0,12);for(const x of sq)if(!o.items.includes(x)&&!o.pics&&o.items.length<12)o.items.push(x);const ok=sq.filter(x=>o.items.includes(x));if(ok.length>=2){o.seq=ok;o.len=ok.length}}}
  else if(t==='hint'){const op=(Array.isArray(g.options)?g.options:[]).map(x=>String(x).trim().slice(0,40)).filter(Boolean).slice(0,4);o.options=op.length>=2?op:['왼쪽','오른쪽'];o.answer=cl(g.answer,1,o.options.length,1);o.hint=String(g.hint||'').slice(0,300)}
  return o}
 function setSeats(n){n=Math.max(1,Math.min(4,parseInt(n)||2));if(SEATS.length!==n)SEATS.splice(0,SEATS.length,...ALLS.slice(0,n))}
@@ -1403,17 +1405,17 @@ function gRoulette(g,label,who,done){const W=gWin(g),a=360/g.slots;
   const b=$('#gSpin',m);b.onclick=()=>{b.disabled=true;const j=rint(g.slots),ok=W.has(j),rm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),ms=rm?400:2600,w=$('.gw',m);
    w.style.transition=`transform ${ms}ms cubic-bezier(.15,.7,.2,1)`;w.style.transform=`rotate(${360*5+360-(j+.5)*a+(Math.random()-.5)*a*.6}deg)`;
    setTimeout(()=>{$('.gres',m).textContent=`${W.has(j)?'★':j+1+'번'} 칸 · ${ok?'성공':'실패'}`;b.textContent='닫기';b.disabled=false;b.onclick=cl;done(ok,`${W.has(j)?'★ 칸':j+1+'번 칸'}에 멈춤 (★ ${g.win}/${g.slots})`)},ms+150)}})}
-function gMemory(g,label,who,done){const it=g.items,n=g.len,seq=[],pool=[...it.keys()];
- for(let j=0;j<n;j++)seq.push(n<=it.length?pool.splice(rint(pool.length),1)[0]:rint(it.length));
+function gMemory(g,label,who,done){const it=g.items,n=g.seq?g.seq.length:g.len,seq=[],pool=[...it.keys()],px=g.pics,lab=x=>px?`<img class="gpx" src="${px[x]}" alt="${esc(it[x])}">`:esc(it[x]);
+ if(g.seq)g.seq.forEach(x=>seq.push(it.indexOf(x)));else for(let j=0;j<n;j++)seq.push(n<=it.length?pool.splice(rint(pool.length),1)[0]:rint(it.length));
  let on=0,fin=false;const inp=[];
  modal(`<h3>${esc(label)}</h3><p class="mut">${esc(nm(who))} · 순서 기억 · ${n}개를 ${g.show}초 동안 보여 줍니다. 같은 순서로 누르면 성공</p><div class="gseq" aria-live="polite"></div><p class="gres" role="status"></p><div class="gpick"></div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" id="gGo">보기 시작</button></div>`,(m,cl)=>{
-  const sq=$('.gseq',m),res=$('.gres',m),pk=$('.gpick',m),go=$('#gGo',m),show=()=>sq.innerHTML=seq.map(x=>`<b>${esc(it[x])}</b>`).join('');
+  const sq=$('.gseq',m),res=$('.gres',m),pk=$('.gpick',m),go=$('#gGo',m),show=()=>sq.innerHTML=seq.map(x=>`<b>${lab(x)}</b>`).join('');
   const end=(ok,why)=>{if(fin)return;fin=true;done(ok,`보여 준 순서 ${seq.map(x=>it[x]).join(' → ')}${inp.length?` · 누른 순서 ${inp.map(x=>it[x]).join(' → ')}`:''}${why?' · '+why:''}`);if(m.isConnected){res.textContent=ok?'성공':'실패';show();pk.innerHTML='';go.hidden=false;go.textContent='닫기';go.onclick=cl}};
   const wt=setInterval(()=>{if(!m.isConnected){clearInterval(wt);if(on&&!fin)end(false,'중간에 그만둠')}},400);
   go.onclick=()=>{go.hidden=true;on=1;show();let left=g.show;res.textContent=left+'초';
    const tm=setInterval(()=>{if(--left>0){res.textContent=left+'초';return}clearInterval(tm);if(fin)return;sq.innerHTML=seq.map(()=>'<b>?</b>').join('');res.textContent='보여 준 순서대로 누르세요';
-    pk.innerHTML=it.map((x,j)=>`<button class="btn" data-gm="${j}">${esc(x)}</button>`).join('');
-    $$('[data-gm]',pk).forEach(b=>b.onclick=()=>{if(fin)return;const v=+b.dataset.gm;inp.push(v);sq.children[inp.length-1].textContent=it[v];if(v!==seq[inp.length-1])return end(false);if(inp.length===n)end(true)})},1000)}})}
+    pk.innerHTML=it.map((x,j)=>`<button class="btn" data-gm="${j}">${lab(j)}</button>`).join('');
+    $$('[data-gm]',pk).forEach(b=>b.onclick=()=>{if(fin)return;const v=+b.dataset.gm;inp.push(v);sq.children[inp.length-1].innerHTML=lab(v);if(it[v]!==it[seq[inp.length-1]])return end(false);if(inp.length===n)end(true)})},1000)}})}
 function gSyncLocal(g,label,who,done){const solo=S.mode!=='local'||SEATS.length<2,order=solo?[who]:[who,...SEATS.filter(x=>x!==who)],picks={};let idx=0;
  modal(`<h3>${esc(label)}</h3><p class="mut">눈치 맞추기 · 1부터 ${g.max}까지 몰래 하나를 고릅니다. ${solo?'무작위로 정해지는 숫자와 같으면 성공':'모두 같은 숫자를 고르면 성공'}</p><p class="gres" role="status"></p><div class="gpick"></div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="gNext" hidden>다음 사람</button></div>`,(m,cl)=>{
   const res=$('.gres',m),pk=$('.gpick',m),nx=$('#gNext',m);
