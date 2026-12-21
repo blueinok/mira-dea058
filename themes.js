@@ -217,16 +217,7 @@ const PRESETS={
 /* 예전 테마 id → 새 id (이미 저장된 테마와 시나리오 파일을 그대로 읽기 위해) */
 const ALIAS={'zombie-survival':'desert-dust','gothic-vampire':'midnight','hospital-horror':'deep-forest','noir-mystery':'winter-night','arcane-academy':'moonlight','sf-military':'night-sea','sunny-daily':'clear-sky'};
 const pid=x=>PRESETS[x]?x:(ALIAS[x]||null);
-const SCENARIO_PRESET={
- 'crimson-pact':'midnight',
- 'night-shift':'deep-forest',
- 'locked-manor':'winter-night',
- 'arcana-academy':'moonlight',
- 'sf-guardians':'night-sea',
- 'sunny-days':'clear-sky',
- 'dead-zone':'desert-dust',
- 'ashen-crown':'midnight'
-};
+const SCENARIO_PRESET={};
 const ART_PRESET={vampire:'midnight',horror:'deep-forest',mystery:'winter-night',magic:'moonlight',sf:'night-sea',daily:'clear-sky',zombie:'desert-dust'};
 const KEYS=['bg','ink','acc','sup','display','deco','story','ui','texture','edge','shadow','radius','headCase','track'];
 

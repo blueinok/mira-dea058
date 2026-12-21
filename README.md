@@ -4,13 +4,12 @@
 
 ## 폴더
 - `index.html` — 게임 본체(한 파일). `themes.js`는 화면 테마입니다. 테마는 시나리오 편집기(`editor.html`)의 "화면 테마"에서 고쳐 시나리오 파일에 함께 저장합니다. `admin.html`은 예전 테마 관리 화면입니다.
-- `scenarios/*.json` — 게임이 실제로 읽는 시나리오 8종.
-- `src/*.txt` — 시나리오 원본. 여기를 고친 뒤 변환하면 `scenarios/`의 JSON이 새로 만들어집니다.
-- `tools/build.js` — 원본을 JSON으로 바꾸고 검사하는 도구. `tools/base/`는 일부 시나리오의 보조 데이터입니다.
+- 시나리오는 저장소에 들어 있지 않습니다. 시나리오 편집기에서 만든 `.json` 파일을 방을 만들 때 올립니다.
+- 시나리오 원본(`src/*.txt`)과 변환 도구(`tools/build.js`)는 작업 폴더에만 있습니다.
 
 ## 변환
 ```
-node tools/build.js locked-manor
+node tools/build.js <시나리오 id>
 ```
 오류가 있으면 `ERR`로 표시되고, 없으면 장면·단서·선택지 수가 출력됩니다.
 

@@ -566,7 +566,7 @@ const clone=o=>JSON.parse(JSON.stringify(o??null));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sgn=v=>(v>0?'+':'')+v;
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const FILES=['sf-guardians','arcana-academy','locked-manor','night-shift','dead-zone','crimson-pact','ashen-crown','sunny-days','black-tide'];
+const FILES=['black-tide'];
 const SK=['body','agi','mind','heart'];
 function statKeys(o){const st=o&&o.stats&&typeof o.stats==='object'&&!Array.isArray(o.stats)?o.stats:null;const k=st?Object.keys(st).filter(x=>/^[A-Za-z][A-Za-z0-9_]{0,19}$/.test(x)).slice(0,8):[];return k.length?k:['body','agi','mind','heart']}
 const setSK=k=>SK.splice(0,SK.length,...k);
