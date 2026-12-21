@@ -792,7 +792,7 @@ const FBV='10.12.2';S.fb=null;S.fbP=null;
 function fbInit(){const c=window.SSANG_FB;if(!c||!c.projectId||!plainWeb()||!window.crypto?.subtle)return;
  const L=u=>new Promise((r,j)=>{const x=document.createElement('script');x.src=u;x.onload=r;x.onerror=j;document.head.append(x)});const b='https://www.gstatic.com/firebasejs/'+FBV+'/';
  S.fbP=(window.firebase?Promise.resolve():L(b+'firebase-app-compat.js').then(()=>Promise.all([L(b+'firebase-auth-compat.js'),L(b+'firebase-firestore-compat.js')])))
-  .then(async()=>{const app=firebase.apps?.length?firebase.app():firebase.initializeApp(c);await firebase.auth(app).signInAnonymously();S.fb={db:firebase.firestore(app)};const r=$('#cloudRow');if(r)r.hidden=false;return S.fb})
+  .then(async()=>{const app=firebase.apps?.length?firebase.app():firebase.initializeApp(c);await firebase.auth(app).signInAnonymously();const db=firebase.firestore(app);try{await db.enablePersistence({synchronizeTabs:true})}catch(e){console.warn('no cloud cache',e&&e.code)}S.fb={db};const r=$('#cloudRow');if(r)r.hidden=false;return S.fb})
   .catch(e=>{console.warn('cloud off',e);S.fb=null;return null})}
 const fbWait=()=>S.fb?Promise.resolve(S.fb):S.fbP?Promise.race([S.fbP,new Promise(r=>setTimeout(()=>r(null),9000))]):Promise.resolve(null);
 const TE=new TextEncoder(),TD=new TextDecoder();
@@ -820,23 +820,24 @@ class CloudStore extends LocalStore{
  constructor(code){super(code,'ssang:cloudc:');this.code=code;this.cloud=true;this.wait=[];this.dead=false;this.first=false;this.pmap=new Map();this.q=Promise.resolve();this.pres=[];this.seen={};this.offs=[];
   this.kp=Promise.all([fbWait(),cloudKeys(code)]).then(([fb,k])=>{if(!fb)throw{code:'peer_offline'};this.k=k;this.room=cloudRoom(k);this.col=this.room.collection('d');this.tcol=this.room.collection('t');if(!this.dead)this.listen();return k});
   this.kp.catch(e=>{console.warn(e);this.flush();toast('안정 모드 저장소에 닿지 못했습니다. 새로고침해 주세요.')});
-  this.hb=setInterval(()=>this.beat(),20000);this.vis=()=>{if(!document.hidden)this.beat()};document.addEventListener('visibilitychange',this.vis)}
+  this.hb=setInterval(()=>this.beat(),60000);this.vis=()=>{if(!document.hidden)this.beat()};document.addEventListener('visibilitychange',this.vis)}
  has(){return!!this.d.docs['rooms/'+this.code]}
  me(){return S.store===this?S.me||null:null}
  flush(){if(!this.first){this.first=true}this.ok=this.has();this.wait.splice(0).forEach(f=>f())}
  listen(){
-  this.offs.push(this.col.onSnapshot(snap=>{this.q=this.q.then(()=>this.apply(snap)).catch(e=>console.warn(e))},e=>{console.warn(e);toast('저장소 연결이 끊겼습니다. 다시 잇는 중입니다.')}));
+  setTimeout(()=>{if(!this.dead&&!this.first&&this.has()){this.first=true;this.ok=true;this.wait.splice(0).forEach(f=>f());this.emit()}},10000);
+  this.offs.push(this.col.onSnapshot({includeMetadataChanges:true},snap=>{this.q=this.q.then(()=>this.apply(snap)).catch(e=>console.warn(e))},e=>{console.warn(e);toast('저장소 연결이 끊겼습니다. 다시 잇는 중입니다.')}));
   this.offs.push(this.tcol.onSnapshot(snap=>{this.q=this.q.then(()=>this.applyT(snap)).catch(e=>console.warn(e))},()=>{}));this.beat()}
  async apply(snap){const ch=[];const pre='rooms/'+this.code;
   for(const c of snap.docChanges()){const id=c.doc.id;if(c.type==='removed'){const p=this.pmap.get(id);if(p&&this.d.docs[p]!==undefined){delete this.d.docs[p];ch.push(p)}continue}
    const d=c.doc.data();if(!d||typeof d.e!=='string')continue;let o;try{o=await this.k.dec(d.e,id)}catch(e){continue}if(!o||typeof o.p!=='string'||!o.p.startsWith(pre))continue;this.pmap.set(id,o.p);
    const cur=this.d.docs[o.p];if(cur===undefined||((LOGD.test(o.p)||docVer(o.v)>=docVer(cur))&&JSON.stringify(cur)!==JSON.stringify(o.v))){this.d.docs[o.p]=o.v;ch.push(o.p)}}
-  const was=this.first;if(!was){this.first=true;if(!snap.size&&!snap.docs?.length){let g=false;try{const r=await this.room.get();g=r.exists&&!!r.data().gone}catch(e){}if(g){this.gone=true;this.d.docs={};ch.push('*')}}}
-  if(ch.length)this.persist();this.ok=this.has();if(!was||this.ok)this.wait.splice(0).forEach(f=>f());if(ch.length)this.emit()}
+  const was=this.first,srv=!(snap.metadata&&snap.metadata.fromCache);if(!was&&srv){this.first=true;if(!snap.size&&!snap.docs?.length){let g=false;try{const r=await this.room.get();g=r.exists&&!!r.data().gone}catch(e){}if(g){this.gone=true;this.d.docs={};ch.push('*')}}}
+  if(ch.length)this.persist();this.ok=this.has();if(this.first&&(!was||this.ok))this.wait.splice(0).forEach(f=>f());if(ch.length)this.emit()}
  async applyT(snap){for(const c of snap.docChanges()){if(c.type==='removed')continue;const d=c.doc.data();if(!d||typeof d.e!=='string')continue;let o;try{o=await this.k.dec(d.e,'t:'+c.doc.id)}catch(e){continue}
    const sd=typeof o.seat==='string'?o.seat.slice(0,4):null;if(!sd||o.dev===DEVK)continue;this.seen[sd]=Date.now();if(this.first&&S.store===this&&S.onTyping&&o.w!==undefined&&o.at&&Math.abs(Date.now()-o.at)<60000)S.onTyping(sd,typeof o.w==='string'?o.w.slice(0,4):'')}
   this.setPres()}
- setPres(){const now=Date.now(),me=this.me();const l=Object.entries(this.seen).filter(([s,t])=>now-t<50000).map(([s])=>s);this.pres=[...new Set([me,...l].filter(x=>typeof x==='string'))];S.onPres&&S.onPres(this)}
+ setPres(){const now=Date.now(),me=this.me();const l=Object.entries(this.seen).filter(([s,t])=>now-t<150000).map(([s])=>s);this.pres=[...new Set([me,...l].filter(x=>typeof x==='string'))];S.onPres&&S.onPres(this)}
  async tput(w){const me=this.me();if(!me||!this.tcol||this.dead)return;const id=await this.k.h('seat:'+me);try{await this.tcol.doc(id).set({e:await this.k.enc({seat:me,w,at:Date.now(),dev:DEVK},'t:'+id)})}catch(e){}}
  beat(){if(this.dead||!this.k||document.hidden)return;this.tput(this.lastW||'');this.setPres()}
  here(){const me=this.me();if(me===this.lastMe)return;this.lastMe=me;this.beat()}
@@ -857,9 +858,9 @@ class CloudStore extends LocalStore{
  close(){if(this.dead)return;this.dead=true;clearInterval(this.hb);document.removeEventListener('visibilitychange',this.vis);this.offs.forEach(f=>{try{f()}catch(e){}})}
 }
 
-function typSend(w){if(S.mode!=='online'||!S.store||!S.store.typing||!S.me)return;const n=Date.now();if(w===S.typW&&(!w||n-(S.typT||0)<2500))return;S.typW=w;S.typT=n;try{S.store.typing(w)}catch(e){}}
-S.onTyping=(s,w)=>{if(!s||s===S.me)return;S.typ=S.typ||{};S.typ[s]=w?{w,at:Date.now()}:null;rTyping();clearTimeout(S.typTm);S.typTm=setTimeout(rTyping,6500)};
-function rTyping(){const now=Date.now(),on=w=>Object.entries(S.typ||{}).filter(([s,v])=>v&&v.w===w&&now-v.at<6000&&s!==S.me).map(([s])=>esc(nm(s)));const f=(id,w)=>{const el=$('#'+id);if(!el)return;const l=on(w);const h=l.length?`${l.join(', ')} 입력 중 <i>…</i>`:'';if(el.innerHTML!==h){const sc=el.parentElement,near=sc&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<80;el.innerHTML=h;if(near&&id==='typL')sc.scrollTop=sc.scrollHeight}};f('typL','rp');f('typO','ooc')}
+function typSend(w){if(S.mode!=='online'||!S.store||!S.store.typing||!S.me)return;const n=Date.now();if(w===S.typW&&(!w||n-(S.typT||0)<(S.store.cloud?15000:2500)))return;S.typW=w;S.typT=n;try{S.store.typing(w)}catch(e){}}
+S.onTyping=(s,w)=>{if(!s||s===S.me)return;S.typ=S.typ||{};S.typ[s]=w?{w,at:Date.now()}:null;rTyping();clearTimeout(S.typTm);S.typTm=setTimeout(rTyping,S.store?.cloud?20500:6500)};
+function rTyping(){const now=Date.now(),on=w=>Object.entries(S.typ||{}).filter(([s,v])=>v&&v.w===w&&now-v.at<(S.store?.cloud?20000:6000)&&s!==S.me).map(([s])=>esc(nm(s)));const f=(id,w)=>{const el=$('#'+id);if(!el)return;const l=on(w);const h=l.length?`${l.join(', ')} 입력 중 <i>…</i>`:'';if(el.innerHTML!==h){const sc=el.parentElement,near=sc&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<80;el.innerHTML=h;if(near&&id==='typL')sc.scrollTop=sc.scrollHeight}};f('typL','rp');f('typO','ooc')}
 /* 13: 다른 탭·앱을 보는 동안 상대가 진행하면 짧은 알림음 */
 let PAC=null;document.addEventListener('pointerdown',()=>{try{if(!PAC){const C=window.AudioContext||window.webkitAudioContext;if(C)PAC=new C()}else if(PAC.state==='suspended')PAC.resume()}catch(e){}},true);
 function bgPing(){if(!document.hidden||S.view!=='play'||!S.code||LS.get('ssang:ping',true)===false||!PAC)return;const n=Date.now();if(n-(S.pingT||0)<5000)return;S.pingT=n;
@@ -911,7 +912,8 @@ function insT(){const q=S.twQ;if(!q?.length)return logT();const L=S.log.filter(e
 async function log(k,text,o={}){const seat=o.seat||S.me||'p1';const c=S.seats[seat]||{};const id=o.id||(Date.now().toString(36).padStart(9,'0')+Math.random().toString(36).slice(2,6));
  const e={t:o.t||logT(),k,seat,name:o.name??(k==='sys'||k==='raid'?'':c.name||seat),color:o.color||c.color||'#888888',text:String(text).slice(0,6000),...(o.x||{})};
  try{await S.store.add(P()+'/log',id,e)}catch(err){wfail(err)}}
-async function mutate(fn){try{if(S.store.tx){const st=await S.store.tx(P()+'/state/main',fn);if(st===null){toast('세션 상태를 찾지 못했습니다.');return false}if(!st)return false;S.st=st;try{ensurePosted()}catch(e){}refresh();return st}const cur=await S.store.get(P()+'/state/main');if(!cur){toast('세션 상태를 찾지 못했습니다.');return false}const st=clone(cur);if(fn(st)===false)return false;st.rev=Date.now();await S.store.set(P()+'/state/main',st);S.st=st;refresh();return st}catch(e){wfail(e);return false}}
+const postKey=st=>!st?'':!st.started?'pre':st.ended!=null?`sc-${st.run||'a'}-end${st.ended}`:`sc-${st.run||'a'}-${skey(st)}`;
+async function mutate(fn){try{if(S.store.tx){const k0=postKey(S.st);const st=await S.store.tx(P()+'/state/main',fn);if(st===null){toast('세션 상태를 찾지 못했습니다.');return false}if(!st)return false;if(postKey(st)!==k0)S.myPost=postKey(st);S.st=st;try{ensurePosted()}catch(e){}refresh();return st}const cur=await S.store.get(P()+'/state/main');if(!cur){toast('세션 상태를 찾지 못했습니다.');return false}const st=clone(cur);if(fn(st)===false)return false;st.rev=Date.now();await S.store.set(P()+'/state/main',st);if(postKey(st)!==postKey(S.st))S.myPost=postKey(st);S.st=st;refresh();return st}catch(e){wfail(e);return false}}
 function touchRoom(extra={}){const m={updated:Date.now(),names:SEATS.map(nm),...extra};if(S.mode==='online')S.store.upd(P(),m).catch(()=>{});else{const l=LS.get('ssang:locals',[]);const i=l.findIndex(x=>x.code===S.code);if(i>=0){Object.assign(l[i],m);LS.set('ssang:locals',l)}}}
 
 /* ---------- capabilities & routing ---------- */
@@ -1165,7 +1167,7 @@ function shell(){S.view='play';setTimeout(()=>{if(plainWeb())ytApply()},0);S.log
  $('#comp').onsubmit=e=>{e.preventDefault();send()};
  $('#msg').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}};
  $$('[data-ct]').forEach(b=>b.onclick=()=>ctab(b.dataset.ct));
- const oocGo=()=>{const t=$('#oocM').value.trim();if(!t)return;sendOoc(t);$('#oocM').value='';typSend('')};$('#scr').addEventListener('scroll',e=>{if(e.target.scrollTop<60&&$('#more'))logMore()},{passive:true});$('#oocL').addEventListener('scroll',e=>{if(e.target.scrollTop<40)oocMore()},{passive:true});$('#oocL').addEventListener('click',e=>{if(e.target.closest('[data-om]'))oocMore()});$('#oocM').addEventListener('input',e=>typSend(e.target.value.trim()?'ooc':''));$('#msg').addEventListener('input',e=>typSend(e.target.value.trim()?'rp':''));$('#msg').addEventListener('blur',()=>typSend(''));$('#oocM').addEventListener('blur',()=>typSend(''));$('#oocF').onsubmit=e=>{e.preventDefault();oocGo()};$('#oocB').onclick=oocGo;$('#oocM').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();oocGo()}};
+ const oocGo=()=>{const t=$('#oocM').value.trim();if(!t)return;sendOoc(t);$('#oocM').value='';typSend('')};$('#scr').addEventListener('scroll',e=>{if(e.target.scrollTop<60&&$('#more'))logMore()},{passive:true});$('#oocL').addEventListener('scroll',e=>{if(e.target.scrollTop<40)oocMore()},{passive:true});$('#oocL').addEventListener('click',e=>{if(e.target.closest('[data-om]'))oocMore()});$('#msg').addEventListener('input',e=>typSend(e.target.value.trim()?'rp':''));$('#msg').addEventListener('blur',()=>typSend(''));$('#oocF').onsubmit=e=>{e.preventDefault();oocGo()};$('#oocB').onclick=oocGo;$('#oocM').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();oocGo()}};
  $$('[data-dice]').forEach(b=>b.onclick=()=>{const n=+b.dataset.dice,v=1+Math.floor(Math.random()*n);const s=curSeat();log('dice',`${nm(s)}: d${n} → ${v}`,{seat:s})});
 
  $('#spd').onchange=e=>{S.speed=e.target.value;LS.set('ssang:speed',S.speed);if(!SPEEDS[S.speed][1])twFinish()};
@@ -1335,9 +1337,11 @@ function sceneItems(st,ci,si){const sn=S.sc.chapters[ci]?.scenes[si];if(!sn)retu
  items.push({k:'scene',text:sn.title,x:{ci,si,...((sn.bg&&S.sc.bgs?.[sn.bg]&&sn.bg!==scBgKey(ci,si-1))||first?{pic:1}:{}),title:fill(sn.title),label:chLabel(ci),setting:fill(sn.setting||'')}});
  for(const b of sn.body){if(b.fx){if(fxOk(b.fx))items.push({k:'fx',text:'',x:{fx:b.fx}});if(!b.text)continue}if(b.npc)items.push(npcItem(b.npc,b.text));else items.push(...segs(b.text))}return items}
 function ensurePosted(){const st=S.st;if(!S.logReady||!st?.started||!S.sc)return;
- if(st.ended!=null){const id=`sc-${st.run||'a'}-end${st.ended}`;if(S.posted.has(id+'-0')||S.log.some(e=>e.id===id+'-0'))return;const en=S.sc.endings[st.ended]||S.sc.endings.at(-1);postEntries(id,[{k:'scene',text:'엔딩',x:{title:fill(en.title),label:'엔딩'}},...segs(en.text)],1);return}
- backfill(st);const base=`sc-${st.run||'a'}-${skey()}`;if(S.posted.has(base+'-0')||S.log.some(e=>e.id===base+'-0'))return;const items=sceneItems(st,st.ci,st.si);if(!items)return;
+ if(st.ended!=null){backfill({...st,si:st.si+1});const id=`sc-${st.run||'a'}-end${st.ended}`;if(S.posted.has(id+'-0')||S.log.some(e=>e.id===id+'-0'))return;if(postWait(id))return;const en=S.sc.endings[st.ended]||S.sc.endings.at(-1);postEntries(id,[{k:'scene',text:'엔딩',x:{title:fill(en.title),label:'엔딩'}},...segs(en.text)],1);return}
+ backfill(st);const base=`sc-${st.run||'a'}-${skey()}`;if(S.posted.has(base+'-0')||S.log.some(e=>e.id===base+'-0'))return;if(postWait(base))return;const items=sceneItems(st,st.ci,st.si);if(!items)return;
  postEntries(base,items,1)}
+/* 안정 모드: 장면을 넘긴 기기가 바로 올리고, 다른 기기는 5초 기다렸다 아직 없을 때만 올린다(한쪽 화면이 가려져도 빠지지 않게) */
+function postWait(base){if(!S.store?.cloud||S.myPost===base||(S.postOk&&S.postOk.has(base)))return false;S.postT=S.postT||{};if(!S.postT[base])S.postT[base]=setTimeout(()=>{(S.postOk=S.postOk||new Set()).add(base);try{ensurePosted()}catch(e){}},S.postMs!=null?S.postMs:5000);return true}
 function backfill(st){const run=st.run||'a',has=id=>S.posted.has(id)||S.log.some(e=>e.id===id);const keys=[];
  S.sc.chapters.forEach((ch,ci)=>ch.scenes.forEach((sn,si)=>{if(ci<st.ci||(ci===st.ci&&si<st.si))keys.push([ci,si])}));
  const f=keys.findIndex(([ci,si])=>has(`sc-${run}-${ci}-${si}-0`));if(f<0)return;
@@ -1549,7 +1553,7 @@ let twT=0;function twRun(){if(twT||S.twHold)return;const tick=()=>{twT=0;const i
  if(done){S.twQ.shift();delete S.twP[id];stick(()=>renderLog())}else{const p=$(`#log [data-id="${CSS.escape(id)}"] p`);if(p){stick(()=>{p.textContent=twText(e)})}else{stick(()=>renderLog())}}
  if(S.twQ.length)twT=setTimeout(tick,done&&e.k==='fx'?Math.max(ms,Math.min(1400,window.SsangFx?SsangFx.dur(e.fx):0)):ms)};twT=setTimeout(tick,twMs()||1)}
 const DEVK=Math.random().toString(36).slice(2,10);
-function readPush(id){if(S.mode!=='online'||!S.store||!id)return;S.store.set(P()+'/read',{t:Date.now(),id,dev:DEVK}).catch(()=>{})}
+function readPush(id){if(S.mode!=='online'||!S.store||!id)return;const go=x=>S.store.set(P()+'/read',{t:Date.now(),id:x,dev:DEVK}).catch(()=>{});if(!S.store.cloud)return go(id);S.rdId=id;if(S.rdT)return;S.rdT=setTimeout(()=>{S.rdT=0;if(S.store&&S.rdId)go(S.rdId)},1500)}
 function readSync(d){if(!d||d.dev===DEVK||typeof d.id!=='string')return;S.readTo=d.id;readApply()}
 function readApply(){const id=S.readTo;if(!id)return;const i=S.twQ.indexOf(id);if(i<0){if(S.twSeen&&S.twSeen.has(id))S.readTo=null;return}S.readTo=null;if(twT){clearTimeout(twT);twT=0}const gone=S.twQ.splice(0,i+1);for(const x of gone)delete S.twP[x];if(gone.includes(S.twHold))S.twHold=null;stick(()=>renderLog());twRun()}
 function twNext(){if(twT){clearTimeout(twT);twT=0}
